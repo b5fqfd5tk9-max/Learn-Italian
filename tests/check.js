@@ -115,6 +115,11 @@ let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m);
   }
 
   if (doing('layout')) for (const [w, hh] of [[320, 640], [1280, 800]]) { p = await open({ viewport: { width: w, height: hh }, hasTouch: false }); for (const r of ['today', 'learn', 'tables/pronouns', 'words/0', 'settings', 'step/irr.b']) { await p.goto(base + '#/' + r); await p.waitForTimeout(40); const o = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); ok(o <= 0, w + ' px: ' + r); } await p.goto(base + '#/today'); await shot('today-' + w); await p.evaluate(() => Italiano.run(Italiano.stepQs('pp.c', 4))); await shot('q-' + w); }
+  if (doing('layout')) for (const [w, th] of [[390, 'light'], [390, 'dark'], [1360, 'light'], [1360, 'dark']]) {   // the photograph by day, the drawing at night
+    p = await open({ viewport: { width: w, height: 800 }, colorScheme: th }); await p.goto(base + '#/today'); await p.waitForFunction(() => { const i = document.querySelector('.scene .day'); return i && i.complete; });
+    const v = await p.evaluate(() => { const r = q => { const e = document.querySelector(q), b = e.getBoundingClientRect(); return b.width * b.height; }; const s = document.querySelector('.scene').getBoundingClientRect(), i = document.querySelector('.scene .day').getBoundingClientRect(); return { day: r('.scene .day'), night: r('.scene .night svg'), ok: document.querySelector('.scene .day').naturalWidth > 0, gap: s.bottom - i.bottom }; });
+    ok(v.ok && (th === 'light' ? v.day > 0 && !v.night : v.night > 0 && !v.day), w + ' ' + th + ': the right harbour'); if (w > 1000 && th === 'light') ok(Math.abs(v.gap) < 2, 'the photograph fills the panel'); await shot('scene-' + w + th);
+  }
   if (doing('layout')) {   // on a computer the rule stays hidden until the question is answered
     p = await open({ viewport: { width: 1360, height: 800 }, hasTouch: false }); await p.goto(base + '#/today'); ok(await p.locator('.tabbar .wide:visible').count() === 2, 'computer: the name and Settings are in the menu'); await p.evaluate(() => Italiano.run(Italiano.stepQs('pp.c', 4)));
     const box = p.locator('.rulebox'); ok(await box.isVisible() && !await box.locator('.notes').count(), 'computer: no rule before the answer');
