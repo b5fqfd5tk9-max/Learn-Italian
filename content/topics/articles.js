@@ -363,7 +363,7 @@ QE.reading(document.getElementById('reading'), {
   ],
   [
    "",
-   "{Lo} zio di Marco abita in {un} appartamento vicino a {l'}università.",
+   "{Lo} zio di Marco abita in {un} appartamento vicino {all'}università.",
    "Marco's uncle lives in a flat near the university."
   ],
   [

@@ -6,9 +6,9 @@ TOPICS['comp'] = {
   sections: [
     { h: `Comparing: di or che?`, html: `
 <ul>
-<li><strong>Di</strong> compares two different people or things (nouns or pronouns): <i lang="it">Marco è più alto di Luca; mia sorella è meno paziente di me</i>. It is also used before a number: <i lang="it">ha più di trenta anni</i>.</li>
-<li><strong>Che</strong> is used when the two things compared are the same kind of word or sit in the same position: two adjectives (<i lang="it">più grande che interessante</i>), two infinitives (<i lang="it">è più facile parlare che scrivere</i>), two nouns that are objects of the same verb (<i lang="it">ho più amici che amiche; mi piace più la pizza che la pasta</i>), or before a preposition (<i lang="it">fa più caldo in Italia che in Inghilterra</i>).</li>
-<li>Before a whole clause, Italian uses <i lang="it">di quanto</i> or <i lang="it">di quel che</i>: <i lang="it">è più difficile di quanto pensavo</i>.</li>
+<li><strong>Di</strong> compares two different people or things (nouns or pronouns): <i lang="it">Marco è più alto di Luca; mia sorella è meno paziente di me</i>. It is also used before a number: <i lang="it">ha più di trent'anni</i>.</li>
+<li><strong>Che</strong> is used when the two things compared are the same kind of word or sit in the same position: two adjectives (<i lang="it">più grande che interessante</i>), two infinitives (<i lang="it">è più facile parlare che scrivere</i>), two nouns that play the same part in the sentence (<i lang="it">ho più amici che amiche; mi piace più la pizza che la pasta</i>), or before a preposition (<i lang="it">fa più caldo in Italia che in Inghilterra</i>).</li>
+<li>Before a whole clause, Italian uses <i lang="it">di quanto</i> or <i lang="it">di quel che</i>: <i lang="it">è più difficile di quanto pensavo</i>. Careful writing often has the subjunctive here: <i lang="it">di quanto pensassi</i>.</li>
 </ul>` },
     { h: `Equality`, html: `
 <p><i lang="it">Così ... come</i> or <i lang="it">tanto ... quanto</i> mean "as ... as": <i lang="it">Marco è così alto come Luca; studio tanto quanto te</i>. The <i lang="it">così</i> or <i lang="it">tanto</i> is often dropped: <i lang="it">alto come Luca</i>.</p>` },
@@ -30,14 +30,14 @@ TOPICS['comp'] = {
 // group || level || sentence || cue || English || right (alternatives with /) || wrong forms (with |) || explanation
 const RAW = `
 dc || c || Marco è più alto ___ Luca. ||  || Marco is taller than Luca. || di || che|come|da || Two different people are compared (nouns), so Italian uses di.
-dc || c || Mi piace più la pizza ___ la pasta. ||  || I like pizza more than pasta. || che || di|come|da || Two nouns that are objects of the same verb are compared, so Italian uses che.
+dc || c || Mi piace più la pizza ___ la pasta. ||  || I like pizza more than pasta. || che || di|come|da || Two nouns that play the same part in the sentence are compared, so Italian uses che.
 dc || c || Questo libro è più interessante ___ quello. ||  || This book is more interesting than that one. || di || che|come|da || Two different things are compared, so Italian uses di.
 dc || c || È più facile parlare ___ scrivere. ||  || It is easier to speak than to write. || che || di|come|da || Two infinitives are compared, so Italian uses che.
 dc || c || Ho più amici ___ amiche. ||  || I have more male friends than female friends. || che || di|come|da || Two nouns in the same position are compared, so Italian uses che.
 dc || c || In Italia fa più caldo ___ in Inghilterra. ||  || It is hotter in Italy than in England. || che || di|come|da || The second term begins with a preposition (in), so Italian uses che.
 dc || c || Mia sorella è meno paziente ___ me. ||  || My sister is less patient than I am. || di || che|come|da || A pronoun is compared with the subject, so Italian uses di.
 dc || c || Questa città è più grande ___ interessante. ||  || This city is bigger than it is interesting. || che || di|come|da || Two adjectives describing the same thing are compared, so Italian uses che.
-dc || c || Ha più ___ trenta anni. ||  || He is over thirty. || di || che|come|da || Before a number, Italian uses di: più di trenta.
+dc || c || Ha più ___ trent'anni. ||  || He is over thirty. || di || che|come|da || Before a number, Italian uses di: più di trent'anni.
 dc || c || Lui mangia più ___ me. ||  || He eats more than I do. || di || che|come|da || A pronoun is compared with the subject, so Italian uses di.
 dc || e || È più difficile ___ pensavo. ||  || It is harder than I thought. || di quanto/di quel che/di quello che || che|di|come || Before a whole clause (pensavo), Italian uses di quanto or di quel che.
 eq || c || Marco è così alto ___ Luca. ||  || Marco is as tall as Luca. || come || di|che|più || Così ... come means "as ... as".
@@ -58,13 +58,13 @@ as || c || Il castello è molto vecchio: è ___. ||  || The castle is very old. 
 as || c || Siamo molto felici: siamo ___. ||  || We are very happy. || felicissimi/felicissime || felicissimo|felicisimi|felicessimi || Drop the final -e and add -issimo. It agrees with the subject, noi: felicissimi (or felicissime if all are women).
 as || c || Sono molto stanco: sono ___. ||  || I am very tired. || stanchissimo || stancissimo|stanchissima|stanchesimo || Words in -co keep the hard c with an h before -issimo: stanchissimo.
 as || c || Questo vino è molto buono: è ___. ||  || This wine is very good. || buonissimo/ottimo || buonessimo|migliore|più buono || Buono has two absolute superlatives: buonissimo and ottimo.
-as || c || Il tempo è molto cattivo: è ___. ||  || The weather is very bad. || cattivissimo/pessimo || cattivessimo|peggiore|più cattivo || Cattivo has two absolute superlatives: cattivissimo and pessimo.
+as || c || Questo odore è molto cattivo: è ___. ||  || This smell is very bad. || cattivissimo/pessimo || cattivessimo|peggiore|più cattivo || Cattivo has two absolute superlatives: cattivissimo and pessimo.
 as || c || Il gelato è molto dolce: è ___. ||  || The ice cream is very sweet. || dolcissimo || dolcessimo|dolcisimo|dolcissima || Drop the final -e and add -issimo: dolcissimo.
 as || c || Mia nonna è molto cara a tutti: è ___. ||  || My grandmother is very dear to everyone. || carissima || caressima|carisima|carissimo || Drop the final vowel and add -issimo. It agrees with nonna, feminine: carissima.
 ir || c || Questo vino è ___ di quello. || (buono, comparative) || This wine is better than that one. || migliore/più buono || meglio|più bene|buonissimo || The irregular comparative of the adjective buono is migliore. Più buono is also possible.
 ir || c || Marco canta ___ di me. || (bene, comparative) || Marco sings better than I do. || meglio || migliore|più bene|più buono || The comparative of the adverb bene is meglio. Migliore is the adjective.
 ir || c || Oggi sto ___ di ieri. || (bene, comparative) || I am better today than yesterday. || meglio || migliore|più bene|più buono || Sto bene is an adverb phrase, so its comparative is meglio.
-ir || c || Questo film è ___ di quello. || (cattivo, comparative) || This film is worse than that one. || peggiore || peggio|più male|più cattivo || The irregular comparative of the adjective cattivo is peggiore.
+ir || c || Questo film è ___ di quello. || (cattivo, comparative) || This film is worse than that one. || peggiore || peggio|più male|più cattivo || The irregular comparative of the adjective cattivo is peggiore. Più cattivo is mostly said of people (more unkind) and of taste.
 ir || c || Parli italiano ___ di me. || (male, comparative) || You speak Italian worse than I do. || peggio || peggiore|più male|più cattivo || The comparative of the adverb male is peggio. Peggiore is the adjective.
 ir || e || Mio fratello è il ___ della famiglia. || (grande, superlative) || My brother is the eldest in the family. || maggiore/più grande || migliore|minore|più maggiore || The irregular form maggiore means "elder, eldest" for people. Il più grande is also possible.
 ir || e || Mia sorella è la ___ della famiglia. || (piccola, superlative) || My sister is the youngest in the family. || minore/più piccola || maggiore|peggiore|più minore || The irregular form minore means "younger, youngest" for people. La più piccola is also possible.
@@ -80,11 +80,11 @@ QE.sbank({ understand: [
    "come: più alto come Luca",
    "da: più alto da Luca"
   ],
-  "Di compares two different people or things, and also comes before a number: ha più di trenta anni."
+  "Di compares two different people or things, and also comes before a number: ha più di trent'anni."
  ],
  [
   "When is che used to mean \"than\"?",
-  "To compare two adjectives, two infinitives, or two nouns that are objects of the same verb: più grande che interessante",
+  "To compare two adjectives, two infinitives, or two nouns that play the same part in the sentence: più grande che interessante",
   [
    "Always before a name or a pronoun",
    "Only before a number",
@@ -145,7 +145,7 @@ QE.models(document.getElementById('models'), [
   "Che links two infinitives, or two words of the same kind."
  ],
  [
-  "Ha più {di} trenta anni.",
+  "Ha più {di} trent'anni.",
   "He is more than thirty years old.",
   "Before a number, di is used."
  ],
@@ -196,7 +196,7 @@ QE.reading(document.getElementById('reading'), {
   ],
   [
    "",
-   "È più [divertente|fun] studiare con lei {che} [da solo|alone].",
+   "È più [divertente|fun] studiare con lei {che} [da sola|alone].",
    "It is more fun to study with her than alone."
   ],
   [
@@ -211,7 +211,7 @@ QE.reading(document.getElementById('reading'), {
   ],
   [
    "",
-   "Anna ha {più di} venti anni.",
+   "Anna ha {più di} vent'anni.",
    "Anna is more than twenty years old."
   ]
  ],
@@ -264,7 +264,7 @@ QE.reading(document.getElementById('reading'), {
     "Less than twenty",
     "Forty"
    ],
-   "Più di venti anni: before a number, di is used."
+   "Più di vent'anni: before a number, di is used."
   ]
  ]
 });

@@ -93,7 +93,7 @@ const SN = [
   ['m1', 'e', 'm', 'Mario dà il libro a me.', ['Mario me lo dà'], ['Mario mi lo dà', 'Mario lo mi dà', 'Mario te lo dà'], 'The indirect pronoun comes first, and mi becomes me before lo: me lo.', null, null],
   ['m2', 'e', 'm', 'Do il libro a Marco.', ['Glielo do'], ['Gli lo do', 'Lo gli do', 'Le lo do'], 'Gli and lo join into one word, glielo.', null, null],
   ['m3', 'e', 'm', 'Do la penna a Lucia.', ['Gliela do'], ['Le la do', 'Gli la do', 'Glielo do'], 'Le (to her) and la join into one word, gliela, which is the same for him and her.', null, null],
-  ['m4', 'e', 'm', 'Mando i fiori a Anna.', ['Glieli mando'], ['Gli li mando', 'Le li mando', 'Gliele mando'], 'Le (to her) and li (the flowers, masculine plural) join into glieli.', null, null],
+  ['m4', 'e', 'm', 'Mando i fiori ad Anna.', ['Glieli mando'], ['Gli li mando', 'Le li mando', 'Gliele mando'], 'Le (to her) and li (the flowers, masculine plural) join into glieli.', null, null],
   ['m5', 'e', 'm', 'Il professore dà i compiti a noi.', ['Il professore ce li dà'], ['Il professore ci li dà', 'Il professore li ci dà', 'Il professore ve li dà'], 'Ci becomes ce before li, and the indirect pronoun comes first: ce li.', null, null],
   ['m6', 'e', 'm', 'Presto la macchina a voi.', ['Ve la presto'], ['Vi la presto', 'La vi presto', 'Ce la presto'], 'Vi becomes ve before la: ve la.', null, null],
   ['m7', 'e', 'm', 'Compro le scarpe a mia figlia.', ['Gliele compro'], ['Le le compro', 'Gli le compro', 'Glieli compro'], 'Le (to her) and le (the shoes) join into gliele.', null, null],

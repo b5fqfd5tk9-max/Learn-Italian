@@ -80,7 +80,7 @@ fut || c || Quando Anna ___ in Italia, visiterà Firenze. || (essere) || When An
 fut || c || Non so che ore sono: ___ le otto. || (essere, a guess) || I do not know what time it is: it must be about eight. || saranno || sarà|erano|fossero || The future can express a guess about the present. Le otto is plural, so the verb is saranno.
 fut || c || Marco non risponde: ___ in riunione. || (essere, a guess) || Marco is not answering: he must be in a meeting. || sarà || saranno|era|fosse || The future can express a guess about the present: sarà in riunione, he is probably in a meeting.
 fut || c || Suo nonno ___ ottant'anni. || (avere, a guess) || His grandfather must be about eighty. || avrà || avranno|avesse|avrò || The future can express a guess about the present. Age takes avere.
-fut || e || Dopo che ___, uscirò. || (io, mangiare) || After I have eaten, I will go out. || avrò mangiato/ho mangiato || mangiavo|avessi mangiato|avrei mangiato || The eating is finished before the going out, so dopo che takes the future perfect, avrò + participle. Ho mangiato is also heard in speech.
+fut || e || Dopo che ___, uscirò. || (io, mangiare) || After I have eaten, I will go out. || avrò mangiato/ho mangiato || mangiavo|avessi mangiato|avrei mangiato || The eating is finished before the going out, so dopo che takes the future perfect, avrò + participle. Ho mangiato is also heard in speech. When the subject is the same, dopo aver mangiato is the more usual way to say it.
 `.trim().split('\n').map(l => l.split(' || ').map(x => x.trim()));
 QE.sbank({ understand: [
  [
@@ -141,7 +141,7 @@ QE.sbank({ understand: [
    "Quando arriverei, ti telefonerò",
    "Quando arrivassi, ti telefonerò"
   ],
-  "After quando and appena, Italian uses the future where English uses the present, when the main verb is in the future. The present is heard in casual speech but is regarded as non-standard."
+  "After quando and appena, Italian uses the future where English uses the present, when the main verb is in the future. The present is common in casual speech, but it is informal."
  ],
  [
   "What does \"il film sta per cominciare\" mean?",
@@ -324,7 +324,8 @@ QE.writing(document.getElementById('writing'), [
  [
   "When I arrive, I will telephone you. (tu)",
   [
-   "Quando arriverò, ti telefonerò"
+   "Quando arriverò, ti telefonerò",
+   "Quando arriverò, ti chiamerò"
   ],
   "After quando, the future is used if the main verb is future."
  ],

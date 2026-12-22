@@ -103,7 +103,7 @@ const SITUATIONS = [
     ['What is the room number?', '214', ['204', '240', '114'], 'Duecentoquattordici: due + cento + quattordici, written as one word.'],
     ['By when must the guest leave the room?', '11:00', ['10:00', '12:00', '7:30'], 'Entro le undici: by eleven. Entro sets a limit; dopo le undici would be "after eleven".']
   ],
-  notice: ['The receptionist writes <i lang="it">La Sua</i> with a capital: it is the possessive of <i lang="it">Lei</i>, "yours".', '<i lang="it">Una camera matrimoniale</i> has a double bed. <i lang="it">Una camera doppia</i> usually has two single beds, and <i lang="it">una singola</i> one.', '<i lang="it">Primo piano</i> is the floor above the ground floor, <i lang="it">il pianterreno</i>, as in Britain.'] },
+  notice: ['<i lang="it">La Sua</i> is often written with a capital: it is the possessive of <i lang="it">Lei</i>, "yours".', '<i lang="it">Una camera matrimoniale</i> has a double bed. <i lang="it">Una camera doppia</i> usually has two single beds, and <i lang="it">una singola</i> one.', '<i lang="it">Primo piano</i> is the floor above the ground floor, <i lang="it">il pianterreno</i>, as in Britain.'] },
 
 { id: 'train', title: 'At the station', it: 'Alla stazione', pair: 'numbers', goal: 'Buy a ticket, compare trains and find the platform.',
   lines: [
@@ -125,7 +125,7 @@ const SITUATIONS = [
     ['Un biglietto di andata e ritorno, per favore.', 'A return ticket, please.', ['Un biglietto andata e ritorno, per favore', 'Vorrei un biglietto di andata e ritorno, per favore'], 'A single is un biglietto di sola andata.'],
     ['A che ora parte il treno per Roma?', 'What time does the train to Rome leave?', ['Quando parte il treno per Roma?'], 'Partire per, but andare a: vado a Roma.'],
     ['Da quale binario parte?', 'Which platform does it leave from?', ['Da che binario parte?'], ''],
-    ['Il treno è in ritardo.', 'The train is late.', ['Il treno è in ritardo di dieci minuti'], ''],
+    ['Il treno è in ritardo.', 'The train is late.', [], ''],
     ['Quanto tempo ci mette?', 'How long does it take?', ['Quanto ci mette?', 'Quanto ci vuole?', 'Quanto tempo ci vuole?'], 'Metterci has a person or train as its subject. Volerci has the time: ci vogliono due ore.'],
     ['È libero questo posto?', 'Is this seat free?', ['Questo posto è libero?'], ''],
     ['Questo treno ferma a Pisa?', 'Does this train stop at Pisa?', ['Questo treno si ferma a Pisa?', 'Il treno ferma a Pisa?'], ''],

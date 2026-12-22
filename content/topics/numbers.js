@@ -15,7 +15,7 @@ TOPICS['numbers'] = {
     { h: `Ordinal numbers`, html: `
 <ul>
 <li>1st to 10th: <i lang="it">primo, secondo, terzo, quarto, quinto, sesto, settimo, ottavo, nono, decimo</i>. They are adjectives and agree: <i lang="it">la prima volta, i primi giorni, le prime pagine</i>.</li>
-<li>From 11th, drop the final vowel of the cardinal and add <i lang="it">-esimo</i>: <i lang="it">undicesimo, dodicesimo, ventesimo, centesimo</i>.</li>
+<li>From 11th, drop the final vowel of the cardinal and add <i lang="it">-esimo</i>: <i lang="it">undicesimo, dodicesimo, ventesimo, centesimo</i>. Compounds of <i lang="it">tre</i> and <i lang="it">sei</i> keep the vowel: <i lang="it">ventitreesimo, ventiseiesimo</i>.</li>
 </ul>` },
     { h: `Days, months and dates`, html: `
 <ul>
@@ -92,6 +92,10 @@ function sayTime(h, m) {
   if (hh === 12 && m === 0) main = 'mezzogiorno';
   const pre = hh === 1 ? 'è ' : 'sono ';
   const base = hh === 12 && m === 0 ? ['è mezzogiorno', 'mezzogiorno'] : [pre + main, main];
+  // the plain way of reading the clock is right too: le nove e quarantacinque, le tre e trenta
+  const plain = (m >= 30 || m === 15) ? (h === 1 ? 'l’una' : 'le ' + H12(h)) + ' e ' + words(m) : '';
+  if (plain) base.push((h === 1 ? 'è ' : 'sono ') + plain, plain);
+  if (h === 12 && m === 30) base.push('è mezzogiorno e mezzo', 'mezzogiorno e mezzo', 'è mezzogiorno e mezza', 'mezzogiorno e mezza');
   const alts = m === 30 ? base.concat(base.map(b => b.replace(/ e mezza$/, ' e mezzo'))) : base;
   return alts;
 }

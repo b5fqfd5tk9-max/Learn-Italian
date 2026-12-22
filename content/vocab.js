@@ -675,6 +675,7 @@ function explainText(e) {
   if (p === 'verb') return e.it + ': ' + en + '. Verbs are listed in the infinitive.';
   if (p === 'adjective') {
     if (e.it.includes('/')) { const [a, b] = e.it.split('/'); return e.it + ': ' + en + '. It changes to agree with the noun: ' + a + ' (masculine), ' + a.slice(0, -1) + b + ' (feminine).'; }
+    if (['blu', 'rosa', 'viola'].includes(e.it)) return e.it + ': ' + en + '. This colour never changes: it is the same with every noun, singular or plural.';
     return e.it + ': ' + en + '. It agrees with the noun in number (plural in -i).';
   }
   if (p === 'adverb') return e.it + ': ' + en + '. Adverbs do not change their form.';

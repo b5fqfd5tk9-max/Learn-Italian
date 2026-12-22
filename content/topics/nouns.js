@@ -19,7 +19,7 @@ TOPICS['nouns'] = {
     { h: `Spelling changes`, html: `
 <ul>
 <li><strong>Hard c and g.</strong> Words in <i lang="it">-ca</i> and <i lang="it">-ga</i> become <i lang="it">-che</i> and <i lang="it">-ghe</i> (<i lang="it">amica, amiche; banca, banche</i>). Most words in <i lang="it">-co</i> and <i lang="it">-go</i> become <i lang="it">-chi</i> and <i lang="it">-ghi</i> (<i lang="it">parco, parchi; lago, laghi; albergo, alberghi</i>). The <i lang="it">h</i> keeps the sound hard.</li>
-<li><strong>-co with the stress on the third-last syllable</strong> usually becomes <i lang="it">-ci</i> (<i lang="it">medico, medici; meccanico, meccanici</i>). <i lang="it">Amico</i> is an exception to the hard pattern: <i lang="it">amici</i>.</li>
+<li><strong>-co with the stress on the third-last syllable</strong> usually becomes <i lang="it">-ci</i> (<i lang="it">medico, medici; meccanico, meccanici</i>). <i lang="it">Amico</i> and <i lang="it">nemico</i> are stressed on the second-last syllable but still take <i lang="it">-ci</i>: <i lang="it">amici, nemici</i>.</li>
 <li><strong>-cia and -gia after a consonant</strong> lose the <i lang="it">i</i> (<i lang="it">arancia, arance; spiaggia, spiagge; pioggia, piogge</i>). <i lang="it">Arancie</i> is also seen, but <i lang="it">arance</i> is the usual form.</li>
 <li><strong>-ia otherwise</strong> becomes <i lang="it">-ie</i> (<i lang="it">storia, storie; famiglia, famiglie; farmacia, farmacie; camicia, camicie</i>).</li>
 <li><strong>-io</strong> with an unstressed <i lang="it">i</i> loses it (<i lang="it">negozio, negozi; studio, studi; occhio, occhi</i>). In <i lang="it">zio</i> the <i lang="it">i</i> is stressed, so both are kept: <i lang="it">zii</i>.</li>
@@ -54,7 +54,7 @@ const uniq = a => a.filter((x, i) => a.indexOf(x) === i);
 const PAT = {
   reg: 'Regular: -o to -i, -a to -e, -e to -i',
   h: 'Hard c and g: -ca, -ga to -che, -ghe; -co, -go to -chi, -ghi',
-  ci: '-co to -ci (stress on the third-last syllable, and amico)',
+  ci: '-co to -ci (stress on the third-last syllable, amico, nemico)',
   cia: '-cia, -gia after a consonant: -ce, -ge',
   ia: '-ia to -ie',
   io: '-io to -i, and zio to zii',
@@ -147,7 +147,7 @@ function why(n) {
   switch (n.pat) {
     case 'reg': return sg + ' is regular: ' + (/o$/.test(sg) ? '-o becomes -i' : /a$/.test(sg) ? '-a becomes -e' : '-e becomes -i') + ', giving ' + pl + '.';
     case 'h': return 'The h is kept to keep the hard c or g sound: ' + sg + ', ' + pl + '.';
-    case 'ci': return sg === 'amico' ? 'Amico is an exception to the -chi pattern, so it has to be learnt: amici.' : sg + ' is stressed on the third-last syllable, so -co becomes -ci: ' + pl + '.';
+    case 'ci': return ['amico', 'nemico'].includes(sg) ? sg + ' is stressed on the second-last syllable but still takes -ci, so it has to be learnt: ' + pl + '.' : sg + ' is stressed on the third-last syllable, so -co becomes -ci: ' + pl + '.';
     case 'cia': return 'After a consonant, -cia and -gia lose the i in the plural: ' + sg + ', ' + pl + '.' + (n.alt.length ? ' The form ' + n.alt[0] + ' is also seen, but ' + pl + ' is the usual one.' : '');
     case 'ia': return 'The i is kept: -ia becomes -ie, giving ' + pl + '.' + (n.alt.length ? ' The form ' + n.alt[0] + ' is also used.' : '');
     case 'io': return sg === 'zio' ? 'In zio the i is stressed, so both i are kept: zii.' : sg + ' has an unstressed i, which is lost in the plural: ' + pl + '.';

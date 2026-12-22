@@ -10,7 +10,7 @@ TOPICS['irr'] = {
 <ul>
 <li>It is the past tense of narrative: novels, histories, fairy tales and biographies. In everyday speech, especially in much of northern Italy, the passato prossimo is preferred, but when reading you will meet the passato remoto constantly, mostly in the lui / lei and loro forms.</li>
 <li>Regular endings: <i lang="it">-are</i>: <i lang="it">-ai, -asti, -ò, -ammo, -aste, -arono</i>; <i lang="it">-ere</i>: <i lang="it">-ei (or -etti), -esti, -é (or -ette), -emmo, -este, -erono (or -ettero)</i>; <i lang="it">-ire</i>: <i lang="it">-ii, -isti, -ì, -immo, -iste, -irono</i>.</li>
-<li>Most irregular verbs are irregular only in <strong>three</strong> persons: io, lui / lei and loro. The tu, noi and voi forms take the ordinary endings on the infinitive stem. For example <i lang="it">prendere</i> gives <i lang="it">presi, prendesti, prese, prendemmo, prendeste, presero</i>.</li>
+<li>Most irregular verbs are irregular only in <strong>three</strong> persons: io, lui / lei and loro. The tu, noi and voi forms take the ordinary endings on the infinitive stem. For example <i lang="it">prendere</i> gives <i lang="it">presi, prendesti, prese, prendemmo, prendeste, presero</i>. <i lang="it">Fare, dire</i> and <i lang="it">bere</i> build them on <i lang="it">fac-, dic-, bev-</i> (<i lang="it">facesti, dicesti, bevesti</i>). <i lang="it">Essere, dare</i> and <i lang="it">stare</i> are irregular throughout.</li>
 <li>The irregular forms follow a few patterns: <i lang="it">-si, -se, -sero</i> (<i lang="it">presi, prese, presero; scrissi, scrisse; chiusi, chiuse; decisi; misi</i>); a doubled consonant (<i lang="it">ebbi, ebbe; seppi; volli; cadde; conobbe; venni, venne</i>); and a different stem (<i lang="it">feci, fece; dissi, disse; vidi, vide; fui, fu</i>).</li>
 <li>Write the accent on the final vowel of the regular lui / lei forms: <i lang="it">andò, aprì, morì, uscì</i>, and on <i lang="it">poté, dové, perdé</i>.</li>
 <li>Stress: the irregular forms are stressed on the stem, not on the ending: <i lang="it">FE-ce, DIS-se, ri-MA-se, co-NOB-be</i>.</li>
@@ -65,7 +65,7 @@ const V = RAW.split('\n').map(l => {
   const a = l.split('|'), f = s => s.split('/');
   return { inf: a[0], en: a[1], lvl: a[2], pres: f(a[3]), r: [f(a[4]), f(a[5]), f(a[6])], pp: f(a[7]) };
 });
-const REGREM = ['andare', 'morire', 'uscire'];
+const REGREM = ['andare', 'morire', 'uscire', 'potere', 'dovere', 'aprire'];
 const LATR = { fare: 'fecit', dire: 'dixit', mettere: 'misit', scrivere: 'scripsit', vivere: 'vixit', essere: 'fuit', rompere: 'rupit', vedere: 'vidit', avere: 'habuit', volere: 'voluit', chiudere: 'clausit' };
 const LATP = { scrivere: 'scriptus', dire: 'dictus', fare: 'factus', rompere: 'ruptus', mettere: 'missus', chiudere: 'clausus', leggere: 'lectus', correre: 'cursus', accendere: 'accensus', aprire: 'apertus', morire: 'mortuus', nascere: 'natus' };
 const SLOT = ['io', 'lui / lei', 'loro'], SLOTW = ['io', 'lui / lei', 'loro'];
@@ -86,6 +86,7 @@ function whyR(v, k) {
   let s = 'The ' + SLOT[k] + ' form of the passato remoto of ' + v.inf + ' (' + v.en + ') is ' + a[0] + '.';
   if (REGREM.includes(v.inf)) s += ' This verb has a regular passato remoto.';
   else if (v.inf === 'essere') s += ' Essere is irregular throughout: fui, fosti, fu, fummo, foste, furono.';
+  else if (v.inf === 'dare' || v.inf === 'stare') s += ' This verb is irregular throughout: ' + (v.inf === 'dare' ? 'diedi, desti, diede, demmo, deste, diedero.' : 'stetti, stesti, stette, stemmo, steste, stettero.');
   else s += ' This is a strong passato remoto: io, lui / lei and loro have a special stem, while tu, noi and voi take the ordinary endings.';
   if (a.length > 1) s += ' ' + (a.length > 2 ? 'Other forms also exist: ' : 'An alternative form also exists: ') + a.slice(1).join(' and ') + '.';
   if (k === 1 && LATR[v.inf]) s += ' Compare Latin ' + LATR[v.inf] + '.';
@@ -150,7 +151,7 @@ const PL = ['io', 'tu', 'lui / lei', 'noi', 'voi', 'loro'];
 const fullRows = FULLRAW.split('\n').map(l => {
   const a = l.split('|'), v = V.find(x => x.inf === a[0]);
   return { label: a[0] + ' (' + v.en + ')', cells: [1, 2, 3, 4, 5, 6].map((j, k) => {
-    const ans = a[j].split('/'), c = { id: 'tf:' + a[0] + ':' + k, label: PL[k], value: ans[0], answers: ans, lvl: a[7], prompt: PL[k] + ' + ' + a[0] + ' (passato remoto)', explain: 'The ' + PL[k] + ' form of the passato remoto of ' + a[0] + ' is ' + ans[0] + (k === 1 || k === 3 || k === 4 ? '. The tu, noi and voi forms take ordinary endings.' : '.') };
+    const ans = a[j].split('/'), c = { id: 'tf:' + a[0] + ':' + k, label: PL[k], value: ans[0], answers: ans, lvl: a[7], prompt: PL[k] + ' + ' + a[0] + ' (passato remoto)', explain: 'The ' + PL[k] + ' form of the passato remoto of ' + a[0] + ' is ' + ans[0] + ((k === 1 || k === 3 || k === 4) && !['essere', 'dare', 'stare'].includes(a[0]) ? '. The tu, noi and voi forms take ordinary endings.' : '.') };
     if (/[àèéìòù]/.test(ans[0])) c.accentNote = ACC;
     return c;
   }) };

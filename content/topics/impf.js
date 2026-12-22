@@ -449,6 +449,8 @@ QE.writing(document.getElementById('writing'), [
   "I will travel to Japan next year.",
   [
    "Viaggerò in Giappone l'anno prossimo",
+   "Andrò in Giappone l'anno prossimo",
+   "L'anno prossimo andrò in Giappone",
    "L'anno prossimo viaggerò in Giappone"
   ],
   "The i of -giare disappears in the future: viaggerò."

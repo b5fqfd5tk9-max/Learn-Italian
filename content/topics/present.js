@@ -127,7 +127,7 @@ const UND = QE.understand(document.getElementById('understand'), [
   ['Why does cercare become cerchi in the tu form?', 'An h is added to keep the c hard before i', ['Cercare is an irregular verb', 'The h shows where the stress falls', 'Every -are verb adds h before i'],
    'Before i, a c would be pronounced soft, like English "ch". The h keeps the hard sound: cerco, cerchi, cerchiamo. Only verbs in -care and -gare do this.'],
   ['What happens to the i of the stem in mangiare when the ending also begins with i?', 'The two i sounds merge into one i', ['Both are kept: mangii', 'An h is inserted: manghi', 'The verb becomes irregular'],
-   'Verbs in -iare keep one i only: mangi (not mangii) and mangiamo (not mangiiamo).'],
+   'Verbs in -iare keep one i only: mangi (not mangii) and mangiamo (not mangiiamo). The few with a stressed i in the io form, such as inviare and sciare, keep both in the tu form: invii, scii.'],
   ['Which sentence addresses one person politely, using Lei?', 'Lei parla inglese?', ['Lei parli inglese?', 'Lei parlate inglese?', 'Lei parlano inglese?'],
    'Lei is the polite "you" for one person and takes the third person singular: Lei parla. Parlate is the voi form.'],
   ['Why is the subject pronoun normally left out in Italian, as in "parlo italiano"?', 'The verb ending already shows the person', ['Italian has no subject pronouns', 'Pronouns are used only in writing', 'Pronouns are used only with irregular verbs'],

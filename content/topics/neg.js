@@ -16,7 +16,7 @@ TOPICS['neg'] = {
 <li>Object, indirect and combined pronouns come <strong>before</strong> a conjugated verb, and <i lang="it">non</i> comes before them: <i lang="it">non li ho visti; glielo dà; l'ho visto</i>.</li>
 <li>With an <strong>infinitive</strong> they attach to the end, and the infinitive loses its final <i lang="it">-e</i>: <i lang="it">voglio vederlo; vado a comprarla; non posso dirtelo</i>. With a modal verb they may instead go before it (<i lang="it">lo voglio vedere</i>), but the attached form is the one to learn first.</li>
 <li>With a <strong>gerund</strong> they attach to the end: <i lang="it">vedendolo, ha sorriso</i>.</li>
-<li>With an <strong>affirmative imperative</strong> (tu, noi, voi) they attach to the end: <i lang="it">dammelo!; facciamolo!; fallo!</i> The negative tu command is <i lang="it">non</i> + infinitive, and the pronoun attaches or goes first: <i lang="it">non farlo!</i> or <i lang="it">non lo fare!</i>.</li>
+<li>With an <strong>affirmative imperative</strong> (tu, noi, voi) they attach to the end: <i lang="it">dammelo!; facciamolo!; fallo!</i> The negative tu command is <i lang="it">non</i> + infinitive, and the pronoun attaches or goes first: <i lang="it">non farlo!</i> or <i lang="it">non lo fare!</i></li>
 <li>The formal (Lei) command is a subjunctive form, and the pronoun goes <strong>before</strong>: <i lang="it">lo faccia!</i></li>
 </ul>` },
   ],
@@ -33,7 +33,7 @@ nm || c || Oggi ___ ha telefonato. ||  || Nobody has phoned today. || nessuno ||
 nm || c || Non è ___ difficile. ||  || It is not at all difficult. || affatto || niente|nessuno|né || Non ... affatto means "not at all".
 nm || c || Non ho ___ un euro. ||  || I do not have even one euro. || neanche/nemmeno/neppure || mai|niente|nessuno || Non ... neanche (or nemmeno, neppure) means "not even".
 nm || c || Non vado ___ in palestra. ||  || I never go to the gym. || mai || niente|nessuno|né || Non ... mai means "never".
-nm || e || Non ho ___ mangiato niente oggi. ||  || I have not eaten anything at all today. || ancora || nessuno|affatto|né || Non ho ancora mangiato niente: ancora goes between the auxiliary and the participle, and niente follows the participle.
+nm || e || Non ho ___ mangiato niente oggi. ||  || I have not eaten anything yet today. || ancora || nessuno|affatto|né || Non ho ancora mangiato niente: ancora goes between the auxiliary and the participle, and niente follows the participle.
 ng || e || Non ___! || (tu, mangiare) || Do not eat! (to one person you call tu) || mangiare || mangia|mangi|mangiate || The negative command to one person you call tu uses non + the infinitive.
 ng || e || Non ___ in ritardo! || (voi, arrivare) || Do not arrive late! (to several people) || arrivate || arrivare|arrivi|arriva || The negative command to voi is the same as the ordinary voi form: non arrivate.
 ng || e || Non ___ tardi! || (Lei, tornare) || Do not come back late! (formal) || torni || tornare|torna|tornate || The formal negative command is non + the Lei form, which is the present subjunctive: non torni.
@@ -41,13 +41,13 @@ ng || e || Non ___ qui! || (noi, fumare) || Let us not smoke here! || fumiamo ||
 `.trim().split('\n').map(l => l.split(' || ').map(x => x.trim()));
 // word order: [group, English, right sentence, wrong 1, wrong 2, wrong 3, explanation]
 const WO = [
-  ['n', 'I have never been to Rome.', 'Non sono mai stato a Roma.', 'Non sono stato mai a Roma.', 'Mai non sono stato a Roma.', 'Non mai sono stato a Roma.', 'In a compound tense, mai goes between the auxiliary and the participle, with non before the auxiliary.'],
+  ['n', 'I have never been to Rome.', 'Non sono mai stato a Roma.', 'Sono non mai stato a Roma.', 'Mai non sono stato a Roma.', 'Non mai sono stato a Roma.', 'In a compound tense, mai goes between the auxiliary and the participle, with non before the auxiliary.'],
   ['n', 'I have not seen anyone.', 'Non ho visto nessuno.', 'Non ho nessuno visto.', 'Nessuno non ho visto.', 'Ho non visto nessuno.', 'Nessuno follows the participle, and non goes before the auxiliary.'],
   ['n', 'I no longer live in Milan.', 'Non abito più a Milano.', 'Non più abito a Milano.', 'Abito non più a Milano.', 'Non abito niente a Milano.', 'Non goes before the verb and più follows it.'],
   ['n', 'He has not arrived yet.', 'Non è ancora arrivato.', 'Non ancora è arrivato.', 'È non ancora arrivato.', 'Non è ancora arrivare.', 'Ancora goes between the auxiliary and the participle, and non goes before the auxiliary.'],
   ['n', 'Nobody phoned me.', 'Nessuno mi ha telefonato.', 'Non nessuno mi ha telefonato.', 'Nessuno non mi ha telefonato.', 'Mi ha telefonato nessuno non.', 'When nessuno comes before the verb, non is not used. (After the verb it is: non mi ha telefonato nessuno.)'],
   ['n', 'I have not eaten anything.', 'Non ho mangiato niente.', 'Non ho niente mangiato.', 'Niente non ho mangiato.', 'Non niente ho mangiato.', 'Niente follows the participle, and non goes before the auxiliary.'],
-  ['n', 'She never says anything.', 'Non dice mai niente.', 'Non dice niente mai.', 'Non mai dice niente.', 'Mai non dice niente.', 'With two negative words, mai comes first, then niente, and non goes before the verb.'],
+  ['n', 'She never says anything.', 'Non dice mai niente.', 'Dice non mai niente.', 'Non mai dice niente.', 'Mai non dice niente.', 'With two negative words, mai comes first, then niente, and non goes before the verb.'],
   ['p', 'I want to see it. (the film)', 'Voglio vederlo.', 'Voglio lo vedere.', 'Voglio vedere lo.', 'Lo voglio vederlo.', 'The pronoun attaches to the end of the infinitive, which loses its final -e: vederlo.'],
   ['p', 'Give it to me! (to one person you call tu)', 'Dammelo!', 'Dallo mi!', 'Dami lo!', 'Mi lo da!', 'With an affirmative tu command, the pronouns attach to the end in the order indirect then direct (me + lo), and the m doubles after da’: dammelo.'],
   ['p', 'Do not do it! (to one person you call tu)', 'Non farlo!', 'Non fare lo!', 'Non fa lo!', 'Non lo fa!', 'The negative tu command is non + infinitive, and the pronoun attaches to the infinitive: farlo (non lo fare is also possible).'],
