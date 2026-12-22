@@ -1,0 +1,543 @@
+/* The app: session builder, session runner, and the five tabs. */
+(function () {
+const { h, shuffle, sample, norm, strip, judge, arrange } = QE;
+const S = () => Store.S;
+const $ = id => document.getElementById(id);
+const svg = (paths, o) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); const a = Object.assign({ fill: 'none', stroke: 'currentColor', 'stroke-width': 1.6, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, o); for (const k in a) s.setAttribute(k, a[k]); paths.forEach(d => { const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', d); s.append(p); }); return s; };
+const I = {
+  today: () => svg(['M4 11 12 4l8 7', 'M6 9.5V20h12V9.5', 'M10 20v-5h4v5']),
+  learn: () => svg(['M6.5 4h11A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5v-11A2.5 2.5 0 0 1 6.5 4z', 'M4 9.5h16M4 14.5h16M10 4v16']),
+  talk: () => svg(['M4 5.5h16v10.5h-9L7 19.5V16H4z', 'M8 9.5h8M8 12.5h5']),
+  words: () => svg(['M4 5.5C6.5 4.3 9.5 4.3 12 6c2.5-1.7 5.5-1.7 8-.5V19c-2.5-1.2-5.5-1.2-8 .5-2.5-1.7-5.5-1.7-8-.5z', 'M12 6v13.5']),
+  progress: () => svg(['M5 20V11M10 20V6M15 20v-6M20 20V9']),
+  gear: () => svg(['M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z', 'M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8']),
+  play: () => svg(['M8 5.5v13l10.5-6.5z'], { fill: 'currentColor', stroke: 'none' }),
+  arrow: () => svg(['M4 12h15m-6-6 6 6-6 6'], { 'stroke-width': 2 }),
+  tick: () => svg(['M5 12.5l4.5 4.5L19 7.5'], { 'stroke-width': 2.4 }),
+  sound: () => svg(['M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z', 'M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11'])
+};
+const html = (tag, cls, s) => { const e = h(tag, { class: cls }); e.innerHTML = s; return e; };   // only for text from content/
+const btn = (label, fn, cls) => h('button', { type: 'button', class: 'btn' + (cls ? ' ' + cls : ''), onclick: fn }, label);
+const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many || one + 's');
+function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 3500); }
+function listen(text, other) { Speech.say(text, { other }).then(ok => { if (!ok && !Speech.ready()) toast('No Italian voice was found on this device. See Settings.'); }); }
+const hear = (text, other) => h('button', { type: 'button', class: 'hear', 'aria-label': 'Listen: ' + Speech.plain(text), onclick: () => listen(text, other) }, I.sound());
+
+/* ---------- words ---------- */
+let V = null;
+function vocab() {
+  if (V) return V;
+  const x = QE.topic('vocab-tester').extra, by = {};
+  x.ENTRIES.forEach(e => { e.key = 'v:' + e.it + '|' + e.code; if (by[e.key]) e.key += '|' + e.theme; by[e.key] = e; });
+  /* Teaching order: common words before less common ones, taking one from each theme in turn. */
+  const order = [];
+  ['c', 'e'].forEach(l => { const q = x.THEMES.map((_, t) => x.ENTRIES.filter(e => e.theme === t && e.lvl === l)); while (q.some(a => a.length)) q.forEach(a => { if (a.length) order.push(a.shift()); }); });
+  return (V = Object.assign({ by, order }, x));
+}
+function newWords(n) {
+  const v = vocab(), t = S().set.theme, free = e => !Store.card(e.key);
+  const mine = t === 'auto' ? [] : v.ENTRIES.filter(e => e.theme === +t && free(e));
+  return mine.concat(v.order.filter(e => free(e) && !mine.includes(e))).slice(0, n);
+}
+function wordQ(e, b) {
+  const dir = b < 1 ? 'ie' : 'ei', it = vocab().makeItem(dir + ':' + e.i);
+  if (dir === 'ie') it.lang = 'en-GB'; else if (/^(m|f)/.test(e.code)) it.bare = e.it;
+  return { it, type: b >= 2, after: ok => Store.grade(e.key, ok), part: 'Words' };
+}
+
+/* ---------- grammar steps ---------- */
+const topicTitle = t => TOPICS[t].title;
+const stepName = key => stepOf(key).t;
+const stepState = key => S().steps[key] || {};
+const nextStep = () => STEP_ORDER.find(k => !stepState(k).done);
+function stepIds(key, n, ext) {
+  const t = key.split('.')[0], st = stepOf(key), level = ext || st.ext ? 'extended' : 'core', out = [];
+  const foci = st.f.concat(ext && st.xf || []);
+  foci.forEach(f => QE.draw(t, Math.ceil(n / foci.length) + 1, { focus: f, level, only: st.only }).forEach(q => out.push(q)));
+  return shuffle([...new Set(out)]).slice(0, n);
+}
+const stepChoiceIds = (key, n) => { const st = stepOf(key); return st.id ? QE.draw(key.split('.')[0], n, { mode: 'identify', level: st.ext ? 'extended' : 'core', only: st.id }) : []; };
+function grammarQ(t, qid, type, after, part) {
+  const it = QE.topic(t).make(qid); if (!it) return null;
+  return { it, type, part: part || 'Grammar', after: ok => { Store.mistake('e:' + t + ':' + qid, ok); if (after) after(ok); } };
+}
+function noteStep(key, ok) {
+  const st = S().steps[key] || (S().steps[key] = { n: 0, h: '', done: '', seen: true });
+  st.n++; st.h = (st.h + (ok ? '1' : '0')).slice(-10);
+  if (!st.done && st.n >= 12 && (st.h.slice(-8).match(/1/g) || []).length >= 6) { st.done = Store.today(); if (!Store.card('g:' + key)) Store.setCard('g:' + key, 1, 3); }
+}
+/* Questions for one step: a few to choose, then most to type. */
+function stepQs(key, n, first) {
+  const t = key.split('.')[0], nc = first ? Math.ceil(n * 0.4) : Math.ceil(n * 0.15), ids = stepIds(key, n + 3);
+  const pick = stepChoiceIds(key, Math.ceil(nc / 2)).map(q => [q, false]);
+  while (pick.length < nc && ids.length) pick.push([ids.shift(), false]);
+  while (pick.length < n && ids.length) pick.push([ids.shift(), true]);
+  if (pick.length < n) stepChoiceIds(key, n).forEach(q => { if (pick.length < n && !pick.some(x => x[0] === q)) pick.push([q, false]); });
+  return pick.map(([q, type]) => grammarQ(t, q, type, ok => noteStep(key, ok))).filter(Boolean);
+}
+function noteSections(t, idx) {
+  const box = h('div', { class: 'notes' });
+  idx.forEach(i => { const s = TOPICS[t].sections[i]; if (s) box.append(html('h3', '', s.h), html('div', '', s.html)); });
+  return box;
+}
+const latinBox = t => html('div', 'latin', TOPICS[t].latin);
+function marked(text, cls) {
+  const it = h('span', { class: cls || 'it', lang: 'it' });
+  text.split(/(\{[^}]*\}|\[[^\]]*\])/).forEach(p => {
+    if (!p) return;
+    if (p[0] === '{') it.append(h('mark', { text: p.slice(1, -1) }));
+    else if (p[0] === '[') { const b = p.slice(1, -1).split('|'); it.append(h('button', { type: 'button', class: 'gl', onclick: () => toast(b[0] + ': ' + b[1]) }, b[0])); }
+    else it.append(p);
+  });
+  return it;
+}
+function modelList(t, from, n) {
+  const all = QE.topic(t).models || [], ul = h('ul', { class: 'plainlist' });
+  const list = n ? [0, 1, 2, 3, 4, 5, 6, 7].map(i => all[(from + i) % all.length]).slice(0, n) : all;
+  list.forEach(m => ul.append(h('li', { class: 'ex' }, h('div', { class: 'exl' }, marked(m[0]), hear(m[0])), h('span', { class: 'meta', text: m[1] }), m[2] ? h('span', { class: 'why', text: m[2] }) : null)));
+  return ul;
+}
+function teach(key) {
+  const [t] = key.split('.'), i = STEPS[t].findIndex(s => t + '.' + s.k === key), st = STEPS[t][i], per = STEPS[t].length;
+  return { part: 'Grammar', view: () => [h('p', { class: 'lab acc', text: topicTitle(t) }), h('h2', { text: st.t }), noteSections(t, st.s), i === 0 ? latinBox(t) : null,
+    h('h3', { text: 'See it in use' }), modelList(t, Math.floor(i * 8 / per), 3)], next: 'Try it' };
+}
+
+/* ---------- whole sentences ---------- */
+const clean = t => norm(t).replace(/[.,;:!?¿¡"“”]/g, ' ').replace(/wi fi|wi-fi/g, 'wifi').replace(/\s+/g, ' ').trim();
+function sentence(o) { return Object.assign({ sentence: true }, o); }
+function writeQ(t, n) {
+  const w = QE.topic(t).writing[n]; if (!w) return null;
+  return sentence({ part: 'Your own sentences', en: w[0], ans: w[1], note: w[2], after: ok => Store.grade('w:' + t + ':' + n, ok) });
+}
+function phraseQ(sid, n) {
+  const s = SITUATIONS.find(x => x.id === sid), p = s && s.phrases[n]; if (!p) return null;
+  return sentence({ part: 'Conversation', en: p[1], ans: [p[0]].concat(p[2]), note: p[3], after: ok => Store.grade('p:' + sid + ':' + n, ok) });
+}
+/* Mark the words of an attempt that are not in the closest accepted answer. */
+function compare(given, answers) {
+  const A = clean(given).split(' ');
+  let best = null;
+  answers.forEach(a => {
+    const B = clean(a).split(' '), L = Array.from({ length: A.length + 1 }, () => Array(B.length + 1).fill(0));
+    for (let i = A.length - 1; i >= 0; i--) for (let j = B.length - 1; j >= 0; j--) L[i][j] = A[i] === B[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+    const score = L[0][0] / Math.max(A.length, B.length);
+    if (!best || score > best.score) {
+      const good = []; let i = 0, j = 0;
+      while (i < A.length && j < B.length) { if (A[i] === B[j]) { good[i] = true; i++; j++; } else if (L[i + 1][j] >= L[i][j + 1]) i++; else j++; }
+      best = { score, good, a };
+    }
+  });
+  const out = h('span', { class: 'it', lang: 'it' });
+  A.forEach((w, i) => out.append(best.good[i] ? w : h('span', { class: 'off', text: w }), ' '));
+  return { node: out, best: best.a };
+}
+
+/* ---------- reviews ---------- */
+function reviewQ(key) {
+  const p = key.split(':'), c = Store.card(key);
+  if (p[0] === 'v') { const e = vocab().by[key]; return e ? [Object.assign(wordQ(e, c.b), { part: 'Review' })] : []; }
+  if (p[0] === 'e') { const q = TOPICS[p[1]] && grammarQ(p[1], p.slice(2).join(':'), true, null, 'Review'); return q ? [q] : []; }
+  if (p[0] === 'w') { const q = TOPICS[p[1]] && writeQ(p[1], +p[2]); return q ? [Object.assign(q, { part: 'Review' })] : []; }
+  if (p[0] === 'p') { const q = phraseQ(p[1], +p[2]); return q ? [Object.assign(q, { part: 'Review' })] : []; }
+  if (p[0] === 'g' && STEP_ORDER.includes(p[1])) {
+    const t = p[1].split('.')[0], ids = stepIds(p[1], 2, c.b >= 4); let left = ids.length, good = 0;
+    const qs = ids.map(q => grammarQ(t, q, true, ok => { left--; if (ok) good++; if (!left) Store.grade(key, good === ids.length || (good > 0 && c.b < 3)); }, 'Review')).filter(Boolean);
+    return qs;
+  }
+  return [];
+}
+
+/* ---------- today's session ---------- */
+const SIZE = { 10: { rev: 10, gram: 8, words: 4, write: 1 }, 15: { rev: 16, gram: 10, words: 6, write: 2 }, 20: { rev: 24, gram: 13, words: 8, write: 3 } };
+const size = () => SIZE[S().set.len] || SIZE[15];
+const sitState = id => S().sits[id] || (S().sits[id] = { listen: '', phrases: 0, role: '' });
+const sitDone = s => { const st = S().sits[s.id] || {}; return !!(st.listen && st.phrases >= s.phrases.length && st.role); };
+function nextTalk() {
+  const key = nextStep(), t = key && key.split('.')[0];
+  if (t && key === t + '.' + STEPS[t][STEPS[t].length - 1].k && stepState(key).seen && !S().read[t]) return { read: t, title: 'A short text: ' + topicTitle(t).toLowerCase() };
+  const s = SITUATIONS.find(x => !sitDone(x));
+  if (s) { const st = S().sits[s.id] || {}; const stage = !st.listen ? 'listen' : (st.phrases || 0) < s.phrases.length ? 'phrases' : 'role'; return { sit: s, stage, title: s.title + ': ' + STAGE[stage].toLowerCase() }; }
+  const r = SITUATIONS.slice().sort((a, b) => sitState(a.id).role < sitState(b.id).role ? -1 : 1)[0];
+  return { sit: r, stage: 'role', title: r.title + ': play your part again' };
+}
+const STAGE = { listen: 'Listen', phrases: 'Useful phrases', role: 'Play your part' };
+const PARTS = [['review', 'Review'], ['grammar', 'Grammar'], ['words', 'Words'], ['talk', 'Conversation'], ['write', 'Your own sentences']];
+
+function build(parts) {
+  const z = size(), out = [];
+  const end = p => { const last = out[out.length - 1]; if (last && last.pid === undefined) last.pid = p; };
+  const add = (p, list) => { list = list.filter(Boolean); if (!list.length) { Store.day().parts[p] = 1; return; } out.push(...list); end(p); };
+  parts.forEach(p => {
+    if (p === 'review') { const qs = []; for (const k of Store.due()) { if (qs.length >= z.rev) break; qs.push(...reviewQ(k)); } add(p, shuffle(qs)); }
+    if (p === 'grammar') {
+      const key = nextStep(); if (!key) { add(p, sample(STEP_ORDER, 5).flatMap(k => stepQs(k, 2))); return; }
+      const st = stepState(key);
+      add(p, st.seen ? [reminder(key), ...stepQs(key, z.gram)] : [teach(key), ...stepQs(key, z.gram, true)]);
+    }
+    if (p === 'words') add(p, wordScreens(newWords(z.words)));
+    if (p === 'talk') { const n = nextTalk(); add(p, n.read ? readScreens(n.read) : sitScreens(n.sit, n.stage)); }
+    if (p === 'write') {
+      const key = nextStep() || sample(STEP_ORDER, 1)[0], topics = TOPIC_ORDER.slice(0, TOPIC_ORDER.indexOf(key.split('.')[0]) + 1).reverse(), qs = [];
+      for (const t of topics) for (let n = 0; n < QE.topic(t).writing.length && qs.length < z.write; n++) if (!Store.card('w:' + t + ':' + n)) qs.push(writeQ(t, n));
+      add(p, qs);
+    }
+  });
+  return out;
+}
+function reminder(key) {
+  const [t] = key.split('.');
+  return { part: 'Grammar', view: () => [h('p', { class: 'lab acc', text: topicTitle(t) }), h('h2', { text: stepName(key) }), h('p', { text: 'You met this last time. Try to recall the rule before you look at it.' }),
+    h('details', { class: 'fold' }, h('summary', { text: 'Show the rule' }), noteSections(t, stepOf(key).s)), h('h3', { text: 'Examples' }), modelList(t, 4, 2)], next: 'Practise' };
+}
+function wordScreens(list) {
+  const learn = [];
+  const intro = list.map(e => ({ part: 'New words', view: next => {
+    const d = vocab().display(e);
+    setTimeout(() => Speech.say(vocab().sayText(e)), 150);
+    return [h('p', { class: 'lab acc', text: vocab().THEMES[e.theme] }), h('div', { class: 'bigword' }, h('span', { class: 'it', lang: 'it', text: d }), hear(vocab().sayText(e))), h('p', { class: 'bigen', text: e.en.join(', ') }),
+      h('div', { class: 'acts two' }, btn('I know it', () => { Store.setCard(e.key, 4, 14 + Math.floor(Math.random() * 14)); Store.save(); next(); }, 'ghost'), btn('Learn it', () => { learn.push(e); next(); }))];
+  }, bare: true }));
+  /* The quiz is built once the choices above have been made. */
+  return intro.length ? [...intro, { part: 'New words', later: () => shuffle(learn).map(e => { const q = wordQ(e, 0); return q; }).concat(shuffle(learn).map(e => Object.assign(wordQ(e, 1), { after: () => {} }))) }] : [];
+}
+
+/* ---------- conversations and readings ---------- */
+function dialogue(lines, o) {
+  const box = h('div', { class: 'dlg' + (o.hideIt ? ' noit' : '') + (o.showEn ? ' en' : '') }), names = [...new Set(lines.map(l => l[0]))];
+  const rows = lines.map(l => h('div', { class: 'line' + (l[0] === 'Tu' ? ' me' : '') }, l[0] ? h('span', { class: 'who', text: l[0] }) : null, h('div', { class: 'exl' }, marked(l[1]), hear(l[1], names.indexOf(l[0]) % 2 === 1)), h('span', { class: 'meta', text: l[2] })));
+  box.append(...rows);
+  const playB = btn('Play it all', () => {
+    if (playB.dataset.on) { Speech.stop(); mark(-1); return; }
+    if (!Speech.ready()) { toast('No Italian voice was found on this device. See Settings.'); return; }
+    playB.dataset.on = '1'; playB.textContent = 'Stop';
+    Speech.play(lines.map(l => ({ text: l[1], other: names.indexOf(l[0]) % 2 === 1 })), mark);
+  });
+  function mark(i) { rows.forEach((r, n) => r.classList.toggle('now', n === i)); if (i < 0) { delete playB.dataset.on; playB.textContent = 'Play it all'; } }
+  const tog = (label, cls, on) => { const b = h('button', { type: 'button', class: 'chip soft', 'aria-pressed': String(on), onclick: () => { const v = box.classList.toggle(cls); b.setAttribute('aria-pressed', String(cls === 'noit' ? !v : v)); } }, label); return b; };
+  return [h('div', { class: 'acts' }, playB, o.hideIt ? tog('Show the Italian', 'noit', false) : null, tog('Show the English', 'en', !!o.showEn)), box];
+}
+const compQ = (part, r) => ({ part, it: { prompt: r[0], answers: [r[1]], choices: [r[1]].concat(r[2]), explain: r[3], lang: 'en-GB' }, after: () => {}, noRetry: true });
+function readScreens(t) {
+  const r = QE.topic(t).reading, title = r.title.replace(/^Read it: /, '');
+  return [{ part: 'Conversation', view: () => [h('p', { class: 'lab acc', text: topicTitle(t) }), h('h2', { text: title[0].toUpperCase() + title.slice(1) }), h('p', { text: 'Follow the Italian before you look at the English. Tap an underlined word for its meaning.' }), ...dialogue(r.lines, {})], next: 'Questions' },
+    ...r.questions.map((q, i) => { const x = compQ('Conversation', q); if (i === r.questions.length - 1) x.after = () => { S().read[t] = Store.today(); }; return x; })];
+}
+function sitScreens(s, stage) {
+  const head = sub => [h('p', { class: 'lab acc', text: s.title }), h('h2', { text: sub })];
+  if (stage === 'listen') return [
+    { part: 'Conversation', view: () => [...head(s.it), h('p', { text: s.goal + ' Listen first without the text, as many times as you like.' }), ...dialogue(s.lines, { hideIt: true })], next: 'Questions' },
+    ...s.questions.map(q => compQ('Conversation', q)),
+    { part: 'Conversation', view: () => [...head('Read it through'), ...dialogue(s.lines, { showEn: true }), h('h3', { text: 'Worth noticing' }), h('ul', { class: 'notice' }, s.notice.map(n => html('li', '', n)))], next: 'Done', after: () => { sitState(s.id).listen = Store.today(); } }];
+  if (stage === 'phrases') {
+    const from = sitState(s.id).phrases >= s.phrases.length ? 0 : sitState(s.id).phrases, idx = s.phrases.map((_, i) => i).slice(from, from + 5);
+    const qs = shuffle(idx).map(i => phraseQ(s.id, i)), last = qs[qs.length - 1], prev = last.after;
+    last.after = ok => { prev(ok); sitState(s.id).phrases = Math.max(sitState(s.id).phrases, from + idx.length); };
+    return [{ part: 'Conversation', view: () => [...head('Useful phrases'), h('p', { text: 'Read these and say them aloud. Then you will be asked for each one.' }), h('ul', { class: 'plainlist' }, idx.map(i => { const p = s.phrases[i]; return h('li', { class: 'ex' }, h('div', { class: 'exl' }, marked(p[0]), hear(p[0])), h('span', { class: 'meta', text: p[1] }), p[3] ? h('span', { class: 'why', text: p[3] }) : null); }))], next: 'Now from memory' }, ...qs];
+  }
+  const turns = []; let lead = [];
+  s.lines.forEach(l => { if (l[0] === 'Tu') { turns.push({ l, lead }); lead = []; } else lead.push(l); });
+  const said = [];
+  const qs = turns.map((t, i) => sentence({ part: 'Conversation', cue: true, en: t.l[3], ans: [t.l[1]].concat(t.l[4] || []), lead: t.lead, noRetry: true, after: ok => { said.push(ok); if (i === turns.length - 1) sitState(s.id).role = Store.today(); } }));
+  return [{ part: 'Conversation', view: () => [...head('Play your part'), h('p', { text: 'You will hear the other speaker, and an English prompt tells you what to say. Say it aloud or type it. Your wording can differ from the model, so judge yourself honestly.' })], next: 'Start' }, ...qs,
+    { part: 'Conversation', view: () => [...head('The whole conversation'), h('p', { text: 'You were happy with ' + said.filter(Boolean).length + ' of your ' + turns.length + ' turns.' }), ...dialogue(s.lines, {})], next: 'Done' }];
+}
+
+/* ---------- session runner ---------- */
+let KEYS = {};
+document.addEventListener('keydown', ev => {
+  if (ev.isComposing || ev.ctrlKey || ev.metaKey || ev.altKey || !document.body.classList.contains('insession')) return;
+  const inText = ev.target.closest && ev.target.closest('input,textarea,select'), onBtn = ev.target.closest && ev.target.closest('button,a,summary');
+  if (ev.key === 'Enter' && !inText && !onBtn && !ev.repeat && KEYS.enter) { ev.preventDefault(); KEYS.enter(); }
+  else if (/^[1-9]$/.test(ev.key) && !inText && KEYS.pick) KEYS.pick(+ev.key - 1);
+});
+function run(list, o) {
+  o = o || {}; let i = 0; const total0 = list.length, tally = { n: 0, ok: 0, missed: [] };
+  const root = $('session'), body = h('div', { class: 'sbody' }), bar = h('i'), label = h('span', { class: 'lab' });
+  root.replaceChildren(h('div', { class: 'shead' }, h('button', { type: 'button', class: 'x', 'aria-label': 'Stop and go back', onclick: () => finish(true) }, '\u00d7'), h('div', { class: 'bar', role: 'progressbar', 'aria-label': 'Progress' }, bar), label), body);
+  $('toast').classList.remove('on'); document.body.classList.add('insession'); root.hidden = false; $('app').hidden = true;
+  function finish(early) {
+    Speech.stop(); KEYS = {}; Store.save(); document.body.classList.remove('insession'); root.hidden = true; $('app').hidden = false;
+    if (o.end) o.end(tally, early); render(); window.scrollTo(0, 0);
+  }
+  function advance() {
+    const s = list[i]; if (s.pid) { const d = Store.day(); d.parts[s.pid] = 1; }
+    i++; Store.save(); show();
+  }
+  function done(s, ok) {
+    if (!o.quiet) Store.count(ok);
+    if (s.after && !s.again) s.after(ok);
+    if (!s.again) { tally.n++; if (ok) tally.ok++; else tally.missed.push(s); }
+    if (!ok && !s.again && !o.quiet && !s.noRetry) {   // ask once more before this part ends
+      let j = i + 1; while (j < list.length && list[j].part === s.part) j++;
+      const copy = Object.assign({}, s, { again: true, pid: undefined });
+      if (list[j - 1].pid) { copy.pid = list[j - 1].pid; list[j - 1].pid = undefined; }
+      list.splice(j, 0, copy);
+    }
+    Store.save();
+  }
+  function show() {
+    KEYS = {}; Speech.stop();
+    if (i >= list.length) return finish(false);
+    let s = list[i];
+    if (s.later) { const more = s.later(); if (more.length) { if (s.pid) more[more.length - 1].pid = s.pid; list.splice(i, 1, ...more); return show(); } return advance(); }
+    bar.style.width = Math.round(100 * i / list.length) + '%'; label.textContent = s.part + (s.again ? ', again' : '');
+    body.replaceChildren(); window.scrollTo(0, 0);
+    if (s.view) {
+      const next = () => { if (s.after) s.after(); advance(); };
+      body.append(...s.view(next).filter(Boolean));
+      if (!s.bare) { const b = btn(s.next || 'Continue', next); body.append(h('div', { class: 'acts foot' }, b)); KEYS.enter = next; }
+      return;
+    }
+    if (s.sentence) return askSentence(s);
+    ask(s);
+  }
+  const accents = inp => h('div', { class: 'accents', 'aria-label': 'Accented letters' }, ['à', 'è', 'é', 'ì', 'ò', 'ù', 'È', "'"].map(c => h('button', { type: 'button', tabindex: '-1', 'aria-label': 'Insert ' + c, onmousedown: e => e.preventDefault(), onclick: () => { const a = inp.selectionStart, b = inp.selectionEnd; inp.setRangeText(c, a, b, 'end'); inp.focus(); } }, c)));
+  const field = lab => h('input', { class: 'in', type: 'text', lang: 'it', autocomplete: 'off', autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'done', 'aria-label': lab });
+  const enter = (inp, fn) => inp.addEventListener('keydown', ev => { if (ev.key === 'Enter' && !ev.isComposing) { ev.preventDefault(); ev.stopPropagation(); if (!ev.repeat) fn(); } });
+
+  function ask(s) {
+    const it = s.it, choice = !s.type, fb = h('div', { role: 'status', 'aria-live': 'polite' }), card = h('div', { class: 'q' });
+    const useChoice = !!it.choices || (choice && typeof it.opts === 'function');
+    card.append(h('p', { class: 'prompt', text: it.prompt }), it.gloss ? h('p', { class: 'meta', text: it.gloss }) : '');
+    let over = false;
+    function result(given, ok) {
+      over = true; done(s, ok);
+      if (o.quiet) return advance();
+      const box = h('div', { class: 'verdict ' + (ok ? 'good' : 'bad') }, h('strong', { text: ok ? 'Right.' : given ? 'Not quite.' : 'The answer is:' }));
+      if (!ok) box.append(h('p', {}, h('span', { class: 'it', lang: it.lang || 'it', text: it.answers[0] })));
+      const nx = btn('Continue', advance);
+      fb.replaceChildren(box, it.explain ? h('p', { class: 'explain', text: it.explain }) : '', h('div', { class: 'acts foot' }, nx, it.say ? hear(it.say) : null));
+      KEYS = { enter: advance }; if (it.say && ok) Speech.say(it.say); nx.focus({ preventScroll: true }); nx.scrollIntoView({ block: 'nearest' });
+    }
+    if (useChoice) {
+      const good = it.answers.map(norm), opts = arrange([...new Set(it.choices || it.opts())]);
+      const bs = opts.map(x => h('button', { type: 'button', class: 'opt', lang: it.lang || 'it', onclick: e => {
+        if (over) return; const ok = good.includes(norm(x));
+        bs.forEach(b => { b.disabled = true; if (!o.quiet && good.includes(norm(b.textContent))) b.classList.add('good'); }); if (!ok && !o.quiet) e.currentTarget.classList.add('bad');
+        result(x, ok); } }, x));
+      card.append(h('div', { class: 'opts', role: 'group', 'aria-label': 'Choices' }, bs)); KEYS.pick = n => { if (bs[n]) bs[n].click(); };
+      body.append(card, fb);
+    } else {
+      const inp = field('Your answer'), hint = h('p', { class: 'hint', role: 'status' }); let warned = false;
+      const check = () => {
+        if (over) return; if (!inp.value.trim()) { inp.focus(); return; }
+        const j = judge(inp.value.replace(/[.!?]+$/, ''), it.answers.map(a => a.replace(/[.!?]+$/, '')));
+        const art = it.bare && norm(inp.value) === norm(it.bare);
+        if (!j.ok && (j.accent || art) && !warned && !o.quiet) { warned = true; hint.textContent = j.accent ? 'Almost. Check the accents.' : 'Right word. Now add the article.'; inp.focus(); return; }
+        inp.disabled = true; row.remove(); hint.textContent = ''; result(inp.value.trim(), j.ok || (o.quiet && !!j.accent));
+      };
+      const row = h('div', { class: 'acts' }, btn('Check', check), btn(o.quiet ? 'Skip' : 'Show me', () => { if (over) return; inp.disabled = true; row.remove(); result('', false); }, 'ghost'));
+      enter(inp, check); card.append(inp, accents(inp), hint, row); body.append(card, fb); inp.focus();
+    }
+  }
+
+  function askSentence(s) {
+    const fb = h('div', { role: 'status', 'aria-live': 'polite' }), card = h('div', { class: 'q' });
+    if (s.lead && s.lead.length) { card.append(h('div', { class: 'dlg en' }, s.lead.map(l => h('div', { class: 'line' }, h('span', { class: 'who', text: l[0] }), h('div', { class: 'exl' }, marked(l[1]), hear(l[1], true)), h('details', { class: 'tiny' }, h('summary', { text: 'English' }), l[2]))))); Speech.say(s.lead.map(l => l[1]).join(' '), { other: true }); }
+    card.append(h('p', { class: 'lab', text: s.cue ? 'Your turn' : 'In Italian' }), h('p', { class: 'prompt', text: s.en }));
+    const inp = h('textarea', { class: 'in', rows: '2', lang: 'it', autocomplete: 'off', autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'done', 'aria-label': 'Your Italian' }); let over = false;
+    function settle(ok) { done(s, ok); advance(); }
+    function reveal(aloud) {
+      if (over) return; over = true;
+      const given = inp.value.trim(), acc = s.ans.map(clean), g = clean(given), ok = !aloud && acc.includes(g), near = !aloud && !ok && given && acc.some(a => strip(a) === strip(g));
+      inp.disabled = true; row.remove(); accs.remove(); if (aloud) inp.remove();
+      const box = h('div', { class: 'verdict ' + (ok ? 'good' : 'plain') }, h('strong', { text: ok ? 'Exactly right.' : aloud ? 'A model answer:' : near ? 'Right, apart from the accents.' : given ? 'Compare it with a model answer.' : 'A model answer:' }));
+      if (given && !ok && !aloud) { const c = compare(given, s.ans); box.append(h('p', {}, h('span', { class: 'who', text: 'You' }), c.node), h('p', {}, h('span', { class: 'who', text: 'Model' }), h('span', { class: 'it', lang: 'it', text: c.best }))); }
+      else if (!ok) box.append(h('p', {}, h('span', { class: 'it', lang: 'it', text: s.ans[0] })));
+      const others = s.ans.filter(a => a !== s.ans[0]);
+      fb.replaceChildren(box, others.length ? h('details', { class: 'tiny' }, h('summary', { text: 'Other ways to say it' }), h('ul', {}, others.map(a => h('li', { lang: 'it', text: a })))) : '', s.note ? h('p', { class: 'explain', text: s.note }) : '');
+      Speech.say(s.ans[0]);
+      let main;
+      if (ok) { main = btn('Continue', () => settle(true)); fb.append(h('div', { class: 'acts foot' }, main, hear(s.ans[0]))); KEYS = { enter: () => settle(true) }; }
+      else if (!given && !aloud) { main = btn('Continue', () => settle(false)); fb.append(h('div', { class: 'acts foot' }, main, hear(s.ans[0]))); KEYS = { enter: () => settle(false) }; }
+      else { main = btn('I was right', () => settle(true)); fb.append(h('p', { class: 'meta', text: 'Different wording can still be correct. Be honest with yourself.' }), h('div', { class: 'acts foot' }, main, btn('Not quite', () => settle(false), 'ghost'), hear(s.ans[0]))); }
+      main.focus({ preventScroll: true }); main.scrollIntoView({ block: 'nearest' });
+    }
+    const accs = accents(inp), row = h('div', { class: 'acts' }, btn('Check', () => { if (inp.value.trim()) reveal(false); else inp.focus(); }), btn('I said it aloud', () => { inp.value = ''; reveal(true); }, 'ghost'), btn('Show me', () => { inp.value = ''; reveal(false); }, 'ghost'));
+    enter(inp, () => { if (inp.value.trim()) reveal(false); });
+    card.append(inp, accs, row); body.append(card, fb); if (!s.lead) inp.focus();
+  }
+  if (!list.length) { finish(true); toast('Nothing to practise here just now.'); return; }
+  show();
+}
+
+/* ---------- placement ---------- */
+function placement(stage) {
+  const lvl = COURSE[stage - 1], res = {}, qs = [];
+  lvl.topics.forEach(t => {
+    res[t] = { ok: 0, n: 0 };
+    const T = QE.topic(t), steps = shuffle(STEPS[t]), note = ok => { res[t].n++; if (ok) res[t].ok++; };
+    const ids = steps.flatMap(s => stepIds(t + '.' + s.k, 2).slice(0, 1)).concat(stepIds(t + '.' + steps[0].k, 4));
+    const typed = [...new Set(ids)].slice(0, 3), group = [];
+    const u = sample(T.understand, 1)[0]; group.push({ it: T.make(u.id), type: false });
+    typed.forEach((q, i) => group.push({ it: T.make(q), type: i > 0 }));
+    group.forEach(g => { if (g.it) qs.push(Object.assign(g, { part: 'Stage ' + stage, after: note, topic: t })); });
+  });
+  run(qs, { quiet: true, end: (tally, early) => {
+    if (early) return;
+    const passed = lvl.topics.filter(t => res[t].ok >= 3);
+    passed.forEach((t, i) => STEPS[t].forEach((s, j) => { const k = t + '.' + s.k; if (stepState(k).done) return; S().steps[k] = { n: stepState(k).n || 0, h: '', done: Store.today(), seen: true }; if (!Store.card('g:' + k)) Store.setCard('g:' + k, 2, 2 + (i * 3 + j * 2) % 13); }));
+    S().placed[stage] = Store.today(); Store.day(); Store.save();
+    result = { stage, res, passed, missed: tally.missed }; go('placed');
+  } });
+}
+let result = null;
+
+/* ---------- pages ---------- */
+const view = () => $('main');
+function head(eyebrow, title, back) {
+  $('head').replaceChildren(back ? h('a', { class: 'back', href: '#/' + back[0] }, '\u2039 ' + back[1]) : h('span', { class: 'eyebrow', text: eyebrow }), h('h1', { text: title }), h('a', { class: 'gear', href: '#/settings', 'aria-label': 'Settings' }, I.gear()));
+}
+const steprow = (o) => h('li', { class: 'step' + (o.done ? ' done' : o.cur ? ' cur' : '') }, h('button', { type: 'button', class: 'steprow', onclick: o.go }, h('span', { class: 'dot' }, o.done ? I.tick() : null), h('span', { class: 'stx' }, o.cur ? h('span', { class: 'nowchip' }, I.play(), 'Up next') : null, h('b', { text: o.t }), h('span', { class: 'meta', text: o.meta }), o.pc != null ? h('span', { class: 'mini' }, h('i', { style: 'width:' + Math.round(o.pc) + '%' })) : null), h('span', { class: 'chev', 'aria-hidden': 'true' }, '\u203a')));
+
+const pages = {
+  today() {
+    const now = new Date(), hr = now.getHours(), d = S().days[Store.today()] || { n: 0, parts: {} };
+    head(hr < 13 ? 'Buongiorno' : hr < 18 ? 'Buon pomeriggio' : 'Buonasera', 'Today.');
+    const m = view(), left = PARTS.filter(p => !(d.parts || {})[p[0]]), started = left.length < PARTS.length, all = !left.length;
+    const fresh = !Object.keys(S().steps).length && !Object.keys(S().placed).length;
+    if (!Store.canSave) m.append(h('p', { class: 'verdict bad', text: 'This browser is not letting the app save, so progress will be lost when you close it. Private browsing is the usual cause.' }));
+    if (fresh) m.append(h('section', { class: 'card' }, h('p', { class: 'lab acc', text: 'Benvenuto' }), h('h2', { text: 'Find your starting point' }), h('p', { text: 'A short test for each of the four stages. You skip the topics you pass, and they come back in reviews so nothing slips. Each test takes about five minutes.' }), h('div', { class: 'acts' }, btn('Take the first test', () => placement(1)), btn('Start from the beginning', startDay, 'ghost'))));
+    const dueN = Math.min(size().rev, Store.due().length);
+    m.append(h('button', { type: 'button', class: 'hero', onclick: startDay }, h('span', { class: 'play' }, I.play()), h('span', { class: 'htx' }, h('b', { text: all ? 'A little more' : started ? 'Carry on' : 'Start practice' }), h('span', { text: all ? 'Today is done. This is extra.' : (dueN ? plural(dueN, 'review') + ' \u00b7 ' : '') + 'about ' + Math.max(3, Math.round(S().set.len * left.length / PARTS.length)) + ' min' })), h('span', { class: 'harrow' }, I.arrow())));
+    if (started) m.append(h('ul', { class: 'ticks' }, PARTS.map(p => h('li', { class: d.parts[p[0]] ? 'on' : '' }, h('span', { class: 'dot' }, d.parts[p[0]] ? I.tick() : null), p[1]))));
+    const key = nextStep(), talk = nextTalk();
+    if (key) m.append(h('section', { class: 'card next' }, h('div', { class: 'nhead' }, h('span', { class: 'lab acc', text: 'Up next' }), h('span', { class: 'pill', text: 'Stage ' + COURSE.find(l => l.topics.includes(key.split('.')[0])).n })), h('h2', { text: stepName(key) }), h('p', { class: 'meta', text: 'Grammar: ' + topicTitle(key.split('.')[0]) }), h('p', { class: 'meta', text: 'Conversation: ' + talk.title }), h('button', { type: 'button', class: 'cta', onclick: () => go('step/' + key) }, 'Look at this step', I.arrow())));
+    m.append(week());
+  },
+  learn(t) {
+    if (t && STEPS[t]) return topicPage(t);
+    head('Grammatica', 'Learn.'); const m = view(), cur = nextStep();
+    m.append(h('h2', { class: 'sect', text: 'The course' }));
+    COURSE.forEach(l => {
+      const all = l.topics.flatMap(x => STEPS[x].map(s => x + '.' + s.k)), n = all.filter(k => stepState(k).done).length;
+      m.append(h('section', { class: 'level' }, h('div', { class: 'lnum', text: l.n }), h('div', { class: 'lbody' }, h('span', { class: 'lab', text: 'Stage ' + l.n + ' \u00b7 ' + n + ' of ' + all.length + ' steps' }), h('h3', { text: l.t }), h('p', { class: 'meta', text: l.d }),
+        n < all.length ? h('div', { class: 'acts' }, btn(S().placed[l.n] ? 'Take the test again' : 'Test me on this stage', () => placement(l.n), 'ghost')) : null,
+        h('ol', { class: 'steps' }, l.topics.map(x => { const ks = STEPS[x].map(s => x + '.' + s.k), dn = ks.filter(k => stepState(k).done).length; return steprow({ t: topicTitle(x), meta: dn + ' of ' + plural(ks.length, 'step'), pc: 100 * dn / ks.length, done: dn === ks.length, cur: cur && ks.includes(cur), go: () => go('learn/' + x) }); })))));
+    });
+  },
+  step(key) {
+    if (!STEP_ORDER.includes(key)) return go('learn');
+    const [t] = key.split('.'); head('', stepName(key) + '.', ['learn/' + t, topicTitle(t)]);
+    const st = stepState(key), m = view();
+    m.append(h('div', { class: 'acts top' }, btn('Practise this step', () => run(stepQs(key, 10, !st.seen), { end: summary })), h('span', { class: 'meta', text: st.done ? 'Done. It comes back in reviews.' : st.n ? plural(st.n, 'answer') + ' so far' : 'New' })));
+    m.append(noteSections(t, stepOf(key).s), h('h3', { text: 'See it in use' }), modelList(t, 0));
+  },
+  notes(t) { if (!TOPICS[t]) return go('learn'); head('', 'Notes.', ['learn/' + t, topicTitle(t)]); view().append(noteSections(t, TOPICS[t].sections.map((_, i) => i)), latinBox(t)); },
+  tables(t) {
+    if (!STEPS[t]) return go('learn'); head('', 'Tables.', ['learn/' + t, topicTitle(t)]);
+    const host = h('div'); let lv = 'core';
+    const draw = () => { host.replaceChildren(); if (!QE.tables(t, host, lv)) host.append(h('p', { text: 'This topic has no tables.' })); };
+    const chips = ['core', 'extended'].map(x => h('button', { type: 'button', class: 'chip', 'aria-pressed': String(x === lv), onclick: () => { lv = x; chips.forEach((c, i) => c.setAttribute('aria-pressed', String(['core', 'extended'][i] === lv))); draw(); } }, x === 'core' ? 'Core' : 'Extended'));
+    view().append(h('div', { class: 'chips' }, chips), host); draw();
+  },
+  talk(id) {
+    const s = SITUATIONS.find(x => x.id === id);
+    if (s) {
+      head('', s.title + '.', ['talk', 'Conversations']); const st = sitState(s.id), n = s.phrases.length;
+      view().append(h('p', { text: s.goal }), h('ol', { class: 'steps card' }, steprow({ t: 'Listen', meta: 'Hear the conversation and answer three questions', done: !!st.listen, go: () => run(sitScreens(s, 'listen')) }), steprow({ t: 'Useful phrases', meta: Math.min(st.phrases, n) + ' of ' + n + ' met', pc: 100 * st.phrases / n, done: st.phrases >= n, go: () => run(sitScreens(s, 'phrases'), { end: summary }) }), steprow({ t: 'Play your part', meta: 'Speak or type your side of it', done: !!st.role, go: () => run(sitScreens(s, 'role')) })),
+        h('p', { class: 'meta' }, 'Goes well with ', h('a', { href: '#/learn/' + s.pair }, topicTitle(s.pair)), '.'));
+      return;
+    }
+    head('Conversazione', 'Talk.'); const m = view(), cur = SITUATIONS.find(x => !sitDone(x));
+    m.append(h('p', { text: 'Real situations, each in three parts: listen, learn the phrases, then play your part.' }), h('ol', { class: 'steps card' }, SITUATIONS.map(x => { const st = S().sits[x.id] || {}, n = (st.listen ? 1 : 0) + (st.phrases >= x.phrases.length ? 1 : 0) + (st.role ? 1 : 0); return steprow({ t: x.title, meta: x.goal, pc: 100 * n / 3, done: n === 3, cur: x === cur, go: () => go('talk/' + x.id) }); })));
+    m.append(h('h2', { class: 'sect', text: 'Short texts' }), h('p', { class: 'meta', text: 'One for each grammar topic, with questions.' }), h('ol', { class: 'steps card' }, TOPIC_ORDER.map(t => { const x = QE.topic(t).reading.title.replace(/^Read it: /, ''); return steprow({ t: x[0].toUpperCase() + x.slice(1), meta: topicTitle(t), done: !!S().read[t], go: () => run(readScreens(t), { end: summary }) }); })));
+  },
+  words(t) {
+    const v = vocab(), state = e => { const c = Store.card(e.key); return !c ? 'New' : c.b >= Store.KNOWN ? 'Known' : 'Learning'; };
+    if (t != null && v.THEMES[+t]) {
+      const list = v.ENTRIES.filter(e => e.theme === +t); head('', v.THEMES[+t] + '.', ['words', 'Words']);
+      const on = S().set.theme === String(t);
+      view().append(h('div', { class: 'acts top' }, btn('Learn new words', () => run(wordScreens(list.filter(e => !Store.card(e.key)).slice(0, 8)), { end: summary })), btn('Practise', () => run(shuffle(list.filter(e => Store.card(e.key))).slice(0, 12).map(e => wordQ(e, Math.max(1, Store.card(e.key).b))), { end: summary }), 'ghost')),
+        h('label', { class: 'row' }, (() => { const c = h('input', { type: 'checkbox', onchange: e => { S().set.theme = e.target.checked ? String(t) : 'auto'; Store.save(); } }); c.checked = on; return c; })(), 'Take my daily new words from this theme'),
+        h('p', { class: 'meta', text: 'Tap the state of a word to mark it as known or new.' }),
+        h('ul', { class: 'plainlist wl' }, list.map(e => { const b = h('button', { type: 'button', class: 'chip ' + state(e).toLowerCase(), onclick: () => { if (state(e) === 'Known') S().cards[e.key] = { x: 1, t: Date.now() }; else Store.setCard(e.key, 4, 14 + Math.floor(Math.random() * 14)); Store.save(); b.textContent = state(e); b.className = 'chip ' + state(e).toLowerCase(); } }, state(e)); return h('li', {}, h('span', { class: 'exl' }, h('span', { class: 'it', lang: 'it', text: v.display(e) }), hear(v.sayText(e))), h('span', { class: 'meta', text: e.en.join(', ') }), b); })));
+      return;
+    }
+    head('Parole', 'Words.'); const m = view(), known = v.ENTRIES.filter(e => state(e) === 'Known').length, lr = v.ENTRIES.filter(e => state(e) === 'Learning').length;
+    m.append(h('section', { class: 'card' }, h('div', { class: 'whead' }, stat('Known', known), stat('Learning', lr), stat('In the list', v.ENTRIES.length)), h('div', { class: 'acts' }, btn('Learn new words', () => run(wordScreens(newWords(8)), { end: summary })))),
+      h('h2', { class: 'sect', text: 'Themes' }), h('ol', { class: 'steps card' }, v.THEMES.map((x, i) => { const l = v.ENTRIES.filter(e => e.theme === i), k = l.filter(e => state(e) === 'Known').length; return steprow({ t: x, meta: k + ' of ' + l.length + ' known' + (S().set.theme === String(i) ? ' \u00b7 your daily theme' : ''), pc: 100 * k / l.length, done: k === l.length, go: () => go('words/' + i) }); })));
+  },
+  progress() {
+    head('Progressi', 'Progress.'); const m = view(), errs = Store.keys('e:');
+    const days = Object.keys(S().days).sort().slice(-14).map(k => S().days[k]), n = days.reduce((a, d) => a + d.n, 0), ok = days.reduce((a, d) => a + d.ok, 0);
+    const doneN = STEP_ORDER.filter(k => stepState(k).done).length;
+    m.append(week(), h('section', { class: 'card' }, h('div', { class: 'whead' }, stat('Grammar steps', doneN + ' of ' + STEP_ORDER.length), stat('Words known', Store.keys('v:').filter(k => S().cards[k].b >= Store.KNOWN).length), stat('Right lately', n ? Math.round(100 * ok / n) + '%' : 'None yet'))));
+    const byT = {}; errs.forEach(k => { const t = k.split(':')[1]; byT[t] = (byT[t] || 0) + 1; });
+    m.append(h('section', { class: 'card' }, h('h2', { text: 'Weak spots' }), errs.length ? h('p', { text: plural(errs.length, 'grammar question') + ' you missed and have not yet put right twice, mostly in ' + Object.keys(byT).filter(t => TOPICS[t]).sort((a, b) => byT[b] - byT[a]).slice(0, 3).map(t => topicTitle(t).toLowerCase()).join(', ') + '.' }) : h('p', { text: 'Nothing here yet. Questions you miss are kept here and come back in reviews.' }),
+      errs.length ? h('div', { class: 'acts' }, btn('Practise weak spots', () => run(sample(errs, 12).flatMap(reviewQ), { end: summary }))) : null));
+    m.append(h('h2', { class: 'sect', text: 'Topics' }), h('section', { class: 'card' }, TOPIC_ORDER.map(t => {
+      const ks = STEPS[t].map(s => t + '.' + s.k), sec = ks.filter(k => { const c = Store.card('g:' + k); return c && c.b >= Store.KNOWN; }).length, dn = ks.filter(k => stepState(k).done).length;
+      const word = sec === ks.length ? 'Secure' : dn === ks.length ? 'Settling' : dn || ks.some(k => stepState(k).n) ? 'In progress' : 'Not started';
+      return h('a', { class: 'trow', href: '#/learn/' + t }, h('span', { text: topicTitle(t) }), h('span', { class: 'meta', text: word }));
+    })), h('p', { class: 'meta', text: 'A topic is secure when you have got it right in reviews about a week apart.' }));
+  },
+  settings() {
+    head('', 'Settings.', ['today', 'Today']); const m = view(), set = S().set;
+    const radios = (name, opts, val, fn) => opts.map(([v, t]) => { const i = h('input', { type: 'radio', name, value: v, onchange: () => { fn(v); Store.save(); } }); i.checked = String(v) === String(val); return h('label', { class: 'row' }, i, t); });
+    m.append(h('section', { class: 'card' }, h('h2', { text: 'Daily session' }), radios('len', [[10, 'About 10 minutes'], [15, 'About 15 minutes'], [20, 'About 20 minutes']], set.len, v => { set.len = v; })));
+    const vbox = h('div'), vs = Speech.voices();
+    if (vs.length) { const sel = h('select', { 'aria-label': 'Voice', onchange: e => { set.voice = e.target.value; Store.save(); } }, vs.map(v => h('option', { value: v.voiceURI, text: v.name }))); if (set.voice) sel.value = set.voice; vbox.append(h('label', { class: 'row' }, 'Voice', sel)); }
+    else vbox.append(h('p', { text: 'No Italian voice was found on this device.' }));
+    m.append(h('section', { class: 'card' }, h('h2', { text: 'Italian voice' }), vbox, radios('rate', [[0.7, 'Slow'], [0.9, 'Clear'], [1, 'Natural speed']], set.rate, v => { set.rate = v; }), h('div', { class: 'acts' }, btn('Hear it', () => listen('Buongiorno, vorrei un caffè e un cornetto alla crema.'), 'ghost')), h('p', { class: 'meta', text: 'On iPhone, better voices can be downloaded in the Settings app: Accessibility, then Read & Speak (Spoken Content on older versions), then Voices, then Italian. An app like this may not be offered every voice.' })));
+    m.append(h('section', { class: 'card' }, h('h2', { text: 'Appearance' }), radios('look', [['auto', 'Follow the device'], ['light', 'Light'], ['dark', 'Dark']], PaperTheme.get(), v => PaperTheme.set(v))));
+    const file = h('input', { type: 'file', accept: '.json,application/json', class: 'sr', 'aria-label': 'Backup file', onchange: async e => { const f = e.target.files[0]; if (!f) return; try { Store.merge(JSON.parse(await f.text())); toast('Backup added to the progress on this device.'); } catch (x) { toast('That file is not a backup from this app.'); } file.value = ''; } });
+    m.append(h('section', { class: 'card' }, h('h2', { text: 'Backup, and moving between devices' }), h('p', { text: 'Your progress is kept on this device only. Save a backup file, then open it here on the other device. The two sets of progress are combined, so nothing is lost either way round.' }), h('p', { class: 'meta', text: S().backup ? 'Last backup: ' + nice(S().backup) : 'No backup saved yet.' }), h('div', { class: 'acts' }, btn('Save a backup', backup), btn('Open a backup', () => file.click(), 'ghost')), file));
+    let sure = false; const rb = btn('Erase my progress', () => { if (!sure) { sure = true; rb.textContent = 'Tap again to erase everything'; setTimeout(() => { sure = false; rb.textContent = 'Erase my progress'; }, 5000); return; } Store.reset(); toast('Progress erased.'); go('today'); }, 'ghost');
+    m.append(h('section', { class: 'card' }, h('h2', { text: 'Start again' }), h('div', { class: 'acts' }, rb)), h('p', { class: 'meta', text: 'The Italian in this app was written with Claude and has not been checked by a native speaker. Headings are set in Newsreader (SIL Open Font License).' }));
+  },
+  placed() {
+    if (!result) return go('learn'); const { stage, res, passed, missed } = result, l = COURSE[stage - 1], m = view();
+    head('Stage ' + stage + ' test', 'Your result.');
+    m.append(h('section', { class: 'card' }, h('h2', { text: passed.length + ' of ' + l.topics.length + ' topics passed' }), l.topics.map(t => h('div', { class: 'trow' }, h('span', { text: topicTitle(t) }), h('span', { class: 'meta', text: res[t].ok + ' of ' + res[t].n + (passed.includes(t) ? ' \u00b7 passed' : ' \u00b7 to study') }))), h('p', { class: 'meta', text: 'Topics you passed are skipped and will come back in reviews.' }),
+      h('div', { class: 'acts' }, stage < 4 && passed.length >= l.topics.length / 2 ? btn('Take the stage ' + (stage + 1) + ' test', () => placement(stage + 1)) : null, btn('Start practising', () => { go('today'); startDay(); }, stage < 4 && passed.length >= l.topics.length / 2 ? 'ghost' : ''))));
+    if (missed.length) m.append(h('section', { class: 'card' }, h('h2', { text: 'The ones you missed' }), h('ul', { class: 'plainlist' }, missed.map(s => h('li', { class: 'ex' }, h('span', { text: s.it.prompt }), h('span', { class: 'it', text: s.it.answers[0] }), s.it.explain ? h('span', { class: 'why', text: s.it.explain }) : null)))));
+  }
+};
+function topicPage(t) {
+  head('', topicTitle(t) + '.', ['learn', 'The course']); const m = view(), cur = nextStep(), T = QE.topic(t);
+  m.append(html('p', '', TOPICS[t].desc), h('ol', { class: 'steps card' }, STEPS[t].map(s => { const k = t + '.' + s.k, st = stepState(k); return steprow({ t: s.t, meta: st.done ? 'Done' : st.n ? plural(st.n, 'answer') + ' so far' : 'New', done: !!st.done, cur: k === cur, go: () => go('step/' + k) }); })),
+    h('h2', { class: 'sect', text: 'More on this topic' }), h('ol', { class: 'steps card' },
+      steprow({ t: 'Mixed practice', meta: 'Everything in the topic, with the less common forms', go: () => run(shuffle(STEPS[t].flatMap(s => stepIds(t + '.' + s.k, 5, true).map(q => [t + '.' + s.k, q]))).slice(0, 12).map(([k, q]) => grammarQ(t, q, true)), { end: summary }) }),
+      T.cfg.modes.some(x => x.id === 'tables') ? steprow({ t: 'Tables', meta: 'See the forms, then hide them and fill them in', go: () => go('tables/' + t) }) : null,
+      steprow({ t: 'Check the ideas', meta: plural(T.understand.length, 'question') + ' on the rules', go: () => run(shuffle(T.understand).map(u => ({ part: 'Grammar', it: T.make(u.id), after: () => {} })), { end: summary }) }),
+      steprow({ t: 'Write it yourself', meta: plural(T.writing.length, 'sentence') + ' to put into Italian', go: () => run(T.writing.map((_, n) => writeQ(t, n)), { end: summary }) }),
+      steprow({ t: 'Read a short text', meta: T.reading.title.replace(/^Read it: /, ''), go: () => run(readScreens(t), { end: summary }) }),
+      steprow({ t: 'All the notes', meta: 'Every rule on one page, with the Latin comparison', go: () => go('notes/' + t) })));
+}
+const stat = (l, n) => h('div', {}, h('span', { class: 'lab', text: l }), h('b', { class: 'wnum', text: n }));
+const nice = d => { const [y, m, x] = d.split('-').map(Number); return new Date(y, m - 1, x).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }); };
+function week() {
+  const t = Store.today(), dow = (new Date().getDay() + 6) % 7, st = Store.streak(); let n = 0;
+  const lis = ['Lu', 'Ma', 'Me', 'Gi', 'Ve', 'Sa', 'Do'].map((x, i) => { const d = S().days[Store.addDays(t, i - dow)], on = !!(d && d.n); if (on) n++; return h('li', { class: (on ? 'on' : '') + (i === dow ? ' now' : ''), 'aria-label': x + (on ? ', practised' : '') }, h('i'), h('span', { text: x })); });
+  return h('section', { class: 'card' }, h('div', { class: 'whead' }, h('div', {}, h('span', { class: 'lab', text: 'This week' }), h('b', { class: 'wnum', text: n }), h('span', { class: 'meta', text: n === 1 ? 'day practised' : 'days practised' })), h('ol', { class: 'days' }, lis)), st > 1 ? h('p', { class: 'streak', text: st + ' days in a row.' }) : null);
+}
+function summary(t) { if (t.n) toast(t.ok + ' of ' + t.n + ' right first time.'); }
+function startDay() {
+  const d = Store.day(); let left = PARTS.map(p => p[0]).filter(p => !d.parts[p]); if (!left.length) left = ['review', 'grammar', 'words'];
+  run(build(left), { end: (t, early) => { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); if (!early) toast('Fatto! ' + t.ok + ' of ' + t.n + ' right first time.'); } });
+}
+async function backup() {
+  const S0 = S(); S0.backup = Store.today(); Store.save();
+  const name = 'italiano-backup-' + Store.today() + '.json', blob = new Blob([JSON.stringify(S0)], { type: 'application/json' });
+  try { const f = new File([blob], name, { type: 'application/json' }); if (matchMedia('(hover: none)').matches && navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); return; } } catch (e) { if (e.name === 'AbortError') return; }
+  const a = h('a', { href: URL.createObjectURL(blob), download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+
+/* ---------- routing ---------- */
+const TABS = [['today', 'Today'], ['learn', 'Learn'], ['talk', 'Talk'], ['words', 'Words'], ['progress', 'Progress']];
+const OWNER = { step: 'learn', notes: 'learn', tables: 'learn', placed: 'learn', settings: '' };
+function go(p) { if (location.hash === '#/' + p) render(); else location.hash = '#/' + p; }
+function render() {
+  if (document.body.classList.contains('insession')) return;
+  let [p, arg] = (location.hash.replace(/^#\/?/, '') || 'today').split('/'); if (!Object.hasOwn(pages, p)) p = 'today';
+  const tab = p in OWNER ? OWNER[p] : p;
+  $('tabs').replaceChildren(...TABS.map(([id, t]) => h('button', { type: 'button', 'aria-current': id === tab ? 'page' : null, onclick: () => go(id) }, I[id](), t)));
+  view().replaceChildren(); pages[p](arg); document.title = $('head').querySelector('h1').textContent.replace(/\.$/, '') + ' | Italiano';
+}
+window.addEventListener('hashchange', () => { if (document.body.classList.contains('insession')) { const x = document.querySelector('#session .x'); if (x) x.click(); } render(); window.scrollTo(0, 0); });
+render();
+window.Italiano = { build, run, stepIds, stepChoiceIds, stepQs, placement, vocab, reviewQ, sitScreens, readScreens };   // for the tests
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+})();

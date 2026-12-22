@@ -1,0 +1,107 @@
+/* Needs Playwright. The three parts do not depend on each other, so run them side by side:
+   node tests/check.js content & node tests/check.js walk & node tests/check.js layout & wait
+   With no part named, all three run in turn. A folder as the second argument collects screenshots. */
+const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
+const ROOT = path.join(__dirname, '..'), TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+const PART = process.argv[2] || 'all', SHOTS = process.argv[3], doing = x => PART === 'all' || PART === x;
+let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } else console.log('ok  ', m); };
+(async () => {
+  const srv = http.createServer((q, r) => { let f = decodeURIComponent(q.url.split('?')[0]); if (f === '/') f = '/index.html'; const p = path.join(ROOT, f); if (!p.startsWith(ROOT) || !fs.existsSync(p)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': TYPES[path.extname(p)] || 'text/plain' }); fs.createReadStream(p).pipe(r); }).listen(0);
+  const base = 'http://localhost:' + srv.address().port + '/';
+  const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8'), idx = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const list = JSON.parse(sw.match(/FILES = (\[[\s\S]*?\])/)[1]);
+  ok([...idx.matchAll(/(?:src|href)="([^"]+)"/g)].every(m => list.includes(m[1])), 'every file the page uses is in the offline list');
+  ok(list.every(f => f === './' || fs.existsSync(path.join(ROOT, f))), 'every file in the offline list exists');
+  const b = await chromium.launch(), errs = [];
+  const open = async o => { const c = await b.newContext(Object.assign({ viewport: { width: 390, height: 844 }, hasTouch: true }, o)); const p = await c.newPage(); p.on('pageerror', e => errs.push(String(e))); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); }); await p.goto(base); await p.waitForFunction('window.Italiano'); return p; };
+  let p = await open();
+  const shot = async n => { if (SHOTS) await p.screenshot({ path: path.join(SHOTS, n + '.png') }); };
+
+  if (doing('content')) {
+  const bad = await p.evaluate(() => {
+    const out = [], X = window.Italiano;
+    STEP_ORDER.forEach(k => {
+      const t = k.split('.')[0], T = QE.topic(t), ids = new Set();
+      for (let i = 0; i < 4; i++) X.stepIds(k, 12).concat(X.stepIds(k, 12, true)).forEach(q => ids.add(q));
+      const st = stepOf(k), extra = X.stepChoiceIds(k, 12); if (ids.size + extra.length < 7) out.push(k + ' has only ' + (ids.size + extra.length) + ' questions');
+      if (st.id && !extra.length) out.push(k + ' identify filter finds nothing');
+      st.s.forEach(i => { if (!TOPICS[t].sections[i]) out.push(k + ' section ' + i); });
+      [...ids, ...extra].forEach(q => { const it = T.make(q); if (!it) return out.push(k + ' cannot rebuild ' + q); if (!it.prompt || !it.answers.length || it.answers.some(a => !a || /undefined|\bnull\b|NaN/.test(a)) || /undefined|NaN/.test(it.prompt + it.explain)) out.push('bad item ' + t + ' ' + q);
+        const o = it.choices || (it.opts && it.opts()); if (o && !o.some(x => it.answers.map(QE.norm).includes(QE.norm(x)))) out.push('no right option ' + t + ' ' + q); if (o && new Set(o).size < 2) out.push('too few options ' + t + ' ' + q); });
+    });
+    TOPIC_ORDER.forEach(t => { const T = QE.topic(t); if (!(T.models.length && T.writing.length && T.reading && T.understand.length)) out.push(t + ' is missing a part'); });
+    const v = X.vocab(); if (Object.keys(v.by).length !== v.ENTRIES.length) out.push('word keys clash'); if (v.order.length !== v.ENTRIES.length) out.push('word order');
+    SITUATIONS.forEach(s => { if (!TOPICS[s.pair]) out.push(s.id + ' pair'); s.lines.forEach(l => { if (l[0] === 'Tu' && !l[3]) out.push(s.id + ' cue: ' + l[1]); }); if (s.phrases.length !== 10) out.push(s.id + ' phrases'); s.questions.forEach(q => { if (q[2].length !== 3 || q[2].includes(q[1])) out.push(s.id + ' question'); }); });
+    document.querySelectorAll('x'); return out;
+  });
+  ok(!bad.length, 'every step, word and conversation is complete ' + bad.slice(0, 12).join(' | '));
+  const dash = fs.readdirSync(path.join(ROOT, 'content/topics')).map(f => 'content/topics/' + f).concat(['content/vocab.js', 'content/situations.js', 'js/app.js']).filter(f => /[\u2013\u2014]/.test(fs.readFileSync(path.join(ROOT, f), 'utf8')));
+  ok(!dash.length, 'no long dashes ' + dash);
+
+  }
+
+  /* answer whatever is on the screen. right: 'yes' or 'no' */
+  const finish = async (page, right, max) => {
+    for (let n = 0; n < (max || 200); n++) {
+      if (await page.locator('#session').isHidden()) return n;
+      const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (over > 0) { ok(false, 'too wide in session: ' + (await page.locator('.sbody').innerText()).slice(0, 80)); }
+      const has = s => page.locator('#session ' + s).count();
+      if (await has('.acts.two')) { await page.getByRole('button', { name: n % 3 ? 'Learn it' : 'I know it' }).click(); continue; }
+      if (await has('.acts.foot')) { await page.locator('#session .acts.foot .btn').first().click(); continue; }
+      if (await has('.opt:enabled')) { await page.locator('#session .opt').first().click(); continue; }
+      if (await has('.in')) { if (right === 'aloud' && await page.getByRole('button', { name: 'I said it aloud' }).count()) await page.getByRole('button', { name: 'I said it aloud' }).click(); else { const s = page.getByRole('button', { name: /Show me|Skip/ }); await s.click(); } continue; }
+      throw new Error('stuck: ' + await page.locator('.sbody').innerText());
+    }
+    throw new Error('session did not end');
+  };
+
+  if (doing('layout')) {
+  await shot('today-new');
+  for (const r of ['today', 'learn', 'learn/pp', 'step/pp.c', 'notes/pp', 'tables/present', 'talk', 'talk/bar', 'words', 'words/6', 'progress', 'settings']) {
+    await p.goto(base + '#/' + r); await p.waitForTimeout(60);
+    const w = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); ok(w <= 0 && (await p.locator('#main').innerText()).length > 40, 'page ' + r); await shot('p-' + r.replace(/\W/g, '-'));
+  }
+  }
+
+  if (doing('walk')) {
+  await p.goto(base + '#/today');
+  await p.getByRole('button', { name: 'Start from the beginning' }).click(); await shot('teach');
+  console.log('      first session screens:', await finish(p, 'aloud'));
+  let st = await p.evaluate(() => JSON.parse(localStorage.getItem('italiano-v1')));
+  ok(Object.keys(st.days[Object.keys(st.days)[0]].parts).length === 5, 'all five parts done'); ok(st.steps['present.a'] && st.steps['present.a'].n >= 8, 'grammar step has answers'); ok(st.sits.bar.listen, 'first conversation heard'); await shot('today-done');
+
+  /* the next day */
+  await p.clock.install({ time: new Date(Date.now() + 864e5) }); await p.reload(); await p.waitForFunction('window.Italiano');
+  ok(/review/.test(await p.locator('.hero').innerText()), 'reviews are due the next day'); await p.locator('.hero').click(); await finish(p, 'aloud');
+  st = await p.evaluate(() => JSON.parse(localStorage.getItem('italiano-v1'))); ok(st.sits.bar.phrases === 5, 'phrases follow the next day'); ok(/2 days in a row/.test(await p.locator('#main').innerText()), 'run of days counted');
+
+  /* typing: right, accent hint, article hint */
+  const typed = await p.evaluate(() => { const v = Italiano.vocab(), e = v.ENTRIES.find(x => x.it === 'città'); Italiano.run([{ part: 'T', type: true, it: Object.assign(v.makeItem('ei:' + e.i), { bare: e.it }) }]); return true; });
+  await p.locator('.in').fill('città'); await p.locator('.in').press('Enter'); ok(/article/.test(await p.locator('.hint').innerText()), 'missing article gives a second try');
+  await p.locator('.in').fill('la città'); await p.locator('.in').press('Enter'); ok(/Right/.test(await p.locator('.verdict').innerText()), 'right answer accepted'); await shot('right'); await p.locator('#session .foot .btn').first().click();
+  await p.evaluate(() => { Italiano.run([Object.assign({}, Italiano.sitScreens(SITUATIONS[0], 'role')[1])]); });
+  await p.locator('.in').fill('Buongiorno, voglio un cappuccino e un cornetto, per favore'); await p.locator('.in').press('Enter'); ok(await p.locator('.off').innerText() === 'voglio', 'a different word is marked'); await shot('compare'); await p.getByRole('button', { name: 'I was right' }).click();
+  await p.evaluate(() => { Italiano.run(Italiano.stepQs('pp.c', 4)); }); await shot('question'); await p.locator('.x').click();
+
+  /* backup and merge */
+  const m = await p.evaluate(() => { const a = JSON.parse(JSON.stringify(Store.S)); const n = Object.keys(a.cards).length; Store.reset(); const z = Object.keys(Store.S.cards).length; Store.merge(a); let threw = false; try { Store.merge({ hello: 1 }); } catch (e) { threw = true; } return { n, z, k: Object.keys(Store.S.cards).length, threw, steps: Object.keys(Store.S.steps).length }; });
+  ok(m.n > 5 && m.z === 0 && m.k === m.n && m.steps && m.threw, 'backup restores, and a wrong file is refused');
+
+  /* placement: answer the first stage correctly */
+  p = await open({ colorScheme: 'dark' }); await p.getByRole('button', { name: 'Take the first test' }).click(); await shot('placement');
+  let q = 0; while (await p.locator('#session').isVisible()) {
+    q++; const ans = await p.evaluate(() => { const pr = document.querySelector('.prompt').textContent, gl = (document.querySelector('.q .meta') || {}).textContent; window.__k = window.__k || (() => { const all = []; const X = Italiano; COURSE[0].topics.forEach(t => { const T = QE.topic(t); T.understand.forEach(u => all.push(T.make(u.id))); STEPS[t].forEach(s => { for (let i = 0; i < 60; i++) X.stepIds(t + '.' + s.k, 12).forEach(id => all.push(T.make(id))); }); }); return all; })(); const it = window.__k.find(x => x.prompt === pr && (x.gloss || undefined) === gl); return it ? it.answers : null; });
+    if (await p.locator('.opt').count()) { const os = await p.locator('.opt').allInnerTexts(); const i = ans ? os.findIndex(o => ans.includes(o)) : 0; await p.locator('.opt').nth(Math.max(0, i)).click(); } else { await p.locator('.in').fill(ans ? ans[0] : 'x'); await p.locator('.in').press('Enter'); }
+  }
+  ok(q === 20, 'placement has 20 questions: ' + q); ok(/[45] of 5 topics passed/.test(await p.locator('#main').innerText()), 'right answers pass the stage'); await shot('placed');
+  ok(await p.getByRole('button', { name: 'Take the stage 2 test' }).count() === 1, 'the next test is offered'); await p.goto(base + '#/today'); await shot('today-dark'); await p.goto(base + '#/learn'); await shot('learn-dark');
+  }
+
+  if (doing('layout')) for (const [w, hh] of [[320, 640], [1280, 800]]) { p = await open({ viewport: { width: w, height: hh }, hasTouch: false }); for (const r of ['today', 'learn', 'tables/pronouns', 'words/0', 'settings', 'step/irr.b']) { await p.goto(base + '#/' + r); await p.waitForTimeout(40); const o = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); ok(o <= 0, w + ' px: ' + r); } await p.goto(base + '#/today'); await shot('today-' + w); await p.evaluate(() => Italiano.run(Italiano.stepQs('pp.c', 4))); await shot('q-' + w); }
+  if (doing('content')) {   // the installed app must open without a connection
+    p = await open(); await p.evaluate(() => navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready)); await p.reload(); await p.waitForFunction('navigator.serviceWorker.controller');
+    await p.context().setOffline(true); srv.closeAllConnections(); await p.reload(); ok(await p.locator('.hero').count() === 1 && await p.evaluate(() => document.fonts.load('600 20px Newsreader').then(f => f.length)) === 1, 'opens offline, with its font');
+  }
+  ok(!errs.length, 'no errors ' + errs.slice(0, 5).join(' | '));
+  await b.close(); srv.close(); console.log(fails ? fails + ' failed' : 'all passed'); process.exit(fails ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });
