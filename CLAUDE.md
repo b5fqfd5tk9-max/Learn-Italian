@@ -1,4 +1,6 @@
-# Italiano
+# Sì (called Italiano until version 9)
+
+The name is Sì, always with the accent. The storage key, the cache names, the `Italiano` test object and the web address keep the old name: changing them would lose saved progress or break installed copies. The icon is a speech bubble on yellow (`tools/icons.js` draws it).
 
 A static web app: no build step, no dependencies, no network requests. Plain scripts loaded in order by `index.html`.
 
@@ -31,6 +33,6 @@ A static web app: no build step, no dependencies, no network requests. Plain scr
 - Version 3, first part done: restaurant, pharmacy, clothes shop, telephone. Still possible: doctor, opinions, telling a story and so on.
 
 ## Look
-Riviera scheme: sea blue, lemon, white; the dark theme is the same harbour at night. All colours are variables in `css/theme.css`; the harbour is `js/scene.js`. From 62rem wide the app has its own layout (end of `css/app.css`): a menu on the left, and in a session three columns (`.rail`, the question, `.rulebox`). The rule must never show before the question is answered; on a phone it is a "Show the rule" fold after the answer.
+Riviera scheme: sea blue, lemon, white; the dark theme is the same harbour at night. All colours are variables in `css/theme.css`; the harbour is `js/scene.js`. From 62rem wide the app has its own layout (end of `css/app.css`): a menu on the left, and in a session three columns (centred on wide screens; `.rail`, the question, `.rulebox`). The rule must never show before the question is answered; on a phone it is a "Show the rule" fold after the answer.
 Cards carry small drawn pictures (`PIC` in `js/scene.js`, one per stage in `STAGE_PIC`), progress rings and soft shadows, in step with the Greek review app. Topics are never locked: the user wants them all open.
-The light Today page shows `img/portofino.jpg` (Portofino 02 by Wiki rkit, Wikimedia Commons, CC BY-SA 4.0, cropped): keep the credit in Settings while it is used. The dark theme shows the drawn harbour. It is a stand-in and may be replaced by a travel poster picture.
+The Today page shows `img/portofino.jpg` (Portofino 02 by Wiki rkit, Wikimedia Commons, CC BY-SA 4.0, cropped), dimmed by CSS in the dark theme: keep the credit in Settings while it is used. It is a stand-in and may be replaced by a travel poster picture. The drawn harbour is still used on the cards and beside the questions.

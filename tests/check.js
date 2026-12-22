@@ -125,10 +125,15 @@ let fails = 0, release = 0; const ok = (c, m) => { if (!c) { fails++; console.lo
     release = 3; await wake(); ok(!await swapped() && await p.evaluate(async () => (await caches.keys()).includes('italiano-t3')), 'a new version waits while practice is open');
     await p.evaluate(() => { location.hash = '#/learn'; }); ok(await swapped(), 'and comes in afterwards'); release = 0; await p.context().close();
   }
-  if (doing('layout')) for (const [w, th] of [[390, 'light'], [390, 'dark'], [1360, 'light'], [1360, 'dark']]) {   // the photograph by day, the drawing at night
+  if (doing('layout')) for (const [w, th] of [[390, 'light'], [390, 'dark'], [1360, 'light'], [1360, 'dark']]) {   // the photograph in both themes
     p = await open({ viewport: { width: w, height: 800 }, colorScheme: th }); await p.goto(base + '#/today'); await p.waitForFunction(() => { const i = document.querySelector('.scene .day'); return i && i.complete; });
-    const v = await p.evaluate(() => { const r = q => { const e = document.querySelector(q), b = e.getBoundingClientRect(); return b.width * b.height; }; const s = document.querySelector('.scene').getBoundingClientRect(), i = document.querySelector('.scene .day').getBoundingClientRect(); return { day: r('.scene .day'), night: r('.scene .night svg'), ok: document.querySelector('.scene .day').naturalWidth > 0, gap: s.bottom - i.bottom }; });
-    ok(v.ok && (th === 'light' ? v.day > 0 && !v.night : v.night > 0 && !v.day), w + ' ' + th + ': the right harbour'); if (w > 1000 && th === 'light') ok(Math.abs(v.gap) < 2, 'the photograph fills the panel'); await shot('scene-' + w + th);
+    const v = await p.evaluate(() => { const s = document.querySelector('.scene').getBoundingClientRect(), d = document.querySelector('.scene .day'), i = d.getBoundingClientRect(); return { on: d.naturalWidth > 0 && i.width * i.height > 0, dim: getComputedStyle(d).filter !== 'none', gap: s.bottom - i.bottom }; });
+    ok(v.on && v.dim === (th === 'dark'), w + ' ' + th + ': the photograph, dimmed only in the dark'); if (w > 1000) ok(Math.abs(v.gap) < 2, 'the photograph fills the panel'); await shot('scene-' + w + th);
+  }
+  if (doing('layout')) for (const w of [1000, 1440, 2000]) {   // nothing hugs the left on a wide screen
+    p = await open({ viewport: { width: w, height: 1000 }, colorScheme: 'dark' }); const off = [];
+    for (const g of ['today', 'learn', 'talk', 'words', 'progress', 'settings', 'notes/articles']) { await p.goto(base + '#/' + g); await p.waitForTimeout(80); const x = await p.evaluate(() => [...document.querySelectorAll('.scene, main')].filter(e => e.offsetWidth).map(e => { const r = e.getBoundingClientRect(); return Math.abs((r.left - 224) - (document.documentElement.clientWidth - r.right)); })); if (g === 'today' && await p.evaluate(() => { const r = q => Math.max(...[...document.querySelectorAll(q)].map(e => e.getBoundingClientRect().right)); return Math.abs(r('main > :not(.span)') - r('.scene')) > 2; })) off.push('the cards on today'); if (x.some(n => n > 2) || await p.evaluate(() => document.documentElement.scrollWidth > innerWidth)) off.push(g); await shot('wide-' + w + g.replace('/', '-')); }
+    ok(!off.length, w + ' px: pages are centred' + (off.length ? ', not ' + off : ''));
   }
   if (doing('layout')) {   // on a computer the rule stays hidden until the question is answered
     p = await open({ viewport: { width: 1360, height: 800 }, hasTouch: false }); await p.goto(base + '#/today'); ok(await p.locator('.tabbar .wide:visible').count() === 2, 'computer: the name and Settings are in the menu'); await p.evaluate(() => Italiano.run(Italiano.stepQs('pp.c', 4)));

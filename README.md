@@ -1,4 +1,4 @@
-# Italiano
+# Sì
 
 A daily Italian app for one learner: conversation and travel, with grammar explained properly and compared with Latin. It runs in the browser on iPhone and Mac, works offline, and keeps progress on the device.
 
