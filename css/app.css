@@ -43,6 +43,9 @@ mark { background:none; color:var(--acc-d); }
 .off { color:var(--bad); text-decoration:underline wavy; text-decoration-thickness:1px; text-underline-offset:4px; }
 .who { display:block; font-size:.8rem; color:var(--soft); }
 .acts.foot { margin-top:1.3rem; } .acts.foot .btn:first-child { min-width:9rem; } .acts.two .btn { flex:1; }
+.q .acts + .in { margin-top:.9rem; }
+.sayit { margin:1rem 0 0; } .sayit .meta { margin:.4rem 0 0; min-height:1.4rem; } .btn.live { background:var(--bad-bg); border-color:var(--bad); color:var(--bad); } .btn svg { width:1.2em; height:1.2em; vertical-align:-.25em; margin-right:.4em; }
+.exl.say { margin:1rem 0 .3rem; } .exl.say .it { font-family:var(--serif); font-size:1.7rem; line-height:1.25; }
 .bigword { display:flex; align-items:center; gap:.5rem; margin:1.6rem 0 .2rem; } .bigword .it { font-family:var(--serif); font-size:2.6rem; line-height:1.15; overflow-wrap:anywhere; } .bigen { font-size:1.25rem; margin-bottom:2rem; }
 .dlg { margin:1rem 0; } .line { padding:.55rem .9rem; border-radius:var(--radius-s); background:var(--card); border:1px solid var(--rule); margin:0 2rem .55rem 0; } .line.me { background:var(--acc-tint); border-color:transparent; margin:0 0 .55rem 2rem; } .line .exl { justify-content:space-between; } .line .it { font-weight:400; } .line .it mark { font-weight:600; }
 .line.now { outline:2px solid var(--acc); } .dlg:not(.en) .line > .meta { display:none; } .dlg.noit .exl .it { visibility:hidden; height:1.4rem; overflow:hidden; }

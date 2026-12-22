@@ -8,17 +8,24 @@ A static web app: no build step, no dependencies, no network requests. Plain scr
 - `js/engine.js`: runs a topic's `run` and records what it declares. `QE.topic(id)` gives its parts, `QE.draw(id, n, {focus, level, mode, only})` gives question ids, `QE.topic(id).make(qid)` rebuilds a question from its id.
 - `js/course.js`: stages, topic order, and the steps of each topic (which notes and which questions).
 - `js/store.js`: saved progress (`localStorage` key `italiano-v1`), the review schedule, backup merging.
-- `js/speech.js`: device voices. `js/app.js`: sessions, placement tests and pages. `sw.js`: offline copy.
+- `js/speech.js`: plays a recording from `audio/` if the line has one, otherwise a device voice. `content/audio.js` lists the recordings (written by `tools/record.js`, never by hand). Recordings are fetched when first heard and kept in their own cache, `audio-italiano`, which releases do not clear; they are not in `FILES`.
+- `tools/record.js`: `list` counts lines without a recording (free), `make` records them with ElevenLabs.
+- `js/app.js`: sessions, placement tests and pages. `sw.js`: offline copy.
 
 ## Rules
 - Saved progress uses question ids. Sentence banks number their rows (`m0`, `m1`...), and phrases and writing sentences are numbered too, so add new rows at the END of a list and never reorder.
-- Card keys: `v:` word, `g:` grammar step, `e:` missed question, `w:` writing sentence, `p:` phrase.
+- Card keys: `v:` word, `g:` grammar step, `e:` missed question, `w:` writing sentence, `p:` phrase, `d:` dictation.
 - With every release, change `VERSION` in `sw.js`, and add any new file to `FILES` there and to `index.html`.
 - British English; no em or en dashes, no emojis; no contractions in English glosses. Gill Sans for text, Newsreader for headings.
 - Every Italian sentence and rule must be correct. Flag anything doubtful to the owner. Do not invent facts or sources.
 - Works at 320 px, 390 px and on a desktop, by keyboard, in light and dark. Touch targets of about 44 px.
 - The repository is public: no personal details in the content.
 
+## Recordings
+- Two voices: Sara (`s`) and Giovanni (`g`). In conversations "Tu" is always Giovanni and the other speaker always a woman; add any new woman's name to `WOMEN` in `js/speech.js`.
+- A recording is found by a hash of the line's words. Changing a line drops its recording, so run `list` afterwards, tell the owner how many characters it needs, and only then `make`. Delete recordings that no line uses.
+- Short grammar forms are left to the device voice on purpose. The microphone recordings of the learner are never stored or sent.
+
 ## Plans
-- Version 2: recorded audio, dictation, record and compare. The Italian should be proofread in full first.
+- Version 2 is done: recorded audio, dictation, record and compare.
 - Version 3: more situations (restaurant, pharmacy and doctor, shopping, telephone, opinions, telling a story and so on).

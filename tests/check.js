@@ -2,7 +2,7 @@
    node tests/check.js content & node tests/check.js walk & node tests/check.js layout & wait
    With no part named, all three run in turn. A folder as the second argument collects screenshots. */
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
-const ROOT = path.join(__dirname, '..'), TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+const ROOT = path.join(__dirname, '..'), TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.mp3': 'audio/mpeg' };
 const PART = process.argv[2] || 'all', SHOTS = process.argv[3], doing = x => PART === 'all' || PART === x;
 let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } else console.log('ok  ', m); };
 (async () => {
@@ -12,7 +12,7 @@ let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m);
   const list = JSON.parse(sw.match(/FILES = (\[[\s\S]*?\])/)[1]);
   ok([...idx.matchAll(/(?:src|href)="([^"]+)"/g)].every(m => list.includes(m[1])), 'every file the page uses is in the offline list');
   ok(list.every(f => f === './' || fs.existsSync(path.join(ROOT, f))), 'every file in the offline list exists');
-  const b = await chromium.launch(), errs = [];
+  const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=user-gesture-required'] }), errs = [];
   const open = async o => { const c = await b.newContext(Object.assign({ viewport: { width: 390, height: 844 }, hasTouch: true }, o)); const p = await c.newPage(); p.on('pageerror', e => errs.push(String(e))); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); }); await p.goto(base); await p.waitForFunction('window.Italiano'); return p; };
   let p = await open();
   const shot = async n => { if (SHOTS) await p.screenshot({ path: path.join(SHOTS, n + '.png') }); };
@@ -35,6 +35,13 @@ let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m);
     document.querySelectorAll('x'); return out;
   });
   ok(!bad.length, 'every step, word and conversation is complete ' + bad.slice(0, 12).join(' | '));
+  const quiet = await p.evaluate(() => {
+    const out = [], need = t => { if (!Speech.file(t)) out.push(t); };
+    SITUATIONS.forEach(s => { s.lines.forEach(l => { need(l[1]); const v = Speech.voiceOf(l[0]); if (!Speech.file(l[1], v).startsWith('audio/' + v + '/')) out.push('wrong voice: ' + l[1]); }); s.phrases.forEach(x => need(x[0])); });
+    TOPIC_ORDER.forEach(t => { const T = QE.topic(t); T.models.forEach(m => need(m[0])); T.reading.lines.forEach(l => need(l[1])); T.writing.forEach(w => need(w[1][0])); });
+    Italiano.vocab().ENTRIES.forEach(e => need(Italiano.vocab().sayText(e))); return out; });
+  ok(!quiet.length, 'every word, line and example has its recording ' + quiet.slice(0, 8).join(' | '));
+  const files = await p.evaluate(() => Speech.files()), gone = files.filter(f => !fs.existsSync(path.join(ROOT, f)) || fs.statSync(path.join(ROOT, f)).size < 2000); ok(files.length > 1000 && !gone.length, files.length + ' recordings are all there ' + gone.slice(0, 5));
   const dash = fs.readdirSync(path.join(ROOT, 'content/topics')).map(f => 'content/topics/' + f).concat(['content/vocab.js', 'content/situations.js', 'js/app.js']).filter(f => /[\u2013\u2014]/.test(fs.readFileSync(path.join(ROOT, f), 'utf8')));
   ok(!dash.length, 'no long dashes ' + dash);
 
@@ -68,7 +75,7 @@ let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m);
   await p.getByRole('button', { name: 'Start from the beginning' }).click(); await shot('teach');
   console.log('      first session screens:', await finish(p, 'aloud'));
   let st = await p.evaluate(() => JSON.parse(localStorage.getItem('italiano-v1')));
-  ok(Object.keys(st.days[Object.keys(st.days)[0]].parts).length === 5, 'all five parts done'); ok(st.steps['present.a'] && st.steps['present.a'].n >= 8, 'grammar step has answers'); ok(st.sits.bar.listen, 'first conversation heard'); await shot('today-done');
+  ok(Object.keys(st.days[Object.keys(st.days)[0]].parts).length === 6, 'all six parts done'); ok(st.steps['present.a'] && st.steps['present.a'].n >= 8, 'grammar step has answers'); ok(st.sits.bar.listen, 'first conversation heard'); await shot('today-done');
 
   /* the next day */
   await p.clock.install({ time: new Date(Date.now() + 864e5) }); await p.reload(); await p.waitForFunction('window.Italiano');
@@ -82,6 +89,16 @@ let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m);
   await p.evaluate(() => { Italiano.run([Object.assign({}, Italiano.sitScreens(SITUATIONS[0], 'role')[1])]); });
   await p.locator('.in').fill('Buongiorno, voglio un cappuccino e un cornetto, per favore'); await p.locator('.in').press('Enter'); ok(await p.locator('.off').innerText() === 'voglio', 'a different word is marked'); await shot('compare'); await p.getByRole('button', { name: 'I was right' }).click();
   await p.evaluate(() => { Italiano.run(Italiano.stepQs('pp.c', 4)); }); await shot('question'); await p.locator('.x').click();
+
+  /* sound, dictation, recording */
+  await p.evaluate(() => { window.__play = []; const f = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { window.__play.push(this.src.slice(0, 5)); return f.call(this); }; });
+  ok(await p.evaluate(() => Speech.say(Speech.plain(SITUATIONS[0].phrases[1][0]))) && await p.evaluate(() => window.__play.at(-1)) === 'blob:' && await p.evaluate(() => Speech.saved()) > 0, 'a recording plays and is kept');
+  const line = await p.evaluate(() => { const k = 'd:present:m0'; delete Store.S.cards[k]; delete Store.S.cards['d:present:m1']; const q = Italiano.dictQ(k); Italiano.run([q, Italiano.dictQ('d:present:m1')]); return q.l.text; });
+  await p.locator('.in').fill(line.toUpperCase().replace(/[.,!?]/g, '')); await p.locator('.in').press('Enter'); ok(/Exactly right/.test(await p.locator('.verdict').innerText()), 'dictation accepts the sentence without punctuation'); await shot('dictation');
+  await p.getByRole('button', { name: 'Record yourself' }).click(); await p.locator('.btn.live').waitFor(); await p.clock.runFor(900); await p.waitForTimeout(700); await p.locator('.btn.live').click(); await p.getByRole('button', { name: 'Compare' }).waitFor(); ok(await p.getByRole('button', { name: 'Only me' }).count() === 1, 'a recording can be compared'); await shot('compare-voice');
+  await p.locator('#session .foot .btn').first().click(); await shot('dictation-ask'); await p.locator('.in').fill('zzz'); await p.locator('.in').press('Enter'); ok(/Not quite/.test(await p.locator('.verdict').innerText()), 'a wrong dictation is marked'); await p.locator('#session .foot .btn').first().click(); if (await p.locator('.x').isVisible()) await p.locator('.x').click();
+  ok(await p.evaluate(() => Store.card('d:present:m0').b === 1 && Store.card('d:present:m1').b === 0), 'dictation goes into the reviews');
+  await p.evaluate(() => { const l = SITUATIONS[0].phrases[0]; Italiano.run([Italiano.speakScreen('Speaking', l[0], l[1])]); }); await shot('say-it'); await p.locator('#session .foot .btn').first().click();
 
   /* backup and merge */
   const m = await p.evaluate(() => { const a = JSON.parse(JSON.stringify(Store.S)); const n = Object.keys(a.cards).length; Store.reset(); const z = Object.keys(Store.S.cards).length; Store.merge(a); let threw = false; try { Store.merge({ hello: 1 }); } catch (e) { threw = true; } return { n, z, k: Object.keys(Store.S.cards).length, threw, steps: Object.keys(Store.S.steps).length }; });

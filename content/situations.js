@@ -176,18 +176,18 @@ const SITUATIONS = [
 
 { id: 'weekend', title: 'How was your weekend?', it: 'Il fine settimana', pair: 'tenses', goal: 'Tell a short story in the past and ask someone about theirs.',
   lines: [
-    ['Luca', "Allora, com'è andato il fine settimana?", 'So, how did the weekend go?'],
+    ['Marta', "Allora, com'è andato il fine settimana?", 'So, how did the weekend go?'],
     ['Tu', 'Benissimo! Sono andato al mare con degli amici.', 'Very well! I went to the seaside with some friends.', 'Very well! You went to the seaside with some friends.', ['Benissimo! Sono andata al mare con degli amici', 'Benissimo! Sono andato al mare con alcuni amici', 'Benissimo! Sono andata al mare con alcuni amici', 'Molto bene! Sono andato al mare con degli amici', 'Molto bene! Sono andata al mare con degli amici']],
-    ['Luca', "Che bello! E com'era il tempo?", 'How nice! And what was the weather like?'],
+    ['Marta', "Che bello! E com'era il tempo?", 'How nice! And what was the weather like?'],
     ['Tu', "Sabato c'era il sole, ma domenica pioveva.", 'On Saturday it was sunny, but on Sunday it was raining.', 'On Saturday it was sunny, but on Sunday it was raining.', ["Sabato c'era il sole, ma domenica ha piovuto", "Sabato c'era sole, ma domenica pioveva"]],
-    ['Luca', 'Peccato! E che cosa avete fatto domenica?', 'What a pity! And what did you do on Sunday?'],
+    ['Marta', 'Peccato! E che cosa avete fatto domenica?', 'What a pity! And what did you do on Sunday?'],
     ['Tu', 'Abbiamo visitato un castello e poi abbiamo mangiato in una trattoria.', 'We visited a castle and then we ate in a trattoria.', 'You (all) visited a castle and then ate in a trattoria.', ['Abbiamo visitato un castello e abbiamo mangiato in una trattoria', 'Abbiamo visitato un castello, poi abbiamo mangiato in una trattoria']],
-    ['Luca', 'Avete mangiato bene?', 'Did you eat well?'],
-    ['Tu', 'Sì, ho preso gli spaghetti alle vongole. Erano buonissimi. E tu, che cosa hai fatto?', 'Yes, I had the spaghetti with clams. They were delicious. And you, what did you do?', 'Yes, you had the spaghetti with clams. They were delicious. Ask what he did.', ['Sì, ho mangiato gli spaghetti alle vongole. Erano buonissimi. E tu, che cosa hai fatto?', 'Sì, ho preso gli spaghetti alle vongole. Erano buonissimi. E tu, cosa hai fatto?', "Sì, ho preso gli spaghetti alle vongole. Erano buonissimi. E tu, cos'hai fatto?", 'Sì, ho mangiato gli spaghetti alle vongole. Erano buonissimi. E tu, cosa hai fatto?']],
-    ['Luca', 'Niente di speciale. Ero stanco, così sono rimasto a casa e ho visto un film.', 'Nothing special. I was tired, so I stayed at home and watched a film.'],
-    ['Tu', 'Ti è piaciuto?', 'Did you like it?', 'Ask if he liked it.', ['Ti è piaciuto il film?']],
-    ['Luca', 'Così così. Era troppo lungo e mi sono addormentato!', 'So-so. It was too long and I fell asleep!'],
-    ['Tu', 'La prossima volta vieni con noi!', 'Next time come with us!', 'Next time, tell him to come with you (all)!', ['La prossima volta devi venire con noi', 'Vieni con noi la prossima volta']]
+    ['Marta', 'Avete mangiato bene?', 'Did you eat well?'],
+    ['Tu', 'Sì, ho preso gli spaghetti alle vongole. Erano buonissimi. E tu, che cosa hai fatto?', 'Yes, I had the spaghetti with clams. They were delicious. And you, what did you do?', 'Yes, you had the spaghetti with clams. They were delicious. Ask what she did.', ['Sì, ho mangiato gli spaghetti alle vongole. Erano buonissimi. E tu, che cosa hai fatto?', 'Sì, ho preso gli spaghetti alle vongole. Erano buonissimi. E tu, cosa hai fatto?', "Sì, ho preso gli spaghetti alle vongole. Erano buonissimi. E tu, cos'hai fatto?", 'Sì, ho mangiato gli spaghetti alle vongole. Erano buonissimi. E tu, cosa hai fatto?']],
+    ['Marta', 'Niente di speciale. Ero stanca, così sono rimasta a casa e ho visto un film.', 'Nothing special. I was tired, so I stayed at home and watched a film.'],
+    ['Tu', 'Ti è piaciuto?', 'Did you like it?', 'Ask if she liked it.', ['Ti è piaciuto il film?']],
+    ['Marta', 'Così così. Era troppo lungo e mi sono addormentata!', 'So-so. It was too long and I fell asleep!'],
+    ['Tu', 'La prossima volta vieni con noi!', 'Next time come with us!', 'Next time, tell her to come with you (all)!', ['La prossima volta devi venire con noi', 'Vieni con noi la prossima volta']]
   ],
   phrases: [
     ["Com'è andata?", 'How did it go?', ["Com'è andato?"], 'The feminine andata refers to nothing in particular, "the thing".'],
@@ -203,8 +203,8 @@ const SITUATIONS = [
   ],
   questions: [
     ['What was the weather like on Sunday?', 'It was raining', ['It was sunny', 'It was snowing', 'It was windy'], "Sabato c'era il sole, ma domenica pioveva."],
-    ['What did Luca do?', 'He stayed at home and watched a film', ['He went to the seaside', 'He visited a castle', 'He ate in a trattoria'], 'Sono rimasto a casa e ho visto un film.'],
-    ['Why did he not think much of the film?', 'It was too long', ['It was too sad', 'It was too noisy', 'He had already seen it'], 'Era troppo lungo e mi sono addormentato.']
+    ['What did Marta do?', 'She stayed at home and watched a film', ['She went to the seaside', 'She visited a castle', 'She ate in a trattoria'], 'Sono rimasta a casa e ho visto un film.'],
+    ['Why did she not think much of the film?', 'It was too long', ['It was too sad', 'It was too noisy', 'She had already seen it'], 'Era troppo lungo e mi sono addormentata.']
   ],
-  notice: ['Events are in the passato prossimo (<i lang="it">sono andato, abbiamo visitato</i>). Weather, feelings and descriptions are in the imperfect (<i lang="it">pioveva, ero stanco, erano buonissimi</i>).', '<i lang="it">Ti è piaciuto?</i> Piacere takes <i lang="it">essere</i>, and the participle agrees with the thing liked: <i lang="it">ti sono piaciuti gli spaghetti?</i>', '<i lang="it">Domenica</i> alone means "on Sunday". <i lang="it">La domenica</i> means "on Sundays".'] }
+  notice: ['Events are in the passato prossimo (<i lang="it">sono andato, abbiamo visitato</i>). Weather, feelings and descriptions are in the imperfect (<i lang="it">pioveva, ero stanca, erano buonissimi</i>).', '<i lang="it">Ti è piaciuto?</i> Piacere takes <i lang="it">essere</i>, and the participle agrees with the thing liked: <i lang="it">ti sono piaciuti gli spaghetti?</i>', '<i lang="it">Domenica</i> alone means "on Sunday". <i lang="it">La domenica</i> means "on Sundays".'] }
 ];
