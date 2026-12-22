@@ -32,3 +32,4 @@ A static web app: no build step, no dependencies, no network requests. Plain scr
 
 ## Look
 Riviera scheme: sea blue, lemon, white; the dark theme is the same harbour at night. All colours are variables in `css/theme.css`; the harbour is `js/scene.js`. From 62rem wide the app has its own layout (end of `css/app.css`): a menu on the left, and in a session three columns (`.rail`, the question, `.rulebox`). The rule must never show before the question is answered; on a phone it is a "Show the rule" fold after the answer.
+Cards carry small drawn pictures (`PIC` in `js/scene.js`, one per stage in `STAGE_PIC`), progress rings and soft shadows, in step with the Greek review app. Topics are never locked: the user wants them all open.
