@@ -28,7 +28,7 @@ A static web app: no build step, no dependencies, no network requests. Plain scr
 
 ## Plans
 - Version 2 is done: recorded audio, dictation, record and compare.
-- Version 3: more situations (restaurant, pharmacy and doctor, shopping, telephone, opinions, telling a story and so on).
+- Version 3, first part done: restaurant, pharmacy, clothes shop, telephone. Still possible: doctor, opinions, telling a story and so on.
 
 ## Look
 Riviera scheme: sea blue, lemon, white; the dark theme is the same harbour at night. All colours are variables in `css/theme.css`; the harbour is `js/scene.js`. From 62rem wide the app has its own layout (end of `css/app.css`): a menu on the left, and in a session three columns (`.rail`, the question, `.rulebox`). The rule must never show before the question is answered; on a phone it is a "Show the rule" fold after the answer.
