@@ -1,0 +1,8 @@
+/* The harbour drawn at the top of the Today page. Its colours are in css/theme.css, so it turns to night with the dark theme. */
+const SCENE = `<svg viewBox="0 0 600 340" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<path fill="var(--sky)" d="M0 0h600v340H0z"/><g fill="#fff" style="opacity:var(--stars)"><circle cx="70" cy="46" r="2"/><circle cx="142" cy="92" r="1.6"/><circle cx="196" cy="34" r="2.2"/><circle cx="262" cy="76" r="1.6"/><circle cx="316" cy="28" r="1.8"/><circle cx="366" cy="70" r="1.5"/><circle cx="548" cy="38" r="2"/><circle cx="108" cy="140" r="1.5"/></g>
+<circle cx="455" cy="84" r="46" fill="var(--disc)"/><path d="M0 178C80 120 150 128 230 170S380 196 430 178V240H0Z" fill="var(--far)"/><path d="M250 190C330 110 420 74 600 96V260H250Z" fill="var(--hill)"/><path d="M330 190C420 120 500 118 600 130V260H330Z" fill="var(--hill2)"/>
+<path fill="var(--h1)" d="M372 150h44v62h-44z"/><path fill="var(--h2)" d="M416 132h40v80h-40zM548 140h52v72h-52z"/><path fill="var(--h3)" d="M456 146h50v66h-50z"/><path fill="var(--h4)" d="M506 120h42v92h-42z"/><path fill="var(--roof)" d="M416 132l20-16 20 16zM506 120l21-18 21 18z"/>
+<path fill="var(--win)" d="M383 164h8v13h-8zM399 164h8v13h-8zM425 146h8v13h-8zM441 146h8v13h-8zM425 172h8v13h-8zM441 172h8v13h-8zM467 162h8v13h-8zM487 162h8v13h-8zM516 136h8v13h-8zM532 136h8v13h-8zM516 164h8v13h-8zM532 164h8v13h-8zM561 156h8v13h-8zM580 156h8v13h-8z"/>
+<path fill="var(--sea1)" d="M0 212h600v128H0z"/><path d="M0 250C100 238 200 262 300 250S500 238 600 250V340H0Z" fill="var(--sea2)"/><path d="M0 296C100 284 200 308 300 296S500 284 600 296V340H0Z" fill="var(--sea3)"/>
+<path d="M196 238h86l-14 22h-58zM236 236v-74l40 68z" fill="var(--sail)"/><path d="M230 232v-56l-28 56z" fill="#ffd02e"/></svg>`;

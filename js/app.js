@@ -60,13 +60,14 @@ function stepIds(key, n, ext) {
 const stepChoiceIds = (key, n) => { const st = stepOf(key); return st.id ? QE.draw(key.split('.')[0], n, { mode: 'identify', level: st.ext ? 'extended' : 'core', only: st.id }) : []; };
 function grammarQ(t, qid, type, after, part) {
   const it = QE.topic(t).make(qid); if (!it) return null;
-  return { it, type, part: part || 'Grammar', after: ok => { Store.mistake('e:' + t + ':' + qid, ok); if (after) after(ok); } };
+  return { it, type, rule: { t }, part: part || 'Grammar', after: ok => { Store.mistake('e:' + t + ':' + qid, ok); if (after) after(ok); } };
 }
 function noteStep(key, ok) {
   const st = S().steps[key] || (S().steps[key] = { n: 0, h: '', done: '', seen: true });
   st.n++; st.h = (st.h + (ok ? '1' : '0')).slice(-10);
   if (!st.done && st.n >= 12 && (st.h.slice(-8).match(/1/g) || []).length >= 6) { st.done = Store.today(); if (!Store.card('g:' + key)) Store.setCard('g:' + key, 1, 3); }
 }
+const withRule = (q, key) => q && Object.assign(q, { rule: { t: key.split('.')[0], s: stepOf(key).s } });
 /* Questions for one step: a few to choose, then most to type. */
 function stepQs(key, n, first) {
   const t = key.split('.')[0], nc = first ? Math.ceil(n * 0.4) : Math.ceil(n * 0.15), ids = stepIds(key, n + 3);
@@ -74,7 +75,7 @@ function stepQs(key, n, first) {
   while (pick.length < nc && ids.length) pick.push([ids.shift(), false]);
   while (pick.length < n && ids.length) pick.push([ids.shift(), true]);
   if (pick.length < n) stepChoiceIds(key, n).forEach(q => { if (pick.length < n && !pick.some(x => x[0] === q)) pick.push([q, false]); });
-  return pick.map(([q, type]) => grammarQ(t, q, type, ok => noteStep(key, ok))).filter(Boolean);
+  return pick.map(([q, type]) => withRule(grammarQ(t, q, type, ok => noteStep(key, ok)), key)).filter(Boolean);
 }
 function noteSections(t, idx) {
   const box = h('div', { class: 'notes' });
@@ -104,12 +105,15 @@ function teach(key) {
     h('h3', { text: 'See it in use' }), modelList(t, Math.floor(i * 8 / per), 3)], next: 'Try it' };
 }
 
+const canSay = t => t.split(' ').length > 2 && !!Speech.file(t) && Mic.can();
+const ruleNotes = r => r.s ? noteSections(r.t, r.s) : h('div', { class: 'notes' }, TOPICS[r.t].sections.map(s => h('details', { class: 'fold' }, h('summary', {}, s.h), html('div', '', s.html))));
+
 /* ---------- whole sentences ---------- */
 const clean = t => norm(t).replace(/[.,;:!?¿¡"“”]/g, ' ').replace(/wi fi|wi-fi/g, 'wifi').replace(/\s+/g, ' ').trim();
 function sentence(o) { return Object.assign({ sentence: true }, o); }
 function writeQ(t, n) {
   const w = QE.topic(t).writing[n]; if (!w) return null;
-  return sentence({ part: 'Your own sentences', en: w[0], ans: w[1], note: w[2], after: ok => Store.grade('w:' + t + ':' + n, ok) });
+  return sentence({ part: 'Your own sentences', rule: { t }, en: w[0], ans: w[1], note: w[2], after: ok => Store.grade('w:' + t + ':' + n, ok) });
 }
 function phraseQ(sid, n) {
   const s = SITUATIONS.find(x => x.id === sid), p = s && s.phrases[n]; if (!p) return null;
@@ -200,7 +204,7 @@ function reviewQ(key) {
   if (p[0] === 'd') { const l = dictLine(key), q = l && Speech.ready(l.text) && dictQ(key, 'Review'); return q ? [q] : []; }
   if (p[0] === 'g' && STEP_ORDER.includes(p[1])) {
     const t = p[1].split('.')[0], ids = stepIds(p[1], 2, c.b >= 4); let left = ids.length, good = 0;
-    const qs = ids.map(q => grammarQ(t, q, true, ok => { left--; if (ok) good++; if (!left) Store.grade(key, good === ids.length || (good > 0 && c.b < 3)); }, 'Review')).filter(Boolean);
+    const qs = ids.map(q => grammarQ(t, q, true, ok => { left--; if (ok) good++; if (!left) Store.grade(key, good === ids.length || (good > 0 && c.b < 3)); }, 'Review')).filter(Boolean).map(q => withRule(q, p[1]));
     return qs;
   }
   return [];
@@ -309,22 +313,41 @@ document.addEventListener('keydown', ev => {
   if (ev.isComposing || ev.ctrlKey || ev.metaKey || ev.altKey || !document.body.classList.contains('insession')) return;
   const inText = ev.target.closest && ev.target.closest('input,textarea,select'), onBtn = ev.target.closest && ev.target.closest('button,a,summary');
   if (ev.key === 'Enter' && !inText && !onBtn && !ev.repeat && KEYS.enter) { ev.preventDefault(); KEYS.enter(); }
+  else if (!inText && !ev.repeat && /^[lrn]$/i.test(ev.key)) {
+    const k = ev.key.toLowerCase(), seen = q => [...document.querySelectorAll('#session ' + q)].filter(b => b.offsetParent).pop(), b = k === 'l' ? seen('.foot .hear') || seen('.sbody .hear') : k === 'r' ? [...document.querySelectorAll('#session .sayit .acts .btn:first-child')].find(x => x.offsetParent) : null;
+    if (k === 'n') document.body.classList.toggle('norule'); else if (b) b.click();
+  }
   else if (/^[1-9]$/.test(ev.key) && !inText && KEYS.pick) KEYS.pick(+ev.key - 1);
 });
 function run(list, o) {
   o = o || {}; let i = 0; const total0 = list.length, tally = { n: 0, ok: 0, missed: [] };
-  const root = $('session'), body = h('div', { class: 'sbody' }), bar = h('i'), label = h('span', { class: 'lab' });
-  root.replaceChildren(h('div', { class: 'shead' }, h('button', { type: 'button', class: 'x', 'aria-label': 'Stop and go back', onclick: () => finish(true) }, '\u00d7'), h('div', { class: 'bar', role: 'progressbar', 'aria-label': 'Progress' }, bar), label), body);
+  const root = $('session'), body = h('div', { class: 'sbody' }), rail = h('nav', { class: 'rail', 'aria-label': 'This session' }), side = h('aside', { class: 'rulebox', 'aria-label': 'The rule' }), bar = h('i'), label = h('span', { class: 'lab' });
+  root.replaceChildren(h('div', { class: 'shead' }, h('button', { type: 'button', class: 'x', 'aria-label': 'Stop and go back', onclick: () => finish(true) }, '\u00d7'), h('div', { class: 'bar', role: 'progressbar', 'aria-label': 'Progress' }, bar), label), rail, body, side);
+  document.body.classList.toggle('plainrun', !!o.quiet);
   $('toast').classList.remove('on'); document.body.classList.add('insession'); root.hidden = false; $('app').hidden = true;
   function finish(early) {
     Speech.stop(); Mic.stop(); KEYS = {}; Store.save(); document.body.classList.remove('insession'); root.hidden = true; $('app').hidden = false;
     if (o.end) o.end(tally, early); render(); window.scrollTo(0, 0);
   }
+  /* On a computer: the parts of the session on the left, the rule on the right. The rule appears once the question has been answered. */
+  function drawRail() {
+    const groups = []; list.forEach((s, n) => { const g = groups.find(x => x.p === s.part); if (g) g.at.push(n); else groups.push({ p: s.part, at: [n] }); });
+    rail.replaceChildren(h('p', { class: 'rt', text: o.quiet ? 'Test' : 'Your session' }), h('ol', {}, groups.map(g => { const d = g.at.filter(n => n < i).length, now = g.at.includes(i), fin = d === g.at.length; return h('li', { class: fin ? 'fin' : now ? 'on' : '', 'aria-current': now ? 'step' : null }, h('span', { class: 'pip' }), g.p, h('span', { class: 'cnt', text: fin ? 'Done' : now && g.at.length > 1 ? (d + 1) + ' of ' + g.at.length : '' })); })), btn('Stop for now', () => finish(true), 'ghost'));
+  }
+  function drawRule(s, shown) {
+    side.classList.toggle('empty', !(s.rule && shown));
+    if (s.rule && shown) side.replaceChildren(h('h2', { text: 'The rule' }), ruleNotes(s.rule), latinBox(s.rule.t));
+    else side.replaceChildren(s.rule ? h('p', { class: 'meta', text: 'The rule appears here once you have answered.' }) : '', html('div', 'pic', SCENE));
+    side.scrollTop = 0;
+  }
+  const phoneRule = s => s.rule ? h('details', { class: 'fold narrow' }, h('summary', { text: 'Show the rule' }), ruleNotes(s.rule)) : '';
+  const keysLine = (s, say) => h('p', { class: 'keys', 'aria-hidden': 'true' }, [['Enter', 'continue'], say && ['L', 'listen'], say && canSay(say) && ['R', 'record'], s.rule && ['N', 'hide or show the rule']].filter(Boolean).map(([k, t]) => h('span', {}, h('kbd', { text: k }), t)));
   function advance() {
     const s = list[i]; if (s.pid) { const d = Store.day(); d.parts[s.pid] = 1; }
     i++; Store.save(); show();
   }
   function done(s, ok) {
+    if (!o.quiet) drawRule(s, true);
     if (!o.quiet) Store.count(ok);
     if (s.after && !s.again) s.after(ok);
     if (!s.again) { tally.n++; if (ok) tally.ok++; else tally.missed.push(s); }
@@ -342,7 +365,7 @@ function run(list, o) {
     let s = list[i];
     if (s.later) { const more = s.later(); if (more.length) { if (s.pid) more[more.length - 1].pid = s.pid; list.splice(i, 1, ...more); return show(); } return advance(); }
     bar.style.width = Math.round(100 * i / list.length) + '%'; label.textContent = s.part + (s.again ? ', again' : '');
-    body.replaceChildren(); window.scrollTo(0, 0);
+    body.replaceChildren(); window.scrollTo(0, 0); drawRail(); drawRule(s, false);
     if (s.view) {
       const next = () => { if (s.after) s.after(); advance(); };
       body.append(...s.view(next).filter(Boolean));
@@ -368,7 +391,7 @@ function run(list, o) {
       const box = h('div', { class: 'verdict ' + (ok ? 'good' : 'bad') }, h('strong', { text: ok ? 'Right.' : given ? 'Not quite.' : 'The answer is:' }));
       if (!ok) box.append(h('p', {}, h('span', { class: 'it', lang: it.lang || 'it', text: it.answers[0] })));
       const nx = btn('Continue', advance);
-      fb.replaceChildren(box, it.explain ? h('p', { class: 'explain', text: it.explain }) : '', h('div', { class: 'acts foot' }, nx, it.say ? hear(it.say) : null));
+      fb.replaceChildren(box, it.explain ? h('p', { class: 'explain', text: it.explain }) : '', it.say && canSay(it.say) ? h('div', { class: 'wide' }, sayIt(it.say)) : '', h('div', { class: 'acts foot' }, nx, it.say ? hear(it.say) : null), phoneRule(s), keysLine(s, it.say));
       KEYS = { enter: advance }; if (it.say && ok) Speech.say(it.say); nx.focus({ preventScroll: true }); nx.scrollIntoView({ block: 'nearest' });
     }
     if (useChoice) {
@@ -414,7 +437,7 @@ function run(list, o) {
       if (ok) { main = btn('Continue', () => settle(true)); fb.append(h('div', { class: 'acts foot' }, main, hear(s.ans[0], s.v))); KEYS = { enter: () => settle(true) }; }
       else if (!given && !aloud) { main = btn('Continue', () => settle(false)); fb.append(h('div', { class: 'acts foot' }, main, hear(s.ans[0], s.v))); KEYS = { enter: () => settle(false) }; }
       else { main = btn('I was right', () => settle(true)); fb.append(h('p', { class: 'meta', text: 'Different wording can still be correct. Be honest with yourself.' }), h('div', { class: 'acts foot' }, main, btn('Not quite', () => settle(false), 'ghost'), hear(s.ans[0], s.v))); }
-      main.focus({ preventScroll: true }); main.scrollIntoView({ block: 'nearest' });
+      drawRule(s, true); fb.append(phoneRule(s), keysLine(s, s.ans[0])); main.focus({ preventScroll: true }); main.scrollIntoView({ block: 'nearest' });
     }
     const accs = accents(inp), row = h('div', { class: 'acts' }, btn('Check', () => { if (inp.value.trim()) reveal(false); else inp.focus(); }), btn('I said it aloud', () => { inp.value = ''; reveal(true); }, 'ghost'), btn('Show me', () => { inp.value = ''; reveal(false); }, 'ghost'));
     enter(inp, () => { if (inp.value.trim()) reveal(false); });
@@ -471,6 +494,7 @@ let result = null;
 /* ---------- pages ---------- */
 const view = () => $('main');
 function head(eyebrow, title, back) {
+  $('head').className = 'page-head';
   $('head').replaceChildren(back ? h('a', { class: 'back', href: '#/' + back[0] }, '\u2039 ' + back[1]) : h('span', { class: 'eyebrow', text: eyebrow }), h('h1', { text: title }), h('a', { class: 'gear', href: '#/settings', 'aria-label': 'Settings' }, I.gear()));
 }
 const steprow = (o) => h('li', { class: 'step' + (o.done ? ' done' : o.cur ? ' cur' : '') }, h('button', { type: 'button', class: 'steprow', onclick: o.go }, h('span', { class: 'dot' }, o.done ? I.tick() : null), h('span', { class: 'stx' }, o.cur ? h('span', { class: 'nowchip' }, I.play(), 'Up next') : null, h('b', { text: o.t }), h('span', { class: 'meta', text: o.meta }), o.pc != null ? h('span', { class: 'mini' }, h('i', { style: 'width:' + Math.round(o.pc) + '%' })) : null), h('span', { class: 'chev', 'aria-hidden': 'true' }, '\u203a')));
@@ -478,17 +502,29 @@ const steprow = (o) => h('li', { class: 'step' + (o.done ? ' done' : o.cur ? ' c
 const pages = {
   today() {
     const now = new Date(), hr = now.getHours(), d = S().days[Store.today()] || { n: 0, parts: {} };
-    head(hr < 13 ? 'Buongiorno' : hr < 18 ? 'Buon pomeriggio' : 'Buonasera', 'Today.');
     const m = view(), left = PARTS.filter(p => !(d.parts || {})[p[0]]), started = left.length < PARTS.length, all = !left.length;
-    const fresh = !Object.keys(S().steps).length && !Object.keys(S().placed).length;
+    const fresh = !Object.keys(S().steps).length && !Object.keys(S().placed).length, dueN = Math.min(size().rev, Store.due().length), key = nextStep(), talk = nextTalk();
+    const mins = Math.max(3, Math.round(S().set.len * left.length / PARTS.length));
+    const H = $('head'); H.className = 'scene hero';
+    H.replaceChildren(html('div', 'pic', SCENE), h('div', { class: 'sea' }, h('h1', { text: (hr < 13 ? 'Buongiorno' : hr < 18 ? 'Buon pomeriggio' : 'Buonasera') + '.' }),
+      h('p', { text: all ? 'Today is done. Anything more is extra.' : (dueN ? plural(dueN, 'review') + ', then ' : started ? 'Still to come: ' : 'Today: ') + (started ? left.filter(p => !dueN || p[0] !== 'review').map(p => p[1].toLowerCase()).join(', ') || 'you are done' : 'a grammar step, new words and a conversation') + '. About ' + mins + ' minutes.' }),
+      h('div', { class: 'acts' }, h('button', { type: 'button', class: 'btn go', onclick: startDay }, all ? 'A little more' : started ? 'Carry on' : 'Start practice'), dueN && !all && left.length > 1 ? btn('Only reviews', () => startDay(['review']), 'ghost') : null)),
+      h('a', { class: 'gear narrow', href: '#/settings', 'aria-label': 'Settings' }, I.gear()));
     if (!Store.canSave) m.append(h('p', { class: 'verdict bad', text: 'This browser is not letting the app save, so progress will be lost when you close it. Private browsing is the usual cause.' }));
-    if (fresh) m.append(h('section', { class: 'card' }, h('p', { class: 'lab acc', text: 'Benvenuto' }), h('h2', { text: 'Find your starting point' }), h('p', { text: 'A short test for each of the four stages. You skip the topics you pass, and they come back in reviews so nothing slips. Each test takes about five minutes.' }), h('div', { class: 'acts' }, btn('Take the first test', () => placement(1)), btn('Start from the beginning', startDay, 'ghost'))));
-    const dueN = Math.min(size().rev, Store.due().length);
-    m.append(h('button', { type: 'button', class: 'hero', onclick: startDay }, h('span', { class: 'play' }, I.play()), h('span', { class: 'htx' }, h('b', { text: all ? 'A little more' : started ? 'Carry on' : 'Start practice' }), h('span', { text: all ? 'Today is done. This is extra.' : (dueN ? plural(dueN, 'review') + ' \u00b7 ' : '') + 'about ' + Math.max(3, Math.round(S().set.len * left.length / PARTS.length)) + ' min' })), h('span', { class: 'harrow' }, I.arrow())));
-    if (started) m.append(h('ul', { class: 'ticks' }, PARTS.map(p => h('li', { class: d.parts[p[0]] ? 'on' : '' }, h('span', { class: 'dot' }, d.parts[p[0]] ? I.tick() : null), p[1]))));
-    const key = nextStep(), talk = nextTalk();
-    if (key) m.append(h('section', { class: 'card next' }, h('div', { class: 'nhead' }, h('span', { class: 'lab acc', text: 'Up next' }), h('span', { class: 'pill', text: 'Stage ' + COURSE.find(l => l.topics.includes(key.split('.')[0])).n })), h('h2', { text: stepName(key) }), h('p', { class: 'meta', text: 'Grammar: ' + topicTitle(key.split('.')[0]) }), h('p', { class: 'meta', text: 'Conversation: ' + talk.title }), h('button', { type: 'button', class: 'cta', onclick: () => go('step/' + key) }, 'Look at this step', I.arrow())));
-    m.append(week());
+    if (fresh) m.append(h('section', { class: 'card span' }, h('h2', { text: 'Find your starting point' }), h('p', { text: 'A short test for each of the four stages. You skip the topics you pass, and they come back in reviews so nothing slips. Each test takes about five minutes.' }), h('div', { class: 'acts' }, btn('Take the first test', () => placement(1)), btn('Start from the beginning', () => startDay(), 'ghost'))));
+    if (started) m.append(h('ul', { class: 'ticks span' }, PARTS.map(p => h('li', { class: d.parts[p[0]] ? 'on' : '' }, h('span', { class: 'dot' }, d.parts[p[0]] ? I.tick() : null), p[1]))));
+    if (key) {
+      const t = key.split('.')[0], ks = STEPS[t].map(s => t + '.' + s.k), n = ks.indexOf(key);
+      m.append(h('section', { class: 'card col' }, h('p', { class: 'lab acc', text: 'Up next, stage ' + COURSE.find(l => l.topics.includes(t)).n }), h('h2', { text: stepName(key) }), h('p', { class: 'meta', text: topicTitle(t) + ', step ' + (n + 1) + ' of ' + ks.length }), h('span', { class: 'mini' }, h('i', { style: 'width:' + Math.round(100 * ks.filter(k => stepState(k).done).length / ks.length) + '%' })), h('div', { class: 'acts' }, btn('Look at this step', () => go('step/' + key), 'ghost'))));
+    }
+    if (talk.sit) {
+      const x = talk.sit, st = S().sits[x.id] || {}, N = x.phrases.length, row = (a, ok, b) => h('li', {}, h('span', { text: a }), h('span', { class: ok ? 'ok' : '', text: ok ? 'Done' : b }));
+      m.append(h('section', { class: 'card col' }, h('p', { class: 'lab acc', text: 'Conversation' }), h('h2', { text: x.title }), h('p', { class: 'meta', text: x.goal }), h('ul', { class: 'stats' }, row('Listen', st.listen, 'To do'), row('Useful phrases', st.phrases >= N, (st.phrases || 0) + ' of ' + N), row('Play your part', st.role, 'To do')), h('div', { class: 'acts' }, btn('Open it', () => go('talk/' + x.id), 'ghost'))));
+    } else m.append(h('section', { class: 'card col' }, h('p', { class: 'lab acc', text: 'Reading' }), h('h2', { text: talk.title.replace(/^A short text: /, '').replace(/^./, c => c.toUpperCase()) }), h('p', { class: 'meta', text: 'A short text with questions, to round off the topic.' }), h('div', { class: 'acts' }, btn('Read it now', () => run(readScreens(talk.read), { end: summary }), 'ghost'))));
+    const w = week(), days = Object.keys(S().days).sort().slice(-14).map(k => S().days[k]), N = days.reduce((a, x) => a + x.n, 0), ok = days.reduce((a, x) => a + (x.ok || 0), 0), byT = {}; Store.keys('e:').forEach(k => { const t = k.split(':')[1]; byT[t] = (byT[t] || 0) + 1; });
+    const weak = Object.keys(byT).filter(t => TOPICS[t]).sort((a, b) => byT[b] - byT[a])[0], li = (a, b) => h('li', {}, h('span', { text: a }), h('span', { text: b }));
+    w.append(h('ul', { class: 'stats wide' }, li('Words known', Store.keys('v:').filter(k => S().cards[k].b >= Store.KNOWN).length), li('Right lately', N ? Math.round(100 * ok / N) + '%' : 'None yet'), li('Weak spot', weak ? topicTitle(weak) : 'None yet')));
+    m.append(w);
   },
   learn(t) {
     if (t && STEPS[t]) return topicPage(t);
@@ -570,11 +606,11 @@ const pages = {
     const total = Speech.files().length, off = h('p', { class: 'meta', role: 'status' }), offB = btn('Save them all for offline use', async () => { offB.disabled = true; const bad = await Speech.saveAll((n, of) => { if (n % 10 === 0 || n === of) off.textContent = n + ' of ' + of + ' checked'; }); offB.disabled = false; if (bad) off.textContent = plural(bad, 'recording') + ' could not be saved. Try again with a connection.'; else count(); }, 'ghost');
     const count = () => Speech.saved().then(n => { off.textContent = n + ' of ' + total + ' saved on this device.'; offB.hidden = n >= total; }).catch(() => {}); count();
     m.append(h('section', { class: 'card' }, h('h2', { text: 'Sound' }), h('p', { text: 'Words, conversations and full sentences are recordings, in two voices made with ElevenLabs. Each is saved on this device once you have heard it. Short grammar forms use the voice on your device.' }), off, h('div', { class: 'acts' }, offB), h('h3', { text: 'Speed' }), radios('rate', [[0.7, 'Slow'], [0.9, 'Clear'], [1, 'Natural speed']], set.rate, v => { set.rate = v; }), h('div', { class: 'acts' }, btn('Hear it', () => listen('Buongiorno. Vorrei un cappuccino e un cornetto, per favore.', 'g'), 'ghost')), h('h3', { text: 'Voice for short forms' }), vbox, h('p', { class: 'meta', text: 'On iPhone, better voices can be downloaded in the Settings app: Accessibility, then Read & Speak (Spoken Content on older versions), then Voices, then Italian. An app like this may not be offered every voice.' })));
-    m.append(h('section', { class: 'card' }, h('h2', { text: 'Appearance' }), radios('look', [['auto', 'Follow the device'], ['light', 'Light'], ['dark', 'Dark']], PaperTheme.get(), v => PaperTheme.set(v))));
+    m.append(h('section', { class: 'card' }, h('h2', { text: 'Appearance' }), radios('look', [['auto', 'Follow the device'], ['light', 'Light'], ['dark', 'Dark']], AppTheme.get(), v => AppTheme.set(v))));
     const file = h('input', { type: 'file', accept: '.json,application/json', class: 'sr', 'aria-label': 'Backup file', onchange: async e => { const f = e.target.files[0]; if (!f) return; try { Store.merge(JSON.parse(await f.text())); toast('Backup added to the progress on this device.'); } catch (x) { toast('That file is not a backup from this app.'); } file.value = ''; } });
     m.append(h('section', { class: 'card' }, h('h2', { text: 'Backup, and moving between devices' }), h('p', { text: 'Your progress is kept on this device only. Save a backup file, then open it here on the other device. The two sets of progress are combined, so nothing is lost either way round.' }), h('p', { class: 'meta', text: S().backup ? 'Last backup: ' + nice(S().backup) : 'No backup saved yet.' }), h('div', { class: 'acts' }, btn('Save a backup', backup), btn('Open a backup', () => file.click(), 'ghost')), file));
     let sure = false; const rb = btn('Erase my progress', () => { if (!sure) { sure = true; rb.textContent = 'Tap again to erase everything'; setTimeout(() => { sure = false; rb.textContent = 'Erase my progress'; }, 5000); return; } Store.reset(); toast('Progress erased.'); go('today'); }, 'ghost');
-    m.append(h('section', { class: 'card' }, h('h2', { text: 'Start again' }), h('div', { class: 'acts' }, rb)), h('p', { class: 'meta', text: 'The Italian in this app was written with Claude and has not been checked by a native speaker. Headings are set in Newsreader (SIL Open Font License).' }));
+    m.append(h('section', { class: 'card' }, h('h2', { text: 'Start again' }), h('div', { class: 'acts' }, rb)), h('p', { class: 'meta', text: 'The Italian in this app was written with Claude and has not been checked by a native speaker. Headings are set in Josefin Sans (SIL Open Font License).' }));
   },
   placed() {
     if (!result) return go('learn'); const { stage, res, passed, missed } = result, l = COURSE[stage - 1], m = view();
@@ -604,8 +640,8 @@ function week() {
   return h('section', { class: 'card' }, h('div', { class: 'whead' }, h('div', {}, h('span', { class: 'lab', text: 'This week' }), h('b', { class: 'wnum', text: n }), h('span', { class: 'meta', text: n === 1 ? 'day practised' : 'days practised' })), h('ol', { class: 'days' }, lis)), st > 1 ? h('p', { class: 'streak', text: st + ' days in a row.' }) : null);
 }
 function summary(t) { if (t.n) toast(t.ok + ' of ' + t.n + ' right first time.'); }
-function startDay() {
-  const d = Store.day(); let left = PARTS.map(p => p[0]).filter(p => !d.parts[p]); if (!left.length) left = ['review', 'grammar', 'words'];
+function startDay(only) {
+  const d = Store.day(); let left = Array.isArray(only) ? only : PARTS.map(p => p[0]).filter(p => !d.parts[p]); if (!left.length) left = ['review', 'grammar', 'words'];
   run(build(left), { end: (t, early) => { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); if (!early) toast('Fatto! ' + t.ok + ' of ' + t.n + ' right first time.'); } });
 }
 async function backup() {
@@ -624,7 +660,10 @@ function render() {
   let [p, arg] = (location.hash.replace(/^#\/?/, '') || 'today').split('/'); if (!Object.hasOwn(pages, p)) p = 'today';
   const tab = p in OWNER ? OWNER[p] : p;
   $('tabs').replaceChildren(...TABS.map(([id, t]) => h('button', { type: 'button', 'aria-current': id === tab ? 'page' : null, onclick: () => go(id) }, I[id](), t)));
-  view().replaceChildren(); pages[p](arg); document.title = $('head').querySelector('h1').textContent.replace(/\.$/, '') + ' | Italiano';
+  $('tabs').prepend(h('span', { class: 'brand wide', 'aria-hidden': 'true', text: 'Italiano' }));
+  $('tabs').append(h('button', { type: 'button', class: 'wide', 'aria-current': p === 'settings' ? 'page' : null, onclick: () => go('settings') }, I.gear(), 'Settings'));
+  document.body.dataset.page = arg != null && p !== 'today' ? p + '-one' : p;
+  view().replaceChildren(); pages[p](arg); document.title = (p === 'today' ? 'Today' : $('head').querySelector('h1').textContent.replace(/\.$/, '')) + ' | Italiano';
 }
 window.addEventListener('hashchange', () => { if (document.body.classList.contains('insession')) { const x = document.querySelector('#session .x'); if (x) x.click(); } render(); window.scrollTo(0, 0); });
 render();

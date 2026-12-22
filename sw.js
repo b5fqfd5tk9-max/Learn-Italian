@@ -1,15 +1,16 @@
 /* Offline copy of the app. Change VERSION with every release, or phones will keep the old files. */
-const VERSION = 'italiano-3';
+const VERSION = 'italiano-4';
 const FILES = [
   "./",
   "css/theme.css",
   "css/app.css",
-  "css/fonts/newsreader-500.woff2",
-  "css/fonts/newsreader-600.woff2",
+  "css/fonts/josefin-600.woff2",
+  "css/fonts/josefin-700.woff2",
   "manifest.webmanifest",
   "icons/icon-192.png",
   "icons/icon-180.png",
   "js/theme.js",
+  "js/scene.js",
   "js/engine.js",
   "content/vocab.js",
   "content/topics/articles.js",

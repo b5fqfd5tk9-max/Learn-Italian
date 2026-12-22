@@ -16,7 +16,7 @@ A static web app: no build step, no dependencies, no network requests. Plain scr
 - Saved progress uses question ids. Sentence banks number their rows (`m0`, `m1`...), and phrases and writing sentences are numbered too, so add new rows at the END of a list and never reorder.
 - Card keys: `v:` word, `g:` grammar step, `e:` missed question, `w:` writing sentence, `p:` phrase, `d:` dictation.
 - With every release, change `VERSION` in `sw.js`, and add any new file to `FILES` there and to `index.html`.
-- British English; no em or en dashes, no emojis; no contractions in English glosses. Gill Sans for text, Newsreader for headings.
+- British English; no em or en dashes, no emojis; no contractions in English glosses. Gill Sans for text, Josefin Sans for headings.
 - Every Italian sentence and rule must be correct. Flag anything doubtful to the owner. Do not invent facts or sources.
 - Works at 320 px, 390 px and on a desktop, by keyboard, in light and dark. Touch targets of about 44 px.
 - The repository is public: no personal details in the content.
@@ -29,3 +29,6 @@ A static web app: no build step, no dependencies, no network requests. Plain scr
 ## Plans
 - Version 2 is done: recorded audio, dictation, record and compare.
 - Version 3: more situations (restaurant, pharmacy and doctor, shopping, telephone, opinions, telling a story and so on).
+
+## Look
+Riviera scheme: sea blue, lemon, white; the dark theme is the same harbour at night. All colours are variables in `css/theme.css`; the harbour is `js/scene.js`. From 62rem wide the app has its own layout (end of `css/app.css`): a menu on the left, and in a session three columns (`.rail`, the question, `.rulebox`). The rule must never show before the question is answered; on a phone it is a "Show the rule" fold after the answer.

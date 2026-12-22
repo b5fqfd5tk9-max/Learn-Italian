@@ -52,7 +52,7 @@ let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m);
     for (let n = 0; n < (max || 200); n++) {
       if (await page.locator('#session').isHidden()) return n;
       const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (over > 0) { ok(false, 'too wide in session: ' + (await page.locator('.sbody').innerText()).slice(0, 80)); }
-      const has = s => page.locator('#session ' + s).count();
+      const has = s => page.locator('#session ' + s + ':visible').count();
       if (await has('.acts.two')) { await page.getByRole('button', { name: n % 3 ? 'Learn it' : 'I know it' }).click(); continue; }
       if (await has('.acts.foot')) { await page.locator('#session .acts.foot .btn').first().click(); continue; }
       if (await has('.opt:enabled')) { await page.locator('#session .opt').first().click(); continue; }
@@ -79,7 +79,7 @@ let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m);
 
   /* the next day */
   await p.clock.install({ time: new Date(Date.now() + 864e5) }); await p.reload(); await p.waitForFunction('window.Italiano');
-  ok(/review/.test(await p.locator('.hero').innerText()), 'reviews are due the next day'); await p.locator('.hero').click(); await finish(p, 'aloud');
+  ok(/review/.test(await p.locator('.hero').innerText()), 'reviews are due the next day'); await p.locator('.hero .go').click(); await finish(p, 'aloud');
   st = await p.evaluate(() => JSON.parse(localStorage.getItem('italiano-v1'))); ok(st.sits.bar.phrases === 5, 'phrases follow the next day'); ok(/2 days in a row/.test(await p.locator('#main').innerText()), 'run of days counted');
 
   /* typing: right, accent hint, article hint */
@@ -115,9 +115,17 @@ let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m);
   }
 
   if (doing('layout')) for (const [w, hh] of [[320, 640], [1280, 800]]) { p = await open({ viewport: { width: w, height: hh }, hasTouch: false }); for (const r of ['today', 'learn', 'tables/pronouns', 'words/0', 'settings', 'step/irr.b']) { await p.goto(base + '#/' + r); await p.waitForTimeout(40); const o = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); ok(o <= 0, w + ' px: ' + r); } await p.goto(base + '#/today'); await shot('today-' + w); await p.evaluate(() => Italiano.run(Italiano.stepQs('pp.c', 4))); await shot('q-' + w); }
+  if (doing('layout')) {   // on a computer the rule stays hidden until the question is answered
+    p = await open({ viewport: { width: 1360, height: 800 }, hasTouch: false }); await p.goto(base + '#/today'); ok(await p.locator('.tabbar .wide:visible').count() === 2, 'computer: the name and Settings are in the menu'); await p.evaluate(() => Italiano.run(Italiano.stepQs('pp.c', 4)));
+    const box = p.locator('.rulebox'); ok(await box.isVisible() && !await box.locator('.notes').count(), 'computer: no rule before the answer');
+    if (await p.locator('.opt').count()) await p.locator('.opt').first().click(); else { await p.locator('.in').first().fill('x'); await p.keyboard.press('Enter'); }
+    ok(await box.locator('.notes').isVisible(), 'computer: the rule after the answer'); await p.keyboard.press('n'); ok(await box.isHidden(), 'N hides the rule'); await p.keyboard.press('n'); ok(await box.isVisible(), 'N shows it again');
+    await p.keyboard.press('Enter'); ok(!await box.locator('.notes').count(), 'computer: the next question hides it');
+    p = await open({}); await p.goto(base + '#/today'); await p.evaluate(() => Italiano.run(Italiano.stepQs('pp.c', 4))); ok(await p.locator('.tabbar .wide:visible, .rail:visible, .rulebox:visible').count() === 0 && !await p.getByText('Show the rule').count(), 'phone: no computer parts, no rule before the answer');
+  }
   if (doing('content')) {   // the installed app must open without a connection
     p = await open(); await p.evaluate(() => navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready)); await p.reload(); await p.waitForFunction('navigator.serviceWorker.controller');
-    await p.context().setOffline(true); srv.closeAllConnections(); await p.reload(); ok(await p.locator('.hero').count() === 1 && await p.evaluate(() => document.fonts.load('600 20px Newsreader').then(f => f.length)) === 1, 'opens offline, with its font');
+    await p.context().setOffline(true); srv.closeAllConnections(); await p.reload(); ok(await p.locator('.hero').count() === 1 && await p.evaluate(() => document.fonts.load('700 20px "Josefin Sans"').then(f => f.length)) === 1, 'opens offline, with its font');
   }
   ok(!errs.length, 'no errors ' + errs.slice(0, 5).join(' | '));
   await b.close(); srv.close(); console.log(fails ? fails + ' failed' : 'all passed'); process.exit(fails ? 1 : 0);
