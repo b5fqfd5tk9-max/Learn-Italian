@@ -672,5 +672,14 @@ function render() {
 window.addEventListener('hashchange', () => { if (document.body.classList.contains('insession')) { const x = document.querySelector('#session .x'); if (x) x.click(); } render(); window.scrollTo(0, 0); });
 render();
 window.Italiano = { build, run, stepIds, stepChoiceIds, stepQs, placement, vocab, reviewQ, sitScreens, readScreens, dictKeys, dictQ, speakScreen };   // for the tests
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+/* New versions: a phone wakes the app far more often than it starts it, so look for one on waking too, and reload once it is
+   ready. Never during practice or while something is being typed: then it waits for the next page or the next waking. */
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.search === '?sw')) {
+  const sw = navigator.serviceWorker; let had = !!sw.controller, ready = false, reg = null, last = Date.now();
+  const swap = () => { const a = document.activeElement; if (ready && !document.body.classList.contains('insession') && !(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) { ready = false; location.reload(); } };
+  sw.addEventListener('controllerchange', () => { if (had) ready = true; had = true; swap(); });
+  sw.register('sw.js').then(r => { reg = r; }).catch(() => {});
+  document.addEventListener('visibilitychange', () => { if (document.hidden) return; swap(); if (reg && Date.now() - last > 60000) { last = Date.now(); reg.update().catch(() => {}); } });
+  window.addEventListener('hashchange', swap);
+}
 })();
