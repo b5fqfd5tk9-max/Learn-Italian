@@ -206,5 +206,149 @@ const SITUATIONS = [
     ['What did Marta do?', 'She stayed at home and watched a film', ['She went to the seaside', 'She visited a castle', 'She ate in a trattoria'], 'Sono rimasta a casa e ho visto un film.'],
     ['Why did she not think much of the film?', 'It was too long', ['It was too sad', 'It was too noisy', 'She had already seen it'], 'Era troppo lungo e mi sono addormentata.']
   ],
-  notice: ['Events are in the passato prossimo (<i lang="it">sono andato, abbiamo visitato</i>). Weather, feelings and descriptions are in the imperfect (<i lang="it">pioveva, ero stanca, erano buonissimi</i>).', '<i lang="it">Ti è piaciuto?</i> Piacere takes <i lang="it">essere</i>, and the participle agrees with the thing liked: <i lang="it">ti sono piaciuti gli spaghetti?</i>', '<i lang="it">Domenica</i> alone means "on Sunday". <i lang="it">La domenica</i> means "on Sundays".'] }
+  notice: ['Events are in the passato prossimo (<i lang="it">sono andato, abbiamo visitato</i>). Weather, feelings and descriptions are in the imperfect (<i lang="it">pioveva, ero stanca, erano buonissimi</i>).', '<i lang="it">Ti è piaciuto?</i> Piacere takes <i lang="it">essere</i>, and the participle agrees with the thing liked: <i lang="it">ti sono piaciuti gli spaghetti?</i>', '<i lang="it">Domenica</i> alone means "on Sunday". <i lang="it">La domenica</i> means "on Sundays".'] },
+
+{ id: 'rest', title: 'At the restaurant', it: 'Al ristorante', pair: 'pronouns', goal: 'Give your booking, order a meal for two, mention an allergy and ask for the bill.',
+  lines: [
+    ['Cameriera', 'Buonasera. Avete prenotato?', 'Good evening. Have you booked?'],
+    ['Tu', 'Buonasera. Sì, ho prenotato un tavolo per due, per le otto.', 'Good evening. Yes, I booked a table for two, for eight o\'clock.', 'Say good evening. Yes, you booked a table for two, for eight o\'clock.', ['Buonasera. Sì, ho prenotato un tavolo per due alle otto', 'Buonasera. Sì, ho prenotato per due, per le otto', 'Buonasera. Sì, abbiamo prenotato un tavolo per due, per le otto', 'Sì, ho prenotato un tavolo per due, per le otto']],
+    ['Cameriera', 'Prego, da questa parte. Che cosa vi porto da bere?', 'This way, please. What can I bring you to drink?'],
+    ['Tu', "Una bottiglia d'acqua naturale e mezzo litro di vino rosso, per favore.", 'A bottle of still water and half a litre of red wine, please.', 'Ask for a bottle of still water and half a litre of red wine, please.', ["Una bottiglia d'acqua naturale e mezzo litro di rosso, per favore", "Vorremmo una bottiglia d'acqua naturale e mezzo litro di vino rosso, per favore", "Una bottiglia di acqua naturale e mezzo litro di vino rosso, per favore"]],
+    ['Cameriera', 'Subito. Siete pronti per ordinare?', 'Right away. Are you ready to order?'],
+    ['Tu', 'Quasi. Che cosa ci consiglia?', 'Almost. What do you recommend to us?', 'Almost. Ask what she recommends to you both.', ['Quasi. Cosa ci consiglia?', 'Non ancora. Che cosa ci consiglia?', 'Quasi. Lei che cosa ci consiglia?']],
+    ['Cameriera', 'Come primo vi consiglio i ravioli al burro e salvia. Li facciamo noi.', 'As a first course I recommend the ravioli with butter and sage. We make them ourselves.'],
+    ['Tu', 'Allora li prendiamo. Ci sono noci? Sono allergico.', 'Then we will have them. Are there nuts in them? I am allergic.', 'Then you will both have them. Ask if there are nuts, and say you are allergic.', ['Allora li prendiamo. Ci sono noci? Sono allergica', 'Li prendiamo. Ci sono noci? Sono allergico', 'Allora prendiamo i ravioli. Ci sono noci? Sono allergico', 'Allora li prendiamo. Ci sono delle noci? Sono allergico']],
+    ['Cameriera', 'No, stia tranquillo. E come secondo?', 'No, do not worry. And as a main course?'],
+    ['Tu', 'Per me il pesce del giorno, e per la mia amica una bistecca ben cotta.', 'For me the fish of the day, and for my friend a well-done steak.', 'For you the fish of the day, and for your friend (a woman) a well-done steak.', ['Per me il pesce del giorno e per la mia amica la bistecca ben cotta', 'Il pesce del giorno per me e una bistecca ben cotta per la mia amica']],
+    ['Cameriera', 'Benissimo, arrivo subito con il vino.', 'Very good, I will be right back with the wine.'],
+    ['Cameriera', 'Vi è piaciuto tutto? Volete un dolce?', '(After the meal.) Did you enjoy everything? Would you like a dessert?'],
+    ['Tu', 'Era tutto buonissimo, grazie. Un tiramisù e due cucchiaini, per favore.', 'Everything was delicious, thank you. One tiramisù and two teaspoons, please.', 'Everything was delicious, thank you. Ask for one tiramisù and two teaspoons, please.', ['Era tutto squisito, grazie. Un tiramisù e due cucchiaini, per favore', 'Era tutto molto buono, grazie. Un tiramisù e due cucchiaini, per favore', 'Era tutto buonissimo, grazie. Un tiramisù con due cucchiaini, per favore']],
+    ['Cameriera', 'Certo, ve lo porto subito.', 'Of course, I will bring it to you right away.'],
+    ['Tu', 'Grazie. E poi ci porta il conto, per favore?', 'Thank you. And then will you bring us the bill, please?', 'Thank you. Ask her to bring you both the bill afterwards, please.', ['Grazie. Poi ci porta il conto, per favore?', 'Grazie. E poi ci può portare il conto, per favore?', 'Grazie. E poi il conto, per favore', 'Grazie. E poi può portarci il conto, per favore?']]
+  ],
+  phrases: [
+    ['Vorrei prenotare un tavolo per due.', 'I would like to book a table for two.', ['Vorrei prenotare un tavolo per due persone'], 'With a time: per stasera alle otto.'],
+    ['Avete un tavolo libero?', 'Do you have a free table?', ["C'è un tavolo libero?"], 'A shop or restaurant is usually addressed as voi, even when you are talking to one person.'],
+    ['Come primo prendo gli gnocchi.', 'As a first course I will have the gnocchi.', ['Per primo prendo gli gnocchi', 'Di primo prendo gli gnocchi'], 'Il primo is pasta, rice or soup; il secondo is meat or fish. Gli, because the word begins with gn.'],
+    ['Che cosa avete come contorno?', 'What do you have as a side dish?', ['Cosa avete come contorno?', 'Cosa avete di contorno?', 'Che cosa avete di contorno?'], 'Vegetables and salad are ordered separately from the secondo.'],
+    ['Me lo può portare senza formaggio?', 'Can you bring it to me without cheese? (formal)', ['Può portarmelo senza formaggio?', 'Me lo porta senza formaggio?'], 'Mi becomes me before lo. The pair goes before può or joins on to portare.'],
+    ['Avete piatti vegetariani?', 'Do you have vegetarian dishes?', ['Avete dei piatti vegetariani?', 'Ci sono piatti vegetariani?'], ''],
+    ['Un altro po\' di pane, per favore.', 'A little more bread, please.', ["Ancora un po' di pane, per favore", "Vorrei un altro po' di pane, per favore"], "Po' is short for poco, so it has an apostrophe and not an accent."],
+    ['Non ho ordinato questo.', 'I did not order this.', ['Questo non l\'ho ordinato', 'Io non ho ordinato questo'], 'Politer with scusi in front.'],
+    ['Il servizio è compreso?', 'Is service included?', ['È compreso il servizio?', 'Il servizio è incluso?'], 'The coperto on the bill is a cover charge for each person, not a tip.'],
+    ['Possiamo pagare separatamente?', 'Can we pay separately?', ['Possiamo fare conti separati?', 'Possiamo avere conti separati?'], '']
+  ],
+  questions: [
+    ['What do they both have as a first course?', 'Ravioli with butter and sage', ['Gnocchi with butter and sage', 'Fish soup', 'Risotto'], 'I ravioli al burro e salvia. Li facciamo noi: "we make them ourselves".'],
+    ['Who has the steak?', 'His friend', ['He does', 'Both of them', 'Nobody'], 'Per la mia amica una bistecca ben cotta. He has the fish.'],
+    ['What do they order for dessert?', 'One tiramisù to share', ['Two tiramisùs', 'Two ice creams', 'Nothing'], 'Un tiramisù e due cucchiaini: one dessert, two teaspoons.']
+  ],
+  notice: ['Pronouns before the verb: <i lang="it">vi porto</i> "I bring you", <i lang="it">ci consiglia</i> "you recommend to us", <i lang="it">li prendiamo</i> "we will have them".', '<i lang="it">Ve lo porto</i>: before <i lang="it">lo</i>, <i lang="it">vi</i> becomes <i lang="it">ve</i>, and the indirect pronoun comes first.', 'The present is used for offers and decisions where English has "will": <i lang="it">ve lo porto subito</i>.', '<i lang="it">Vi è piaciuto tutto?</i> Literally "was everything pleasing to you?", with <i lang="it">essere</i>.'] },
+
+{ id: 'pharm', title: 'At the pharmacy', it: 'In farmacia', pair: 'imper', goal: 'Say what is wrong, answer questions about it and understand how to take a medicine.',
+  lines: [
+    ['Farmacista', 'Buongiorno, mi dica.', 'Good morning, how can I help? (Literally "tell me".)'],
+    ['Tu', "Buongiorno. Mi fa male la gola e ho un po' di febbre.", 'Good morning. My throat hurts and I have a slight temperature.', 'Say good morning. Your throat hurts and you have a slight temperature.', ["Buongiorno. Ho mal di gola e un po' di febbre", "Buongiorno. Ho mal di gola e ho un po' di febbre", "Mi fa male la gola e ho un po' di febbre"]],
+    ['Farmacista', 'Da quanto tempo sta male?', 'How long have you been ill?'],
+    ['Tu', 'Da due giorni. Ho anche la tosse.', 'For two days. I also have a cough.', 'For two days. You also have a cough.', ['Sto male da due giorni. Ho anche la tosse', 'Da due giorni, e ho anche la tosse']],
+    ['Farmacista', 'È una tosse secca o grassa?', 'Is it a dry cough or a chesty one?'],
+    ['Tu', 'Secca. Di notte non riesco a dormire.', 'Dry. At night I cannot get to sleep.', 'Dry. You cannot manage to sleep at night.', ['È secca. Di notte non riesco a dormire', 'Secca. Non riesco a dormire di notte', 'Secca. La notte non riesco a dormire']],
+    ['Farmacista', 'È allergico a qualche medicina?', 'Are you allergic to any medicine?'],
+    ['Tu', 'Sì, sono allergico alla penicillina.', 'Yes, I am allergic to penicillin.', 'Yes, you are allergic to penicillin.', ['Sì, sono allergica alla penicillina', 'Sì, alla penicillina']],
+    ['Farmacista', 'Va bene. Allora prenda questo sciroppo tre volte al giorno, dopo i pasti.', 'All right. Then take this syrup three times a day, after meals.'],
+    ['Tu', 'Per quanti giorni lo devo prendere?', 'For how many days do I have to take it?', 'Ask for how many days you have to take it.', ['Per quanti giorni devo prenderlo?', 'Per quanto tempo lo devo prendere?', 'Per quanto tempo devo prenderlo?']],
+    ['Farmacista', 'Per cinque giorni. Se la febbre non passa, vada dal medico.', 'For five days. If the temperature does not go away, go to the doctor.'],
+    ['Tu', "D'accordo. Ho bisogno della ricetta?", 'All right. Do I need a prescription?', 'All right. Ask if you need a prescription.', ["D'accordo. Ci vuole la ricetta?", 'Va bene. Ho bisogno della ricetta?', "D'accordo. Serve la ricetta?", "D'accordo. Ho bisogno di una ricetta?"]],
+    ['Farmacista', 'No, per questo no. E si riposi!', 'No, not for this. And get some rest!'],
+    ['Tu', 'Grazie mille. Arrivederci!', 'Thank you very much. Goodbye!', 'Thank her very much and say goodbye.', ['Grazie mille e arrivederci', 'Molte grazie. Arrivederci', 'Grazie, arrivederci', 'Grazie mille. ArrivederLa']]
+  ],
+  phrases: [
+    ['Ho mal di testa.', 'I have a headache.', ['Mi fa male la testa'], 'Ho mal di + the part of the body: mal di gola, mal di denti, mal di stomaco.'],
+    ['Mi fanno male i piedi.', 'My feet hurt.', [], 'The part of the body is the subject, so a plural takes fanno. The person is mi, and there is no possessive: Latin mihi pedes dolent works in the same way.'],
+    ['Non mi sento bene.', 'I do not feel well.', ['Mi sento male'], ''],
+    ['Ho il raffreddore.', 'I have a cold.', ['Sono raffreddato', 'Sono raffreddata'], 'Freddo is "cold" in temperature: ho freddo means "I feel cold".'],
+    ["Ha qualcosa per il mal d'auto?", 'Do you have something for car sickness? (formal)', ["Avete qualcosa per il mal d'auto?", "Ha qualcosa contro il mal d'auto?"], ''],
+    ['Devo prenderlo prima o dopo i pasti?', 'Do I have to take it before or after meals?', ['Lo devo prendere prima o dopo i pasti?'], 'With dovere the pronoun goes before both verbs or joins on to the infinitive.'],
+    ['Mi sono scottato al sole.', 'I got sunburnt. (a man speaking)', ['Mi sono scottata al sole'], 'A reflexive verb, so essere and agreement. A woman says scottata.'],
+    ["C'è una farmacia aperta qui vicino?", 'Is there a pharmacy open near here?', ["C'è una farmacia aperta qua vicino?", "Qui vicino c'è una farmacia aperta?"], 'Outside normal hours, look for the farmacia di turno.'],
+    ['Ho bisogno di un medico.', 'I need a doctor.', ['Mi serve un medico', 'Ho bisogno di un dottore'], 'Avere bisogno di: literally "to have need of". In an emergency anywhere in Italy, ring 112.'],
+    ['Sto molto meglio, grazie.', 'I am much better, thank you.', ['Sto molto meglio'], 'Meglio is the adverb, so it goes with stare. Migliore is the adjective.']
+  ],
+  questions: [
+    ['How long has he been ill?', 'Two days', ['Two weeks', 'Five days', 'Since this morning'], 'Da due giorni. Five days is how long he must take the syrup.'],
+    ['What kind of cough does he have?', 'A dry one', ['A chesty one', 'He does not have a cough', 'He does not know'], 'Una tosse secca. The opposite is una tosse grassa.'],
+    ['When should he take the syrup?', 'Three times a day, after meals', ['Three times a day, before meals', 'Twice a day, after meals', 'Only at night'], 'Tre volte al giorno, dopo i pasti.']
+  ],
+  notice: ['Polite commands use the present subjunctive: <i lang="it">mi dica, prenda, vada, si riposi</i>. The pronoun comes first, unlike the informal <i lang="it">dimmi, riposati</i>.', '<i lang="it">Mi fa male la gola</i>: "the throat does harm to me". Italian, like Latin, uses the indirect object and no possessive.', '<i lang="it">Da quanto tempo sta male?</i> Present tense with <i lang="it">da</i>, because he is still ill.', '<i lang="it">Dal medico</i>: <i lang="it">da</i> + a person means "to" or "at" their house or place of work.'] },
+
+{ id: 'shop', title: 'Shopping for clothes', it: 'In un negozio', pair: 'comp', goal: 'Say what you are looking for, try it on, ask for another size and buy it.',
+  lines: [
+    ['Commessa', 'Buongiorno! Posso aiutarLa?', 'Good morning! Can I help you?'],
+    ['Tu', 'Sì, grazie. Cerco una giacca leggera, non troppo cara.', 'Yes, thank you. I am looking for a light jacket, not too expensive.', 'Yes, thank you. You are looking for a light jacket, not too expensive.', ['Sì, grazie. Sto cercando una giacca leggera, non troppo cara', 'Sì, grazie. Cerco una giacca leggera e non troppo cara', 'Sì, grazie. Vorrei una giacca leggera, non troppo cara']],
+    ['Commessa', 'Che taglia porta?', 'What size do you take?'],
+    ['Tu', 'La cinquanta, credo. Posso provare quella blu?', 'Fifty, I think. Can I try on that blue one?', 'Fifty, you think. Ask if you can try on that blue one.', ['Credo la cinquanta. Posso provare quella blu?', 'La cinquanta, penso. Posso provare quella blu?', 'La cinquanta, credo. Posso provarmi quella blu?', 'La cinquanta, credo. Potrei provare quella blu?']],
+    ['Commessa', 'Certo. Il camerino è in fondo a destra.', 'Of course. The changing room is at the back on the right.'],
+    ['Tu', 'Grazie, la provo subito.', 'Thank you, I will try it on right away.', 'Thank her and say you will try it on right away.', ['Grazie. La provo subito', 'Grazie, me la provo subito', 'Grazie, la provo']],
+    ['Commessa', 'Allora, come Le sta?', 'So, how does it fit you?'],
+    ['Tu', "È un po' stretta. Ha una taglia più grande?", 'It is a bit tight. Do you have a bigger size?', 'It is a bit tight. Ask if she has a bigger size.', ["È un po' stretta. Avete una taglia più grande?", "È un po' stretta. Ce l'ha in una taglia più grande?", "Mi sta un po' stretta. Ha una taglia più grande?", "È un po' stretta. C'è una taglia più grande?"]],
+    ['Commessa', 'Ecco la cinquantadue. Questa Le sta benissimo!', 'Here is the fifty-two. This one really suits you!'],
+    ['Tu', "Sì, è più comoda dell'altra. Quanto costa?", 'Yes, it is more comfortable than the other one. How much does it cost?', 'Yes, it is more comfortable than the other one. Ask how much it costs.', ["Sì, è più comoda dell'altra. Quanto viene?", "Sì, questa è più comoda dell'altra. Quanto costa?", "Sì, è molto più comoda dell'altra. Quanto costa?"]],
+    ['Commessa', 'Costava novanta euro, ma con lo sconto viene sessanta.', 'It was ninety euros, but with the discount it comes to sixty.'],
+    ['Tu', 'Perfetto, la prendo. Se cambio idea, posso riportarla?', 'Perfect, I will take it. If I change my mind, can I bring it back?', 'Perfect, you will take it. Ask if you can bring it back if you change your mind.', ['Perfetto, la prendo. Posso riportarla se cambio idea?', 'Perfetto, la prendo. Se cambio idea, la posso riportare?', 'Benissimo, la prendo. Se cambio idea, posso riportarla?', 'Va bene, la prendo. Se cambio idea, posso riportarla?']],
+    ['Commessa', 'Sì, entro trenta giorni. Ma conservi lo scontrino!', 'Yes, within thirty days. But keep the receipt!'],
+    ['Tu', "Senz'altro. Grazie e arrivederci!", 'I certainly will. Thank you and goodbye!', 'You certainly will. Thank her and say goodbye.', ['Certo. Grazie e arrivederci', 'Certamente. Grazie e arrivederci', "Senz'altro. Grazie, arrivederci"]]
+  ],
+  phrases: [
+    ["Do solo un'occhiata, grazie.", 'I am just looking, thank you.', ['Sto solo guardando, grazie', 'Sto dando solo un\'occhiata, grazie'], 'Literally "I am giving just a glance", from occhio, "eye".'],
+    ['Posso provarlo?', 'Can I try it on? (a dress: il vestito)', ['Lo posso provare?', 'Posso provarmelo?'], 'The pronoun agrees with the garment: provarlo, provarla, provarli, provarle.'],
+    ['Dove sono i camerini?', 'Where are the changing rooms?', ['Dove si trovano i camerini?'], ''],
+    ["Ce l'avete in un altro colore?", 'Do you have it in another colour?', ["Ce l'ha in un altro colore?", "Lo avete in un altro colore?"], "Ce l'ho, ce l'hai and so on are the normal spoken way to say that you have a particular thing."],
+    ['Che numero porta?', 'What shoe size do you take? (formal)', ['Lei che numero porta?'], 'Numero for shoes, taglia for clothes. Informal: che numero porti?'],
+    ['Mi sta bene?', 'Does it suit me?', [], 'Stare bene a + person: Le sta bene, ti sta bene. It can mean both "fit" and "suit".'],
+    ['È troppo caro per me.', 'It is too expensive for me.', ['Per me è troppo caro', 'Costa troppo per me'], ''],
+    ['Avete qualcosa di meno caro?', 'Do you have anything less expensive?', ['Ha qualcosa di meno caro?', 'Avete qualcosa di più economico?', 'Ha qualcosa di più economico?'], 'Qualcosa di + masculine adjective: qualcosa di bello. Compare Latin aliquid boni, with the genitive.'],
+    ['Vorrei cambiare questa camicia.', 'I would like to exchange this shirt.', ['Vorrei cambiare la camicia'], ''],
+    ['È un regalo. Può farmi un pacchetto?', 'It is a present. Can you gift-wrap it for me? (formal)', ['È un regalo. Mi può fare un pacchetto?', 'È un regalo. Mi fa un pacchetto?', 'È un regalo. Può farmi un pacchetto regalo?'], 'Shops often do this free of charge.']
+  ],
+  questions: [
+    ['What is wrong with the first jacket?', 'It is too tight', ['It is too expensive', 'It is the wrong colour', 'It is too heavy'], "È un po' stretta. The opposite is larga."],
+    ['How much does he pay?', '60 euros', ['90 euros', '70 euros', '66 euros'], 'Costava novanta euro, ma con lo sconto viene sessanta.'],
+    ['What must he keep?', 'The receipt', ['The bag', 'The label', 'The old jacket'], 'Conservi lo scontrino: a polite command. Conservare means "to keep safe".']
+  ],
+  notice: ['<i lang="it">Più comoda dell\'altra</i>: "than" is <i lang="it">di</i> when two things are compared (<i lang="it">che</i> when two qualities of one thing are). Latin can use the ablative alone here.', 'Everything agrees with <i lang="it">la giacca</i>, even when the word is not repeated: <i lang="it">quella blu, la provo, stretta, comoda</i>. <i lang="it">Blu</i> itself never changes.', '<i lang="it">Costava</i> is imperfect because it describes how things were before the sale.', 'A capital <i lang="it">La</i> or <i lang="it">Le</i> is the formal "you": <i lang="it">posso aiutarLa?</i> (direct), <i lang="it">come Le sta?</i> (indirect).', 'Italian sizes differ from British ones. A men\'s jacket 50 is about a British 40.'] },
+
+{ id: 'phone', title: 'On the telephone', it: 'Al telefono', pair: 'impf', goal: 'Ask for someone, leave a message, deal with a bad line and say that you will ring back.',
+  lines: [
+    ['Segretaria', 'Pronto, Scuola Dante, buongiorno.', 'Hello, Dante School, good morning.'],
+    ['Tu', 'Buongiorno. Vorrei parlare con la professoressa Conti, per favore.', 'Good morning. I would like to speak to Professor Conti, please.', 'Say good morning. You would like to speak to la professoressa Conti, please.', ['Buongiorno. Potrei parlare con la professoressa Conti, per favore?', 'Buongiorno. Posso parlare con la professoressa Conti, per favore?', "Buongiorno. C'è la professoressa Conti, per favore?"]],
+    ['Segretaria', 'Chi parla, scusi?', 'Who is speaking, please?'],
+    ['Tu', "Sono un nuovo studente. Chiamo per il corso d'italiano.", 'I am a new student. I am calling about the Italian course.', 'You are a new student. You are calling about the Italian course.', ["Sono una nuova studentessa. Chiamo per il corso d'italiano", "Sono un nuovo studente. Telefono per il corso d'italiano", 'Sono un nuovo studente. Chiamo per il corso di italiano']],
+    ['Segretaria', 'Mi dispiace, in questo momento è in classe. Vuole lasciare un messaggio?', 'I am sorry, she is in class at the moment. Would you like to leave a message?'],
+    ['Tu', 'Sì, grazie. Può dirle che domani arriverò alle dieci?', 'Yes, thank you. Can you tell her that I will arrive at ten tomorrow?', 'Yes, thank you. Ask if she can tell her that you will arrive at ten tomorrow.', ['Sì, grazie. Può dirle che arriverò domani alle dieci?', 'Sì, grazie. Le può dire che domani arriverò alle dieci?', 'Sì, grazie. Le può dire che arriverò domani alle dieci?', 'Sì, grazie. Può dirle che domani arrivo alle dieci?']],
+    ['Segretaria', 'Come, scusi? Non La sento bene.', 'Sorry? I cannot hear you very well.'],
+    ['Tu', 'Ho detto che arriverò alle dieci, non alle nove.', 'I said that I will arrive at ten, not at nine.', 'You said that you will arrive at ten, not at nine.', ['Ho detto che arrivo alle dieci, non alle nove', 'Dicevo che arriverò alle dieci, non alle nove', 'Ho detto che arriverò alle dieci e non alle nove']],
+    ['Segretaria', 'Ah, ho capito. Vuole che La richiami?', 'Ah, I see. Would you like her to ring you back?'],
+    ['Tu', 'No, grazie, richiamerò io. Quando la trovo?', 'No, thank you, I will ring back myself. When will I find her in?', 'No, thank you, you will ring back yourself. Ask when you will find her in.', ['No, grazie, richiamo io. Quando la trovo?', 'No, grazie, richiamerò io. Quando la posso trovare?', 'No, grazie, richiamerò io. Quando posso trovarla?', 'No, grazie, richiamerò io. A che ora la trovo?']],
+    ['Segretaria', 'Di solito è in ufficio dopo le quattro.', 'She is usually in the office after four.'],
+    ['Tu', 'Allora proverò più tardi. Grazie, buona giornata!', 'Then I will try later. Thank you, have a good day!', 'Then you will try later. Thank her and wish her a good day.', ['Allora provo più tardi. Grazie, buona giornata', 'Allora proverò più tardi. Grazie e buona giornata', 'Allora riproverò più tardi. Grazie, buona giornata', 'Allora richiamerò più tardi. Grazie, buona giornata']],
+    ['Segretaria', 'Anche a Lei. Arrivederci!', 'You too. Goodbye!']
+  ],
+  phrases: [
+    ['Pronto, chi parla?', 'Hello, who is speaking?', ['Pronto, chi è?'], 'Pronto means "ready", and is used for "hello" only on the telephone.'],
+    ["C'è Marta, per favore?", 'Is Marta there, please?', ['Potrei parlare con Marta, per favore?', 'Posso parlare con Marta, per favore?'], ''],
+    ['Un attimo, gliela passo.', 'One moment, I will put her on. (speaking to a man or woman, formal)', ['Un momento, gliela passo', 'Attenda, gliela passo'], 'Le + la gives gliela. For a man: glielo passo.'],
+    ['Ha sbagliato numero.', 'You have the wrong number. (formal)', ['Lei ha sbagliato numero'], 'Informal: hai sbagliato numero.'],
+    ['Può parlare più lentamente?', 'Can you speak more slowly? (formal)', ['Può parlare più piano?', 'Potrebbe parlare più lentamente?', 'Potrebbe parlare più piano?'], 'Piano is "softly" as well as "slowly".'],
+    ["Qui non c'è campo.", 'There is no signal here.', ["Non c'è campo qui", "Non c'è campo"], 'Campo is "field", from Latin campus.'],
+    ['Come si scrive?', 'How is it spelt?', [], 'Literally "how is it written?", with si. Italians often spell with towns: A come Ancona, B come Bologna.'],
+    ['La richiamo più tardi.', 'I will ring you back later. (formal)', ['La richiamerò più tardi', 'La chiamo più tardi'], 'La is the direct object, since chiamare takes one. Telefonare takes an indirect object: Le telefono.'],
+    ['È caduta la linea.', 'We were cut off.', ['La linea è caduta'], 'Literally "the line fell". The subject often follows verbs like cadere, arrivare and succedere.'],
+    ['Ti mando un messaggio.', 'I will send you a message. (informal)', ['Ti manderò un messaggio', 'Ti scrivo un messaggio'], '']
+  ],
+  questions: [
+    ['Why can he not speak to Professor Conti?', 'She is teaching', ['She is ill', 'She is at lunch', 'She has gone home'], 'In questo momento è in classe.'],
+    ['What time will he arrive tomorrow?', 'At ten', ['At nine', 'At four', 'After four'], 'Alle dieci, non alle nove.'],
+    ['Who will ring back?', 'He will', ['Professor Conti', 'The secretary', 'Nobody'], 'Richiamerò io. Putting io after the verb stresses it: "I will do it myself".']
+  ],
+  notice: ['The future is one word: <i lang="it">arriverò, richiamerò, proverò</i>. The accent marks the stressed last syllable.', '<i lang="it">Può dirle</i>: <i lang="it">le</i> with a small letter is "to her". With a capital, <i lang="it">Le</i> would be the formal "to you". You cannot hear the difference.', '<i lang="it">Vuole che La richiami?</i> <i lang="it">Volere che</i> takes the subjunctive when someone else is to do it. Latin <i lang="la">volo</i> can do the same: <i lang="la">quid vis faciam?</i>', '<i lang="it">Professoressa</i> is used for a woman who teaches in a secondary school as well as at a university.'] }
 ];
