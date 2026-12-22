@@ -4,9 +4,9 @@
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..'), TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.mp3': 'audio/mpeg' };
 const PART = process.argv[2] || 'all', SHOTS = process.argv[3], doing = x => PART === 'all' || PART === x;
-let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } else console.log('ok  ', m); };
+let fails = 0, release = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } else console.log('ok  ', m); };
 (async () => {
-  const srv = http.createServer((q, r) => { let f = decodeURIComponent(q.url.split('?')[0]); if (f === '/') f = '/index.html'; const p = path.join(ROOT, f); if (!p.startsWith(ROOT) || !fs.existsSync(p)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': TYPES[path.extname(p)] || 'text/plain' }); fs.createReadStream(p).pipe(r); }).listen(0);
+  const srv = http.createServer((q, r) => { let f = decodeURIComponent(q.url.split('?')[0]); if (f === '/') f = '/index.html'; const p = path.join(ROOT, f); if (f === '/sw.js' && release) { r.writeHead(200, { 'Content-Type': 'text/javascript' }); return r.end(fs.readFileSync(p, 'utf8').replace(/VERSION = '[^']+'/, "VERSION = 'italiano-t" + release + "'")); } if (!p.startsWith(ROOT) || !fs.existsSync(p)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': TYPES[path.extname(p)] || 'text/plain' }); fs.createReadStream(p).pipe(r); }).listen(0);
   const base = 'http://localhost:' + srv.address().port + '/';
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8'), idx = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const list = JSON.parse(sw.match(/FILES = (\[[\s\S]*?\])/)[1]);
@@ -115,6 +115,16 @@ let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m);
   }
 
   if (doing('layout')) for (const [w, hh] of [[320, 640], [1280, 800]]) { p = await open({ viewport: { width: w, height: hh }, hasTouch: false }); for (const r of ['today', 'learn', 'tables/pronouns', 'words/0', 'settings', 'step/irr.b']) { await p.goto(base + '#/' + r); await p.waitForTimeout(40); const o = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); ok(o <= 0, w + ' px: ' + r); } await p.goto(base + '#/today'); await shot('today-' + w); await p.evaluate(() => Italiano.run(Italiano.stepQs('pp.c', 4))); await shot('q-' + w); }
+  if (doing('layout')) {   // a new version arrives when the app wakes, but never during practice
+    release = 1; p = await open(); await p.clock.install(); await p.goto(base + '?sw'); await p.waitForFunction('navigator.serviceWorker.controller');
+    const wake = async () => { await p.clock.fastForward(120000); await p.evaluate(() => { window.mark = 1; document.dispatchEvent(new Event('visibilitychange')); }); };
+    const swapped = async () => { for (let i = 0; i < 40; i++) { if (!await p.evaluate('window.mark').catch(() => 1)) return true; await new Promise(r => setTimeout(r, 150)); } return false; };
+    await wake(); ok(!await swapped(), 'waking without a new version changes nothing');
+    release = 2; await wake(); ok(await swapped(), 'waking brings in a new version'); await p.waitForFunction('window.Italiano');
+    await p.getByRole('button', { name: 'Start practice' }).click(); await p.waitForSelector('body.insession');
+    release = 3; await wake(); ok(!await swapped() && await p.evaluate(async () => (await caches.keys()).includes('italiano-t3')), 'a new version waits while practice is open');
+    await p.evaluate(() => { location.hash = '#/learn'; }); ok(await swapped(), 'and comes in afterwards'); release = 0; await p.context().close();
+  }
   if (doing('layout')) for (const [w, th] of [[390, 'light'], [390, 'dark'], [1360, 'light'], [1360, 'dark']]) {   // the photograph by day, the drawing at night
     p = await open({ viewport: { width: w, height: 800 }, colorScheme: th }); await p.goto(base + '#/today'); await p.waitForFunction(() => { const i = document.querySelector('.scene .day'); return i && i.complete; });
     const v = await p.evaluate(() => { const r = q => { const e = document.querySelector(q), b = e.getBoundingClientRect(); return b.width * b.height; }; const s = document.querySelector('.scene').getBoundingClientRect(), i = document.querySelector('.scene .day').getBoundingClientRect(); return { day: r('.scene .day'), night: r('.scene .night svg'), ok: document.querySelector('.scene .day').naturalWidth > 0, gap: s.bottom - i.bottom }; });
