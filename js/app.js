@@ -497,7 +497,10 @@ function head(eyebrow, title, back) {
   $('head').className = 'page-head';
   $('head').replaceChildren(back ? h('a', { class: 'back', href: '#/' + back[0] }, '\u2039 ' + back[1]) : h('span', { class: 'eyebrow', text: eyebrow }), h('h1', { text: title }), h('a', { class: 'gear', href: '#/settings', 'aria-label': 'Settings' }, I.gear()));
 }
-const steprow = (o) => h('li', { class: 'step' + (o.done ? ' done' : o.cur ? ' cur' : '') }, h('button', { type: 'button', class: 'steprow', onclick: o.go }, h('span', { class: 'dot' }, o.done ? I.tick() : null), h('span', { class: 'stx' }, o.cur ? h('span', { class: 'nowchip' }, I.play(), 'Up next') : null, h('b', { text: o.t }), h('span', { class: 'meta', text: o.meta }), o.pc != null ? h('span', { class: 'mini' }, h('i', { style: 'width:' + Math.round(o.pc) + '%' })) : null), h('span', { class: 'chev', 'aria-hidden': 'true' }, '\u203a')));
+const pic = n => html('div', 'cpic', PIC[n]);
+const num = t => h('span', { class: 'mono', text: t });
+const ring = pc => { const c = 2 * Math.PI * 17, r = Math.round(pc), a = { cx: 21, cy: 21, r: 17, fill: 'none', 'stroke-width': 4 }, el = html('span', 'ring', `<svg viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="21" r="17" fill="none" stroke="var(--rule)" stroke-width="4"/><circle cx="21" cy="21" r="17" fill="none" stroke="var(--acc)" stroke-width="4" stroke-linecap="round" stroke-dasharray="${c * r / 100} ${c}" transform="rotate(-90 21 21)" opacity="${r ? 1 : 0}"/></svg><b>${r}%</b>`); return el; };
+const steprow = (o) => h('li', { class: 'step' + (o.done ? ' done' : o.cur ? ' cur' : '') }, h('button', { type: 'button', class: 'steprow', onclick: o.go }, h('span', { class: 'dot' }, o.done ? I.tick() : null), h('span', { class: 'stx' }, o.cur ? h('span', { class: 'nowchip' }, I.play(), 'Up next') : null, h('b', { text: o.t }), o.note ? h('span', { class: 'note', text: o.note }) : null, h('span', { class: 'meta' + (o.mono ? ' mono' : ''), text: o.meta }), o.pc != null ? h('span', { class: 'mini' }, h('i', { style: 'width:' + Math.round(o.pc) + '%' })) : null), h('span', { class: 'chev', 'aria-hidden': 'true' }, '\u203a')));
 
 const pages = {
   today() {
@@ -515,11 +518,11 @@ const pages = {
     if (started) m.append(h('ul', { class: 'ticks span' }, PARTS.map(p => h('li', { class: d.parts[p[0]] ? 'on' : '' }, h('span', { class: 'dot' }, d.parts[p[0]] ? I.tick() : null), p[1]))));
     if (key) {
       const t = key.split('.')[0], ks = STEPS[t].map(s => t + '.' + s.k), n = ks.indexOf(key);
-      m.append(h('section', { class: 'card col' }, h('p', { class: 'lab acc', text: 'Up next, stage ' + COURSE.find(l => l.topics.includes(t)).n }), h('h2', { text: stepName(key) }), h('p', { class: 'meta', text: topicTitle(t) + ', step ' + (n + 1) + ' of ' + ks.length }), h('span', { class: 'mini' }, h('i', { style: 'width:' + Math.round(100 * ks.filter(k => stepState(k).done).length / ks.length) + '%' })), h('div', { class: 'acts' }, btn('Look at this step', () => go('step/' + key), 'ghost'))));
+      m.append(h('section', { class: 'card col feat' }, h('span', { class: 'ctab' }, I.play(), 'Up next'), pic(STAGE_PIC[COURSE.find(l => l.topics.includes(t)).n]), h('p', { class: 'lab acc', text: 'Stage ' + COURSE.find(l => l.topics.includes(t)).n }), h('h2', { text: stepName(key) }), h('p', { class: 'meta', text: topicTitle(t) + ', step ' + (n + 1) + ' of ' + ks.length }), h('span', { class: 'mini' }, h('i', { style: 'width:' + Math.round(100 * ks.filter(k => stepState(k).done).length / ks.length) + '%' })), h('div', { class: 'acts' }, btn('Look at this step', () => go('step/' + key), 'ghost'))));
     }
     if (talk.sit) {
       const x = talk.sit, st = S().sits[x.id] || {}, N = x.phrases.length, row = (a, ok, b) => h('li', {}, h('span', { text: a }), h('span', { class: ok ? 'ok' : '', text: ok ? 'Done' : b }));
-      m.append(h('section', { class: 'card col' }, h('p', { class: 'lab acc', text: 'Conversation' }), h('h2', { text: x.title }), h('p', { class: 'meta', text: x.goal }), h('ul', { class: 'stats' }, row('Listen', st.listen, 'To do'), row('Useful phrases', st.phrases >= N, (st.phrases || 0) + ' of ' + N), row('Play your part', st.role, 'To do')), h('div', { class: 'acts' }, btn('Open it', () => go('talk/' + x.id), 'ghost'))));
+      m.append(h('section', { class: 'card col has' }, pic('cafe'), h('p', { class: 'lab acc', text: 'Conversation' }), h('h2', { text: x.title }), h('p', { class: 'meta', text: x.goal }), h('ul', { class: 'stats' }, row('Listen', st.listen, 'To do'), row('Useful phrases', st.phrases >= N, (st.phrases || 0) + ' of ' + N), row('Play your part', st.role, 'To do')), h('div', { class: 'acts' }, btn('Open it', () => go('talk/' + x.id), 'ghost'))));
     } else m.append(h('section', { class: 'card col' }, h('p', { class: 'lab acc', text: 'Reading' }), h('h2', { text: talk.title.replace(/^A short text: /, '').replace(/^./, c => c.toUpperCase()) }), h('p', { class: 'meta', text: 'A short text with questions, to round off the topic.' }), h('div', { class: 'acts' }, btn('Read it now', () => run(readScreens(talk.read), { end: summary }), 'ghost'))));
     const w = week(), days = Object.keys(S().days).sort().slice(-14).map(k => S().days[k]), N = days.reduce((a, x) => a + x.n, 0), ok = days.reduce((a, x) => a + (x.ok || 0), 0), byT = {}; Store.keys('e:').forEach(k => { const t = k.split(':')[1]; byT[t] = (byT[t] || 0) + 1; });
     const weak = Object.keys(byT).filter(t => TOPICS[t]).sort((a, b) => byT[b] - byT[a])[0], li = (a, b) => h('li', {}, h('span', { text: a }), h('span', { text: b }));
@@ -529,12 +532,13 @@ const pages = {
   learn(t) {
     if (t && STEPS[t]) return topicPage(t);
     head('Grammatica', 'Learn.'); const m = view(), cur = nextStep();
-    m.append(h('h2', { class: 'sect', text: 'The course' }));
+    const every = COURSE.flatMap(l => l.topics.flatMap(x => STEPS[x].map(s => x + '.' + s.k))), got = every.filter(k => stepState(k).done).length;
+    m.append(h('section', { class: 'card csum' }, pic('boat'), h('div', { class: 'ctx' }, h('h2', { text: 'Your course' }), h('p', { class: 'meta', text: 'Four stages, from the present tense to the subjunctive, with conversations alongside.' }), h('p', { class: 'cprog' }, h('span', { text: 'Course progress' }), num(got + ' of ' + every.length + ' steps')), h('span', { class: 'bar' }, h('i', { style: 'width:' + Math.round(100 * got / every.length) + '%' })), cur ? h('div', { class: 'acts' }, btn('Next: ' + stepName(cur), () => go('step/' + cur))) : null)));
     COURSE.forEach(l => {
       const all = l.topics.flatMap(x => STEPS[x].map(s => x + '.' + s.k)), n = all.filter(k => stepState(k).done).length;
-      m.append(h('section', { class: 'level' }, h('div', { class: 'lnum', text: l.n }), h('div', { class: 'lbody' }, h('span', { class: 'lab', text: 'Stage ' + l.n + ' \u00b7 ' + n + ' of ' + all.length + ' steps' }), h('h3', { text: l.t }), h('p', { class: 'meta', text: l.d }),
+      m.append(h('section', { class: 'level' }, h('div', { class: 'lnum', text: l.n }), h('div', { class: 'lbody' }, h('div', { class: 'lhead' }, pic(STAGE_PIC[l.n]), h('span', { class: 'lab', text: 'Stage ' + l.n }), h('h3', { text: l.t }), h('div', { class: 'lrow' }, ring(100 * n / all.length), num(n + ' of ' + all.length + ' steps'))), h('p', { class: 'meta', text: l.d }),
         n < all.length ? h('div', { class: 'acts' }, btn(S().placed[l.n] ? 'Take the test again' : 'Test me on this stage', () => placement(l.n), 'ghost')) : null,
-        h('ol', { class: 'steps' }, l.topics.map(x => { const ks = STEPS[x].map(s => x + '.' + s.k), dn = ks.filter(k => stepState(k).done).length; return steprow({ t: topicTitle(x), meta: dn + ' of ' + plural(ks.length, 'step'), pc: 100 * dn / ks.length, done: dn === ks.length, cur: cur && ks.includes(cur), go: () => go('learn/' + x) }); })))));
+        h('ol', { class: 'steps' }, l.topics.map(x => { const ks = STEPS[x].map(s => x + '.' + s.k), dn = ks.filter(k => stepState(k).done).length; return steprow({ t: topicTitle(x), mono: 1, note: STEPS[x].map(s => s.t).join('; '), meta: dn + ' of ' + plural(ks.length, 'step'), pc: 100 * dn / ks.length, done: dn === ks.length, cur: cur && ks.includes(cur), go: () => go('learn/' + x) }); })))));
     });
   },
   step(key) {
