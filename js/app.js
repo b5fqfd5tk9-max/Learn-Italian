@@ -611,9 +611,10 @@ const pages = {
     const count = () => Speech.saved().then(n => { off.textContent = n + ' of ' + total + ' saved on this device.'; offB.hidden = n >= total; }).catch(() => {}); count();
     m.append(h('section', { class: 'card' }, h('h2', { text: 'Sound' }), h('p', { text: 'Words, conversations and full sentences are recordings, in two voices made with ElevenLabs. Each is saved on this device once you have heard it. Short grammar forms use the voice on your device.' }), off, h('div', { class: 'acts' }, offB), h('h3', { text: 'Speed' }), radios('rate', [[0.7, 'Slow'], [0.9, 'Clear'], [1, 'Natural speed']], set.rate, v => { set.rate = v; }), h('div', { class: 'acts' }, btn('Hear it', () => listen('Buongiorno. Vorrei un cappuccino e un cornetto, per favore.', 'g'), 'ghost')), h('h3', { text: 'Voice for short forms' }), vbox, h('p', { class: 'meta', text: 'On iPhone, better voices can be downloaded in the Settings app: Accessibility, then Read & Speak (Spoken Content on older versions), then Voices, then Italian. An app like this may not be offered every voice.' })));
     m.append(h('section', { class: 'card' }, h('h2', { text: 'Appearance' }), radios('look', [['auto', 'Follow the device'], ['light', 'Light'], ['dark', 'Dark']], AppTheme.get(), v => AppTheme.set(v))));
-    const file = h('input', { type: 'file', accept: '.json,application/json', class: 'sr', 'aria-label': 'Backup file', onchange: async e => { const f = e.target.files[0]; if (!f) return; try { Store.merge(JSON.parse(await f.text())); toast('Backup added to the progress on this device.'); } catch (x) { toast('That file is not a backup from this app.'); } file.value = ''; } });
-    m.append(h('section', { class: 'card' }, h('h2', { text: 'Backup, and moving between devices' }), h('p', { text: 'Your progress is kept on this device only. Save a backup file, then open it here on the other device. The two sets of progress are combined, so nothing is lost either way round.' }), h('p', { class: 'meta', text: S().backup ? 'Last backup: ' + nice(S().backup) : 'No backup saved yet.' }), h('div', { class: 'acts' }, btn('Save a backup', backup), btn('Open a backup', () => file.click(), 'ghost')), file));
-    let sure = false; const rb = btn('Erase my progress', () => { if (!sure) { sure = true; rb.textContent = 'Tap again to erase everything'; setTimeout(() => { sure = false; rb.textContent = 'Erase my progress'; }, 5000); return; } Store.reset(); toast('Progress erased.'); go('today'); }, 'ghost');
+    m.append(linkCard());
+    const file = h('input', { type: 'file', accept: '.json,application/json', class: 'sr', 'aria-label': 'Backup file', onchange: async e => { const f = e.target.files[0]; if (!f) return; try { Store.merge(JSON.parse(await f.text()), true); toast('Backup added to the progress on this device.'); } catch (x) { toast('That file is not a backup from this app.'); } file.value = ''; } });
+    m.append(h('section', { class: 'card' }, h('h2', { text: 'Backup file' }), h('p', { text: 'Save your progress as a file, to keep or to open on another device. Opening one adds it to the progress here, so nothing is lost.' }), h('p', { class: 'meta', text: S().backup ? 'Last backup: ' + nice(S().backup) : 'No backup saved yet.' }), h('div', { class: 'acts' }, btn('Save a backup', backup), btn('Open a backup', () => file.click(), 'ghost')), file));
+    let sure = false; const rb = btn('Erase my progress', () => { if (!sure) { sure = true; rb.textContent = Sync.linked ? 'Tap again to erase it on every linked device' : 'Tap again to erase everything'; setTimeout(() => { sure = false; rb.textContent = 'Erase my progress'; }, 5000); return; } Store.reset(); toast('Progress erased.'); go('today'); }, 'ghost');
     m.append(h('section', { class: 'card' }, h('h2', { text: 'Start again' }), h('div', { class: 'acts' }, rb)), h('p', { class: 'meta', text: 'The Italian in this app was written with Claude and has not been checked by a native speaker. Headings are set in Josefin Sans (SIL Open Font License).' }), h('p', { class: 'meta' }, 'Photograph on the Today page: ', h('a', { href: 'https://commons.wikimedia.org/wiki/File:Portofino_02.jpg', target: '_blank', rel: 'noopener' }, 'Portofino, by Wiki rkit'), ', cropped, and dimmed in the dark version, ', h('a', { href: 'https://creativecommons.org/licenses/by-sa/4.0/', target: '_blank', rel: 'noopener' }, 'CC BY-SA 4.0'), '.'));
   },
   placed() {
@@ -624,6 +625,25 @@ const pages = {
     if (missed.length) m.append(h('section', { class: 'card' }, h('h2', { text: 'The ones you missed' }), h('ul', { class: 'plainlist' }, missed.map(s => h('li', { class: 'ex' }, h('span', { text: s.it.prompt }), h('span', { class: 'it', text: s.it.answers[0] }), s.it.explain ? h('span', { class: 'why', text: s.it.explain }) : null)))));
   }
 };
+const when = t => { const d = new Date(t), hm = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); return d.toDateString() === new Date().toDateString() ? 'today at ' + hm : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }) + ' at ' + hm; };
+let linkLine = () => {};
+function linkCard() {
+  const box = h('section', { class: 'card', id: 'link' }), draw = () => {
+    const say = h('p', { class: 'meta', role: 'status' }); linkLine = () => {};
+    if (Sync.linked) {
+      const nowB = btn('Update now', () => Sync.now());
+      linkLine = () => { say.textContent = Sync.state === 'busy' ? 'Updating...' : (Sync.error ? Sync.error + ' ' : '') + (Sync.last ? 'Last updated ' + when(Sync.last) + '.' : ''); };
+      box.replaceChildren(h('h2', { text: 'Linked devices' }), h('p', {}, 'This device shares its progress through ', h('b', { text: Sync.repo }), '. It updates when you open the app and after you practise.'), say, h('div', { class: 'acts' }, nowB, btn('Unlink this device', () => { Sync.unlink(); draw(); toast('Unlinked. Your progress is still on this device.'); }, 'ghost')));
+      return linkLine();
+    }
+    const field = (label, o) => { const i = h('input', Object.assign({ class: 'in', autocomplete: 'off', autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false' }, o)); return [i, h('label', { class: 'fld' }, h('span', { text: label }), i)]; };
+    const [repo, a] = field('Private repository', { type: 'text', placeholder: 'yourname/si-progress' }), [key, b] = field('Access key', { type: 'password' });
+    const go1 = h('button', { type: 'submit', class: 'btn', text: 'Link this device' });
+    const form = h('form', { onsubmit: async e => { e.preventDefault(); go1.disabled = true; say.textContent = 'Linking...'; try { await Sync.link(repo.value, key.value); key.value = ''; draw(); toast('Linked. Your progress is up to date.'); } catch (x) { say.textContent = x.message; go1.disabled = false; } } }, a, b, say, h('div', { class: 'acts' }, go1));
+    box.replaceChildren(h('h2', { text: 'Link your devices' }), h('p', { text: 'Share your progress between devices through a private GitHub repository of your own. Do this once on each device. The key is kept on this device only.' }), form);
+  };
+  draw(); return box;
+}
 function topicPage(t) {
   head('', topicTitle(t) + '.', ['learn', 'The course']); const m = view(), cur = nextStep(), T = QE.topic(t);
   m.append(html('p', '', TOPICS[t].desc), h('ol', { class: 'steps card' }, STEPS[t].map(s => { const k = t + '.' + s.k, st = stepState(k); return steprow({ t: s.t, meta: st.done ? 'Done' : st.n ? plural(st.n, 'answer') + ' so far' : 'New', done: !!st.done, cur: k === cur, go: () => go('step/' + k) }); })),
@@ -671,6 +691,12 @@ function render() {
 }
 window.addEventListener('hashchange', () => { if (document.body.classList.contains('insession')) { const x = document.querySelector('#session .x'); if (x) x.click(); } render(); window.scrollTo(0, 0); });
 render();
+Sync.listen(changed => {   // progress from another device: show it, but never pull a page from under someone who is typing
+  linkLine(); if (!changed) return; const a = document.activeElement;
+  if (document.body.dataset.page === 'settings' || document.body.classList.contains('insession') || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) return;
+  const y = window.scrollY; render(); window.scrollTo(0, y);
+});
+Sync.now();
 window.Italiano = { build, run, stepIds, stepChoiceIds, stepQs, placement, vocab, reviewQ, sitScreens, readScreens, dictKeys, dictQ, speakScreen };   // for the tests
 /* New versions: a phone wakes the app far more often than it starts it, so look for one on waking too, and reload once it is
    ready. Never during practice or while something is being typed: then it waits for the next page or the next waking. */

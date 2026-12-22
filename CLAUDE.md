@@ -2,7 +2,7 @@
 
 The name is Sì, always with the accent. The storage key, the cache names, the `Italiano` test object and the web address keep the old name: changing them would lose saved progress or break installed copies. The icon is a speech bubble on yellow (`tools/icons.js` draws it).
 
-A static web app: no build step, no dependencies, no network requests. Plain scripts loaded in order by `index.html`.
+A static web app: no build step, no dependencies. The only request to another site is `js/sync.js`, and only once the owner has linked a device. Plain scripts loaded in order by `index.html`.
 
 ## Files
 - `content/topics/*.js`: 20 grammar topics (`TOPICS.<id>`): notes in `sections`, a `latin` comparison, and `run(QE, document)`, which declares the exercises, model sentences, reading and writing.
@@ -10,6 +10,7 @@ A static web app: no build step, no dependencies, no network requests. Plain scr
 - `js/engine.js`: runs a topic's `run` and records what it declares. `QE.topic(id)` gives its parts, `QE.draw(id, n, {focus, level, mode, only})` gives question ids, `QE.topic(id).make(qid)` rebuilds a question from its id.
 - `js/course.js`: stages, topic order, and the steps of each topic (which notes and which questions).
 - `js/store.js`: saved progress (`localStorage` key `italiano-v1`), the review schedule, backup merging.
+- `js/sync.js`: linked devices. Keeps `progress.json` in the owner's private GitHub repository through the GitHub API: fetch, `Store.merge`, send, and start again if GitHub refuses the save (409 or 422). Never during practice. The access key is in `localStorage` (`italiano-sync`) and must never be put in the progress, a backup, a message or this repository.
 - `js/speech.js`: plays a recording from `audio/` if the line has one, otherwise a device voice. `content/audio.js` lists the recordings (written by `tools/record.js`, never by hand). Recordings are fetched when first heard and kept in their own cache, `audio-italiano`, which releases do not clear; they are not in `FILES`.
 - `tools/record.js`: `list` counts lines without a recording (free), `make` records them with ElevenLabs.
 - `js/app.js`: sessions, placement tests and pages. `sw.js`: offline copy.
@@ -22,6 +23,10 @@ A static web app: no build step, no dependencies, no network requests. Plain scr
 - Every Italian sentence and rule must be correct. Flag anything doubtful to the owner. Do not invent facts or sources.
 - Works at 320 px, 390 px and on a desktop, by keyboard, in light and dark. Touch targets of about 44 px.
 - The repository is public: no personal details in the content.
+
+## Combining progress
+- `Store.merge(o)` must give the same result whichever device does it first, or linked devices would keep overwriting each other: settle ties by a rule, never by "mine". Anything new in the saved progress has to be added to `blank`, `merge` and `plain`.
+- Days count per device in `by`; `n` and `ok` are the totals. `erased` is the time of the last "Erase my progress" and clears linked devices. `merge(o, true)` (backup files, first link) always adds. Settings are not shared.
 
 ## Recordings
 - Two voices: Sara (`s`) and Giovanni (`g`). In conversations "Tu" is always Giovanni and the other speaker always a woman; add any new woman's name to `WOMEN` in `js/speech.js`.

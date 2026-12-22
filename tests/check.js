@@ -1,6 +1,6 @@
-/* Needs Playwright. The three parts do not depend on each other, so run them side by side:
-   node tests/check.js content & node tests/check.js walk & node tests/check.js layout & wait
-   With no part named, all three run in turn. A folder as the second argument collects screenshots. */
+/* Needs Playwright. The four parts do not depend on each other, so run them side by side:
+   node tests/check.js content & node tests/check.js walk & node tests/check.js layout & node tests/check.js sync & wait
+   With no part named, all four run in turn. A folder as the second argument collects screenshots. */
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..'), TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.mp3': 'audio/mpeg' };
 const PART = process.argv[2] || 'all', SHOTS = process.argv[3], doing = x => PART === 'all' || PART === x;
@@ -101,7 +101,7 @@ let fails = 0, release = 0; const ok = (c, m) => { if (!c) { fails++; console.lo
   await p.evaluate(() => { const l = SITUATIONS[0].phrases[0]; Italiano.run([Italiano.speakScreen('Speaking', l[0], l[1])]); }); await shot('say-it'); await p.locator('#session .foot .btn').first().click();
 
   /* backup and merge */
-  const m = await p.evaluate(() => { const a = JSON.parse(JSON.stringify(Store.S)); const n = Object.keys(a.cards).length; Store.reset(); const z = Object.keys(Store.S.cards).length; Store.merge(a); let threw = false; try { Store.merge({ hello: 1 }); } catch (e) { threw = true; } return { n, z, k: Object.keys(Store.S.cards).length, threw, steps: Object.keys(Store.S.steps).length }; });
+  const m = await p.evaluate(() => { const a = JSON.parse(JSON.stringify(Store.S)); const n = Object.keys(a.cards).length; Store.reset(); const z = Object.keys(Store.S.cards).length; Store.merge(a, true); let threw = false; try { Store.merge({ hello: 1 }); } catch (e) { threw = true; } return { n, z, k: Object.keys(Store.S.cards).length, threw, steps: Object.keys(Store.S.steps).length }; });
   ok(m.n > 5 && m.z === 0 && m.k === m.n && m.steps && m.threw, 'backup restores, and a wrong file is refused');
 
   /* placement: answer the first stage correctly */
@@ -115,6 +115,52 @@ let fails = 0, release = 0; const ok = (c, m) => { if (!c) { fails++; console.lo
   }
 
   if (doing('layout')) for (const [w, hh] of [[320, 640], [1280, 800]]) { p = await open({ viewport: { width: w, height: hh }, hasTouch: false }); for (const r of ['today', 'learn', 'tables/pronouns', 'words/0', 'settings', 'step/irr.b']) { await p.goto(base + '#/' + r); await p.waitForTimeout(40); const o = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); ok(o <= 0, w + ' px: ' + r); } await p.goto(base + '#/today'); await shot('today-' + w); await p.evaluate(() => Italiano.run(Italiano.stepQs('pp.c', 4))); await shot('q-' + w); }
+  if (doing('sync')) {   // two devices and a stand-in for GitHub
+    const G = { sha: 0, text: null, priv: true, down: 0, clash: 0, puts: 0, auth: new Set(), hold: null }, KEY = 'github_pat_TEST';
+    const device = async o => {
+      const c = await b.newContext(Object.assign({ viewport: { width: 390, height: 844 } }, o)), d = await c.newPage(); d.on('pageerror', e => errs.push(String(e)));
+      await c.route('https://api.github.com/**', async r => {
+        const q = r.request(), u = new URL(q.url()).pathname, H = { 'access-control-allow-origin': '*' }, send = (status, x) => r.fulfill({ status, headers: H, contentType: 'application/json', body: JSON.stringify(x) });
+        if (G.down) return r.abort(); G.auth.add(q.headers().authorization); if (q.headers().authorization !== 'Bearer ' + KEY) return send(401, {});
+        if (u === '/repos/me/si-progress') return send(200, { private: G.priv }); if (!u.startsWith('/repos/me/si-progress/')) return send(404, {});
+        if (u.includes('/git/blobs/')) return send(200, { encoding: 'base64', content: Buffer.from(G.text).toString('base64') });
+        if (q.method() === 'GET') { if (G.hold) await G.hold; const big = G.text && G.text.length > 1e6; return G.text === null ? send(404, {}) : send(200, { sha: 's' + G.sha, size: G.text.length, encoding: big ? 'none' : 'base64', content: big ? '' : Buffer.from(G.text).toString('base64').replace(/(.{60})/g, '$1\n') }); }
+        const x = JSON.parse(q.postData()); if (G.clash) { G.clash--; return send(409, {}); } if (G.text !== null && x.sha !== 's' + G.sha) return send(x.sha ? 409 : 422, {}); G.text = Buffer.from(x.content, 'base64').toString(); G.sha++; G.puts++; return send(200, {});
+      });
+      await d.goto(base + '#/settings'); await d.waitForFunction('window.Italiano'); return d;
+    };
+    const join = async (d, key = KEY, repo = 'https://github.com/me/si-progress/') => { await d.getByLabel('Private repository').fill(repo); await d.getByLabel('Access key').fill(key); await d.getByRole('button', { name: 'Link this device' }).click(); await d.waitForFunction(() => Sync.linked && Sync.state !== 'busy' || /[a-z]\.$/.test(document.querySelector('#link [role=status]').textContent) && !document.querySelector('#link [type=submit]').disabled); return d.locator('#link').innerText(); };
+    const sync = d => d.evaluate(() => Sync.now()), all = d => d.evaluate(() => Store.shared()), same = async () => { const x = await all(A), y = await all(B); return x === y && x === G.text; };
+    const answer = (d, n, ok = true, pre = 'v:t') => d.evaluate(([n, ok, pre]) => { for (let i = 0; i < n; i++) { Store.count(ok); Store.grade(pre + i, ok); } Store.save(); }, [n, ok, pre]);
+    const A = await device(), B = await device({ viewport: { width: 1360, height: 850 }, colorScheme: 'dark' });
+    await A.evaluate(() => localStorage.setItem('x', 1)); p = A; await shot('link-a');
+    ok(!G.auth.size, 'nothing is sent before a device is linked');
+    ok(/did not accept/.test(await join(A, 'wrong')) && !await A.evaluate('Sync.linked'), 'a wrong key is explained');
+    G.priv = false; ok(/public/.test(await join(A)) && !await A.evaluate('Sync.linked') && !G.puts, 'a public repository is refused'); G.priv = true;
+    ok(/not found/.test(await join(A, KEY, 'me/other')), 'a wrong name is explained');
+    await answer(A, 5); await A.evaluate(() => { const s = Italiano; Store.S.steps['articles.def'] = { n: 1, h: '1', done: '', seen: true }; Store.save(); }); await answer(B, 7, false, 'v:q'); await B.evaluate(() => { Store.S.steps['articles.def'] = { n: 1, h: '0', done: '', seen: false }; Store.save(); });
+    ok(/Last updated/.test(await join(A)), 'the first device links'); await shot('linked-a'); ok(/Last updated/.test(await join(B)), 'the second device links'); p = B; await shot('linked-b'); await sync(A);
+    const day = d => d.evaluate(() => { const x = Store.S.days[Store.today()]; return [x.n, x.ok, Object.keys(Store.S.cards).length]; });
+    ok(await same() && String(await day(A)) === '12,5,12', 'both hold everything, and the day adds up (' + await day(A) + ')');
+    const puts = G.puts; for (let i = 0; i < 3; i++) { await sync(A); await sync(B); } ok(G.puts === puts, 'nothing is sent when nothing has changed');
+    await answer(A, 2, true, 'v:a'); await answer(B, 3, true, 'v:b'); await Promise.all([sync(A), sync(B)]); await sync(A); await sync(B); ok(await same() && (await day(B))[0] === 17, 'both saving at once loses nothing');
+    G.clash = 2; await answer(A, 1, true, 'v:c'); await sync(A); ok(await A.evaluate(() => !Sync.error) && G.text.includes('v:c0'), 'a refused save is tried again');
+    G.down = 1; await answer(B, 1, true, 'v:d'); await sync(B); ok(await B.evaluate(() => /safe on this device/.test(Sync.error) && !!Store.S.cards['v:d0'] && Sync.linked), 'offline: progress stays and the device stays linked'); G.down = 0; await sync(B); await sync(A); ok(await same() && await B.evaluate(() => !Sync.error), 'and it catches up');
+    await A.evaluate(() => { location.hash = '#/today'; }); let free; G.hold = new Promise(r => { free = r; }); await answer(B, 1, true, 'v:e'); const wait1 = sync(A); await A.waitForTimeout(100);
+    await A.evaluate(() => { document.querySelector('.scene .go, .scene .btn').click(); }); await A.waitForSelector('body.insession'); free(); G.hold = null; await wait1; await sync(B); await sync(A); ok(await A.evaluate(() => document.body.classList.contains('insession') && !Store.S.cards['v:e0']), 'progress never changes during practice');
+    await A.evaluate(() => { location.hash = '#/learn'; }); await A.waitForFunction(() => !!Store.S.cards['v:e0'], null, { timeout: 8000 }); ok(true, 'and is fetched by itself afterwards');
+    await A.reload(); await A.waitForFunction('window.Italiano && Sync.linked && !Sync.state'); ok(true, 'a linked device stays linked and updates on opening');
+    const copy = await A.evaluate(() => JSON.stringify(Store.S)); ok(!copy.includes(KEY) && !G.text.includes(KEY) && !G.text.includes('"set"') && G.auth.size === 2, 'the key is in no backup and no shared file');
+    await sync(B); await sync(A); await A.evaluate(() => Store.reset()); await sync(A); await sync(B); ok(await same() && String(await day(B).catch(() => '')) === '' || !await B.evaluate(() => Object.keys(Store.S.cards).length), 'erasing clears both');
+    await sync(B); await sync(A); ok(!await A.evaluate(() => Object.keys(Store.S.cards).length), 'and it does not come back');
+    await A.evaluate(c => Store.merge(JSON.parse(c), true), copy); await sync(A); await sync(B); ok(await same() && (await day(B))[0] >= 19, 'a backup brings it back on both');
+    await A.evaluate(() => Store.merge({ v: 1, cards: {}, days: { '2026-01-05': { n: 9, ok: 4, parts: {} } } }, true)); await A.evaluate(() => Store.merge({ v: 1, cards: {}, days: { '2026-01-05': { n: 9, ok: 4, parts: {} } } }, true)); ok(await A.evaluate(() => Store.S.days['2026-01-05'].n) === 9, 'an old backup opened twice is not counted twice');
+    await A.evaluate(() => { for (let i = 0; i < 20000; i++) Store.S.cards['v:big' + i] = { b: 2, due: '2027-01-01', t: 1e12 + i }; Store.save(); }); await sync(A); await sync(B); ok(G.text.length > 1e6 && await same(), 'a file over 1 MB still works (' + G.text.length + ')');
+    const good = G.text; G.text = 'broken'; G.sha++; await sync(A); ok(G.text === 'broken' && /damaged/.test(await A.evaluate(() => Sync.error)) && await A.evaluate(() => !!Store.S.cards['v:big1']), 'a damaged file is reported and not overwritten'); G.text = good; G.sha++;
+    await A.goto(base + '#/settings'); await A.getByRole('button', { name: 'Unlink this device' }).click(); ok(await A.evaluate(() => !Sync.linked && !localStorage.getItem('italiano-sync') && !!Store.S.cards['v:big1']), 'unlinking forgets the key and keeps the progress');
+    const old = await (await b.newContext()).newPage(); await old.addInitScript(() => { if (!localStorage.getItem('italiano-v1')) localStorage.setItem('italiano-v1', JSON.stringify({ v: 1, cards: { 'v:x': { b: 2, due: '2027-01-01', t: 5 } }, steps: {}, sits: {}, read: {}, days: { '2026-12-21': { n: 8, ok: 6, parts: {} } }, placed: {}, set: { len: 20 }, backup: '' })); }); await old.goto(base); await old.waitForFunction('window.Italiano');
+    ok(await old.evaluate(() => Store.S.days['2026-12-21'].n === 8 && Object.values(Store.S.days['2026-12-21'].by)[0][0] === 8 && Store.S.set.len === 20 && !!Store.S.cards['v:x']), 'progress from the last version carries over');
+  }
   if (doing('layout')) {   // a new version arrives when the app wakes, but never during practice
     release = 1; p = await open(); await p.clock.install(); await p.goto(base + '?sw'); await p.waitForFunction('navigator.serviceWorker.controller');
     const wake = async () => { await p.clock.fastForward(120000); await p.evaluate(() => { window.mark = 1; document.dispatchEvent(new Event('visibilitychange')); }); };
