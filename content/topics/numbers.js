@@ -415,5 +415,6 @@ QE.writing(document.getElementById('writing'), [
  ]
 ]);
 QE.ready();
+return { words };   // for js/why.js
   }
 };

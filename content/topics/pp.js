@@ -514,5 +514,6 @@ QE.writing(document.getElementById('writing'), [
  ]
 ]);
 QE.ready();
+return { V, ALTP };   // for js/why.js
   }
 };

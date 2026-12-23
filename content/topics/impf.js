@@ -465,5 +465,6 @@ QE.writing(document.getElementById('writing'), [
  ]
 ]);
 QE.ready();
+return { V, forms };   // for js/why.js
   }
 };

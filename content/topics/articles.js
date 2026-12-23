@@ -501,5 +501,6 @@ QE.writing(document.getElementById('writing'), [
  ]
 ]);
 QE.ready();
+return { CONTR, ARTS };   // for js/why.js
   }
 };

@@ -39,7 +39,8 @@ mark { background:none; color:var(--acc-d); }
 .opt:disabled { color:inherit; opacity:1; cursor:default; } .opt.good { background:var(--good-bg); border-color:var(--good); color:var(--good); font-weight:600; } .opt.bad { background:var(--bad-bg); border-color:var(--bad); color:var(--bad); }
 .accents { display:grid; grid-template-columns:repeat(8,1fr); gap:.3rem; margin:.6rem 0 0; } .accents button { font:inherit; font-size:1.15rem; min-height:44px; border:1px solid var(--rule); border-radius:10px; background:var(--card); color:inherit; cursor:pointer; padding:0; }
 .hint { min-height:1.5rem; margin:.5rem 0 0; color:var(--acc-d); font-weight:600; }
-.verdict p { margin:.2rem 0 0; font-size:1.12rem; } .verdict.plain { background:var(--card); border:1px solid var(--rule); } .explain { margin:.7rem 0 0; }
+.verdict p { margin:.2rem 0 0; font-size:1.12rem; } .verdict.plain { background:var(--card); border:1px solid var(--rule); } .verdict p.why-note { margin:.45rem 0 0; font-size:1rem; font-weight:400; color:var(--ink); } .term { color:var(--term); font-weight:600; }
+.explain { margin:.7rem 0 0; }
 .off { color:var(--bad); text-decoration:underline wavy; text-decoration-thickness:1px; text-underline-offset:4px; }
 .who { display:block; font-size:.8rem; color:var(--soft); }
 .acts.foot { margin-top:1.3rem; } .acts.foot .btn:first-child { min-width:9rem; } .acts.two .btn { flex:1; }

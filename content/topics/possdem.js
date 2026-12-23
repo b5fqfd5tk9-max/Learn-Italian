@@ -466,5 +466,6 @@ QE.writing(document.getElementById('writing'), [
  ]
 ]);
 QE.ready();
+return { PF, P, QM, BM, QZ, QP };   // for js/why.js
   }
 };

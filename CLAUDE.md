@@ -42,3 +42,8 @@ A static web app: no build step, no dependencies. The only request to another si
 Riviera scheme: sea blue, lemon, white; the dark theme is the same harbour at night. All colours are variables in `css/theme.css`; the harbour is `js/scene.js`. From 62rem wide the app has its own layout (end of `css/app.css`): a menu on the left, and in a session three columns (centred on wide screens; `.rail`, the question, `.rulebox`). The rule must never show before the question is answered; on a phone it is a "Show the rule" fold after the answer.
 Cards carry small drawn pictures (`PIC` in `js/scene.js`, one per stage in `STAGE_PIC`), progress rings and soft shadows, in step with the Greek review app. Topics are never locked: the user wants them all open.
 The Today page shows `img/portofino.jpg` (Portofino 02 by Wiki rkit, Wikimedia Commons, CC BY-SA 4.0, cropped), dimmed by CSS in the dark theme: keep the credit in Settings while it is used. It is a stand-in and may be replaced by a travel poster picture. The drawn harbour is still used on the cards and beside the questions.
+
+## Notes on wrong answers (js/why.js)
+- The line under a wrong answer names what the answer was, using only the forms that the topic files return at the end of `run` ("for js/why.js"). When it is not sure it says nothing. Never guess.
+- `{word}` marks Italian and `[term]` marks grammar or a meaning; both are shown in `--term`, which must stay at least 4.5:1 on every answer box.
+- Full sentences: the app marks an answer itself only when it matches, or when `Why.sentence` is `sure` (wrong auxiliary, article or participle, a misspelling, accents). Anything arguable is left to the learner. No accepted answer may ever be marked wrong; the content test checks this.

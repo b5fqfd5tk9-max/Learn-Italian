@@ -540,5 +540,6 @@ QE.writing(document.getElementById('writing'), [
  ]
 ]);
 QE.ready();
+return { N, A };   // for js/why.js
   }
 };

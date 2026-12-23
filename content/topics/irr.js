@@ -431,5 +431,6 @@ QE.writing(document.getElementById('writing'), [
  ]
 ]);
 QE.ready();
+return { V, FULL: FULLRAW.split('\n').map(l => { const a = l.split('|'); return [a[0], a.slice(1, 7).map(f => f.split('/'))]; }) };   // for js/why.js
   }
 };

@@ -5,7 +5,7 @@
   --bg:#ffffff; --card:#ffffff; --ink:#0c2a43; --soft:#48617a; --rule:#c6dcea; --edge:#7391a8;
   --hero:#0b4f8a; --hero-ink:#ffffff; --hero-soft:#d6eaf8; --nav:#0b4f8a; --nav-ink:#ffffff; --nav-soft:#cfe6f7;
   --sun:#ffd02e; --onsun:#0c2a43;
-  --acc:#0b4f8a; --acc-d:#0b4f8a; --onacc:#ffffff; --acc-tint:#e0f2fb;
+  --acc:#0b4f8a; --acc-d:#0b4f8a; --onacc:#ffffff; --acc-tint:#e0f2fb; --term:#0b4f8a;
   --good:#1f6b3a; --good-bg:#e1f3e2; --bad:#a32a1a; --bad-bg:#fde8e3; --field:#ffffff;
   --sky:#8fd3f0; --disc:#ffd02e; --far:#4f9fcb; --hill:#2f7a63; --hill2:#3f9674; --h1:#ffb59b; --h2:#ffffff; --h3:#ffd97a; --h4:#f2806a; --roof:#c9503c; --win:#0b4f8a; --sea1:#0b6fb0; --sea2:#0b5c9b; --sea3:#0b4f8a; --sail:#ffffff; --stars:0; --shadow:0 1px 2px rgba(12,42,67,.06), 0 8px 24px rgba(12,42,67,.08); --mono:ui-monospace,'SF Mono',SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;
   --body:'Gill Sans','Gill Sans MT','Gill Sans Nova',Calibri,'Segoe UI',sans-serif;
@@ -14,7 +14,7 @@
 :root[data-theme="dark"] { color-scheme:dark;
   --bg:#071a2b; --card:#0e2740; --ink:#eaf4fb; --soft:#a6c0d5; --rule:#254765; --edge:#5f86a6;
   --hero:#0a3157; --hero-ink:#ffffff; --hero-soft:#c3dcef; --nav:#0a2238; --nav-ink:#eaf4fb; --nav-soft:#a6c0d5;
-  --acc:#7cc4f0; --acc-d:#93d0f5; --onacc:#071a2b; --acc-tint:#123553;
+  --acc:#7cc4f0; --acc-d:#93d0f5; --onacc:#071a2b; --acc-tint:#123553; --term:#7cc4f0;
   --good:#b5e6bf; --good-bg:#143a28; --bad:#ffc4b8; --bad-bg:#46201c; --field:#0a1f33;
   --sky:#0d2b4c; --disc:#fff0b8; --far:#17406a; --hill:#123f3f; --hill2:#185250; --h1:#8f5f5c; --h2:#7f93a8; --h3:#8f7a4c; --h4:#84474a; --roof:#5f2f30; --win:#ffd65c; --sea1:#0d3d68; --sea2:#0b3660; --sea3:#0a3157; --sail:#dbe9f5; --stars:1; --shadow:0 1px 2px rgba(0,0,0,.35), 0 8px 24px rgba(0,0,0,.28); }
 * { box-sizing:border-box; min-width:0; }

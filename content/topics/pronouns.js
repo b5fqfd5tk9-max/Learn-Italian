@@ -454,5 +454,6 @@ QE.writing(document.getElementById('writing'), [
  ]
 ]);
 QE.ready();
+return { OB };   // for js/why.js
   }
 };

@@ -369,5 +369,6 @@ QE.writing(document.getElementById('writing'), [
  ]
 ]);
 QE.ready();
+return { V, ALT };   // for js/why.js
   }
 };
