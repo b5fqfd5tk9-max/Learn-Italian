@@ -60,4 +60,4 @@ The Today page shows `img/portofino.jpg` (Portofino 02 by Wiki rkit, Wikimedia C
 ## Comprehension
 - `content/comprehension.js` (the conversations) and `content/stories.js` (six longer texts) hold the questions; the formats are explained at the top of the first. `js/comp.js` finds and marks them. `ear` is GCSE style, heard without the text; `close` is A Level style, with the text open. Card key `c:<text>:<list><row>`: add rows at the END only.
 - The app marks everything: short Italian answers by key points, as a mark scheme does. Never ask the learner to judge them.
-- The longer texts have no recordings yet; the device voice reads them. `tools/record.js list` counts them, and `make` would record them, so tell the owner the number of characters first.
+- The longer texts are recorded like the conversations; `v` is the narrator's voice.

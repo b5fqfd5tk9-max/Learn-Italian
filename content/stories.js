@@ -1,5 +1,5 @@
 /* Longer texts, from easier to harder. lines: [speaker or '', Italian, English]; v: the voice when there is no speaker.
-   Questions as in content/comprehension.js; add new ones at the END of a list. No recordings yet: a voice on the device reads them. */
+   Questions as in content/comprehension.js; add new ones at the END of a list. Changing a line drops its recording (tools/record.js). */
 const STORIES = [
   { id: 'valigia', title: 'The wrong suitcase', it: 'La valigia sbagliata', level: 'GCSE', v: 's', goal: 'A story about a mix-up at the airport. Passato prossimo and imperfect.',
     lines: [

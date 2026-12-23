@@ -38,6 +38,7 @@ let fails = 0, release = 0; const ok = (c, m) => { if (!c) { fails++; console.lo
   const quiet = await p.evaluate(() => {
     const out = [], need = t => { if (!Speech.file(t)) out.push(t); };
     SITUATIONS.forEach(s => { s.lines.forEach(l => { need(l[1]); const v = Speech.voiceOf(l[0]); if (!Speech.file(l[1], v).startsWith('audio/' + v + '/')) out.push('wrong voice: ' + l[1]); }); s.phrases.forEach(x => need(x[0])); });
+    STORIES.forEach(s => s.lines.forEach(l => { need(l[1]); const v = l[0] ? Speech.voiceOf(l[0]) : s.v; if (!Speech.file(l[1], v).startsWith('audio/' + v + '/')) out.push('wrong voice: ' + l[1]); }));
     TOPIC_ORDER.forEach(t => { const T = QE.topic(t); T.models.forEach(m => need(m[0])); T.reading.lines.forEach(l => need(l[1])); T.writing.forEach(w => need(w[1][0])); });
     Italiano.vocab().ENTRIES.forEach(e => need(Italiano.vocab().sayText(e))); return out; });
   ok(!quiet.length, 'every word, line and example has its recording ' + quiet.slice(0, 8).join(' | '));
