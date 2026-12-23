@@ -107,3 +107,5 @@ fieldset.seg { border:0; margin:0 0 .6rem; padding:0; } .seg legend { font-size:
 @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
 textarea.in { resize:none; display:block; field-sizing:content; min-height:4.6rem; }
 a.btn { text-decoration:none; }
+.gapline { font-size:1.15rem; line-height:1.5; margin:.2rem 0 .8rem; } .q > .dlg { margin-top:.2rem; } .q > .fold { margin-bottom:.8rem; }
+.q > .acts:first-child, .q > .meta + .acts { margin-bottom:1rem; }

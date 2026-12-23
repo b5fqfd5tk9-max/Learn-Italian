@@ -17,6 +17,7 @@ async function lines() {
   const all = await p.evaluate(() => {
     const out = [], add = (k, t, v, en) => { t = Speech.plain(t).trim(); out.push({ k, t, v: v || '', id: Speech.id(t), en }); };
     SITUATIONS.forEach(s => s.lines.forEach(l => add('talk', l[1], Speech.voiceOf(l[0]))));
+    STORIES.forEach(s => s.lines.forEach(l => add('talk', l[1], l[0] ? Speech.voiceOf(l[0]) : s.v)));
     TOPIC_ORDER.forEach(t => QE.topic(t).reading.lines.forEach(l => add('read', l[1], l[0] ? Speech.voiceOf(l[0]) : Speech.voiceOf(null, t))));
     SITUATIONS.forEach(s => s.phrases.forEach(x => add('phrase', x[0])));
     TOPIC_ORDER.forEach(t => { const T = QE.topic(t); T.models.forEach(m => add('model', m[0])); T.writing.forEach(w => add('write', w[1][0], '', w[0])); });

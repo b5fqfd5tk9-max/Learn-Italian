@@ -202,6 +202,7 @@ function reviewQ(key) {
   if (p[0] === 'w') { const q = TOPICS[p[1]] && writeQ(p[1], +p[2]); return q ? [Object.assign(q, { part: 'Review' })] : []; }
   if (p[0] === 'p') { const q = phraseQ(p[1], +p[2]); return q ? [Object.assign(q, { part: 'Review' })] : []; }
   if (p[0] === 'd') { const l = dictLine(key), q = l && Speech.ready(l.text) && dictQ(key, 'Review'); return q ? [q] : []; }
+  if (p[0] === 'c') { const q = compScreen(key, 'Review'); return q ? [q] : []; }
   if (p[0] === 'g' && STEP_ORDER.includes(p[1])) {
     const t = p[1].split('.')[0], ids = stepIds(p[1], 2, c.b >= 4); let left = ids.length, good = 0;
     const qs = ids.map(q => grammarQ(t, q, true, ok => { left--; if (ok) good++; if (!left) Store.grade(key, good === ids.length || (good > 0 && c.b < 3)); }, 'Review')).filter(Boolean).map(q => withRule(q, p[1]));
@@ -213,17 +214,19 @@ function reviewQ(key) {
 /* ---------- today's session ---------- */
 const SIZE = { 10: { rev: 10, gram: 8, words: 4, dict: 2, write: 1 }, 15: { rev: 16, gram: 10, words: 6, dict: 3, write: 2 }, 20: { rev: 24, gram: 13, words: 8, dict: 4, write: 3 } };
 const size = () => SIZE[S().set.len] || SIZE[15];
-const sitState = id => S().sits[id] || (S().sits[id] = { listen: '', phrases: 0, role: '' });
-const sitDone = s => { const st = S().sits[s.id] || {}; return !!(st.listen && st.phrases >= s.phrases.length && st.role); };
+const sitState = id => S().sits[id] || (S().sits[id] = { listen: '', phrases: 0, role: '', close: '' });
+const sitDone = s => { const st = S().sits[s.id] || {}; return !!(st.listen && st.phrases >= s.phrases.length && st.role && st.close); };
+const storyState = id => S().sits['st-' + id] || {}, storyDone = s => { const st = storyState(s.id); return !!(st.listen && st.close); };
 function nextTalk() {
   const key = nextStep(), t = key && key.split('.')[0];
   if (t && key === t + '.' + STEPS[t][STEPS[t].length - 1].k && stepState(key).seen && !S().read[t]) return { read: t, title: 'A short text: ' + topicTitle(t).toLowerCase() };
-  const s = SITUATIONS.find(x => !sitDone(x));
-  if (s) { const st = S().sits[s.id] || {}; const stage = !st.listen ? 'listen' : (st.phrases || 0) < s.phrases.length ? 'phrases' : 'role'; return { sit: s, stage, title: s.title + ': ' + STAGE[stage].toLowerCase() }; }
+  const s = SITUATIONS.find(x => !sitDone(x)), y = STORIES.find(x => !storyDone(x)), met = SITUATIONS.filter(sitDone).length;
+  if (y && (!s || 2 * STORIES.filter(storyDone).length < met - 1 || (storyState(y.id).listen && !storyState(y.id).close))) { const stage = storyState(y.id).listen ? 'close' : 'listen'; return { story: y, stage, title: y.title + ': ' + STAGE[stage].toLowerCase() }; }   // one longer text after every two conversations
+  if (s) { const st = S().sits[s.id] || {}; const stage = !st.listen ? 'listen' : (st.phrases || 0) < s.phrases.length ? 'phrases' : !st.role ? 'role' : 'close'; return { sit: s, stage, title: s.title + ': ' + STAGE[stage].toLowerCase() }; }
   const r = SITUATIONS.slice().sort((a, b) => sitState(a.id).role < sitState(b.id).role ? -1 : 1)[0];
   return { sit: r, stage: 'role', title: r.title + ': play your part again' };
 }
-const STAGE = { listen: 'Listen', phrases: 'Useful phrases', role: 'Play your part' };
+const STAGE = { listen: 'Listen', phrases: 'Useful phrases', role: 'Play your part', close: 'Look closer' };
 const PARTS = [['review', 'Review'], ['grammar', 'Grammar'], ['words', 'Words'], ['talk', 'Conversation'], ['dict', 'Dictation'], ['write', 'Your own sentences']];
 
 function build(parts) {
@@ -238,7 +241,7 @@ function build(parts) {
       add(p, st.seen ? [reminder(key), ...stepQs(key, z.gram)] : [teach(key), ...stepQs(key, z.gram, true)]);
     }
     if (p === 'words') add(p, wordScreens(newWords(2 * z.words), z.words));
-    if (p === 'talk') { const n = nextTalk(); add(p, n.read ? readScreens(n.read) : sitScreens(n.sit, n.stage)); }
+    if (p === 'talk') { const n = nextTalk(); add(p, n.read ? readScreens(n.read) : n.story ? storyScreens(n.story, n.stage) : sitScreens(n.sit, n.stage)); }
     if (p === 'dict') add(p, [{ part: 'Dictation', later: () => newDicts(z.dict) }]);   // chosen when it is reached, so today's lesson counts
     if (p === 'write') {
       const key = nextStep() || sample(STEP_ORDER, 1)[0], topics = TOPIC_ORDER.slice(0, TOPIC_ORDER.indexOf(key.split('.')[0]) + 1).reverse(), qs = [];
@@ -267,7 +270,7 @@ function wordScreens(list, n) {
 
 /* ---------- conversations and readings ---------- */
 function dialogue(lines, o) {
-  const v = l => Speech.voiceOf(l[0], o.topic);
+  const v = o.voice || (l => Speech.voiceOf(l[0], o.topic));
   const box = h('div', { class: 'dlg' + (o.hideIt ? ' noit' : '') + (o.showEn ? ' en' : '') });
   const rows = lines.map(l => h('div', { class: 'line' + (l[0] === 'Tu' ? ' me' : '') }, l[0] ? h('span', { class: 'who', text: l[0] }) : null, h('div', { class: 'exl' }, marked(l[1]), hear(l[1], v(l))), h('span', { class: 'meta', text: l[2] })));
   box.append(...rows);
@@ -287,12 +290,34 @@ function readScreens(t) {
   return [{ part: 'Conversation', view: () => [h('p', { class: 'lab acc', text: topicTitle(t) }), h('h2', { text: title[0].toUpperCase() + title.slice(1) }), h('p', { text: 'Follow the Italian before you look at the English. Tap an underlined word for its meaning.' }), ...dialogue(r.lines, { topic: t })], next: 'Questions' },
     ...r.questions.map((q, i) => { const x = compQ('Conversation', q); if (i === r.questions.length - 1) x.after = () => { S().read[t] = Store.today(); }; return x; })];
 }
+/* Comprehension (js/comp.js). The part that holds the answer can be heard again; with the text open it is shown. A missed question comes back in reviews. */
+function playB(label, p, from, to) {
+  const b = btn(label, () => { if (b.dataset.on) return Speech.stop(), rest(); if (!Speech.ready(p.lines[from][1])) return toast(NOVOICE); document.querySelectorAll('#session [data-on]').forEach(x => x.reset && x.reset()); b.dataset.on = '1'; b.textContent = 'Stop'; const me = b.turn = {}; Speech.play(p.lines.slice(from, to + 1).map(l => ({ text: l[1], v: p.voice(l) })), i => { if (i < 0 && b.turn === me) rest(); }); }, 'ghost');
+  const rest = b.reset = () => { delete b.dataset.on; b.textContent = label; }; return b;
+}
+const lineBox = (p, from, to, en) => h('div', { class: 'dlg' + (en ? ' en' : '') }, p.lines.slice(from, to + 1).map(l => h('div', { class: 'line' + (l[0] === 'Tu' ? ' me' : '') }, l[0] ? h('span', { class: 'who', text: l[0] }) : null, h('div', { class: 'exl' }, marked(l[1]), hear(l[1], p.voice(l))), h('span', { class: 'meta', text: l[2] }))));
+function compScreen(key, part) {
+  const q = Comp.question(key); if (!q) return null; const [a, b] = q.at, n = q.p.lines.length, whole = b - a > 4;
+  const above = () => q.close ? [whole ? h('details', { class: 'fold' }, h('summary', { text: 'The text' }), lineBox(q.p, a, b)) : lineBox(q.p, a, b)]
+    : [h('p', { class: 'meta', text: q.p.title }), h('div', { class: 'acts' }, playB('Hear it all', q.p, 0, n - 1), b - a < n - 1 ? playB('Hear this part', q.p, a, b) : null), q.kind === 'tf' ? h('p', { class: 'lab', text: 'True, false or not mentioned?' }) : null].filter(Boolean);
+  const below = () => whole ? null : q.close ? h('details', { class: 'tiny' }, h('summary', { text: 'The lines in English' }), h('p', { class: 'meta', text: q.p.lines.slice(a, b + 1).map(l => l[2]).join(' ') })) : lineBox(q.p, a, b, true);
+  const s = { part, above, below, noRetry: true, after: ok => Store.mistake(key, ok) }; if (q.topic) s.rule = { t: q.topic };
+  if (q.choices) s.it = { prompt: q.prompt, answers: q.ans, choices: q.choices, fixed: q.fixed, explain: q.note, lang: q.lang, plang: q.itq ? 'it' : null }; else s.open = q;
+  return s;
+}
+const compScreens = (id, close, part, done) => { const qs = Comp.keys(id, close).map(k => compScreen(k, part)), last = qs[qs.length - 1], was = last.after; last.after = ok => { was(ok); done(); }; return qs; };
+function storyScreens(s, stage) {
+  const head = sub => [h('p', { class: 'lab acc', text: s.title }), h('h2', { text: sub })], st = sitState('st-' + s.id), p = 'Conversation', o = { voice: l => l[0] ? Speech.voiceOf(l[0]) : s.v }, look = { part: p, view: () => [...head('Read it through'), ...dialogue(s.lines, Object.assign({ showEn: true }, o)), h('h3', { text: 'Worth noticing' }), h('ul', { class: 'notice' }, s.notice.map(n => html('li', '', n)))], next: 'Done' };
+  if (stage === 'listen') return [{ part: p, view: () => [...head(s.it), h('p', { text: s.goal + ' Listen first without the text, as many times as you like.' }), ...dialogue(s.lines, Object.assign({ hideIt: true }, o))], next: 'Questions' }, ...compScreens(s.id, false, p, () => { st.listen = Store.today(); }), look];
+  return [{ part: p, view: () => [...head('Look closer'), h('p', { text: 'Read the text again. The next questions show the lines that they are about. Tap an underlined word for its meaning.' }), ...dialogue(s.lines, o)], next: 'Questions' }, ...compScreens(s.id, true, p, () => { st.close = Store.today(); })];
+}
 function sitScreens(s, stage) {
+  if (stage === 'close') return [{ part: 'Conversation', view: () => [h('p', { class: 'lab acc', text: s.title }), h('h2', { text: 'Look closer' }), h('p', { text: 'Read the conversation again. The next questions show the lines that they are about.' }), ...dialogue(s.lines, {})], next: 'Questions' }, ...compScreens(s.id, true, 'Conversation', () => { sitState(s.id).close = Store.today(); })];
   const head = sub => [h('p', { class: 'lab acc', text: s.title }), h('h2', { text: sub })];
   if (stage === 'listen') return [
     { part: 'Conversation', view: () => [...head(s.it), h('p', { text: s.goal + ' Listen first without the text, as many times as you like.' }), ...dialogue(s.lines, { hideIt: true })], next: 'Questions' },
-    ...s.questions.map(q => compQ('Conversation', q)),
-    { part: 'Conversation', view: () => [...head('Read it through'), ...dialogue(s.lines, { showEn: true }), h('h3', { text: 'Worth noticing' }), h('ul', { class: 'notice' }, s.notice.map(n => html('li', '', n)))], next: 'Done', after: () => { sitState(s.id).listen = Store.today(); } }];
+    ...compScreens(s.id, false, 'Conversation', () => { sitState(s.id).listen = Store.today(); }),
+    { part: 'Conversation', view: () => [...head('Read it through'), ...dialogue(s.lines, { showEn: true }), h('h3', { text: 'Worth noticing' }), h('ul', { class: 'notice' }, s.notice.map(n => html('li', '', n)))], next: 'Done' }];
   if (stage === 'phrases') {
     const from = sitState(s.id).phrases >= s.phrases.length ? 0 : sitState(s.id).phrases, idx = s.phrases.map((_, i) => i).slice(from, from + 5);
     const qs = shuffle(idx).map(i => phraseQ(s.id, i)), last = qs[qs.length - 1], prev = last.after;
@@ -376,6 +401,7 @@ function run(list, o) {
     }
     if (s.dictation) return askDictation(s);
     if (s.sentence) return askSentence(s);
+    if (s.open) return askOpen(s);
     ask(s);
   }
   const accents = inp => h('div', { class: 'accents', 'aria-label': 'Accented letters' }, ['à', 'è', 'é', 'ì', 'ò', 'ù', 'È', "'"].map(c => h('button', { type: 'button', tabindex: '-1', 'aria-label': 'Insert ' + c, onmousedown: e => e.preventDefault(), onclick: () => { const a = inp.selectionStart, b = inp.selectionEnd; inp.setRangeText(c, a, b, 'end'); inp.focus(); } }, c)));
@@ -385,19 +411,20 @@ function run(list, o) {
   function ask(s) {
     const it = s.it, choice = !s.type, fb = h('div', { role: 'status', 'aria-live': 'polite' }), card = h('div', { class: 'q' });
     const useChoice = !!it.choices || (choice && typeof it.opts === 'function');
-    card.append(h('p', { class: 'prompt', text: it.prompt }), it.gloss ? h('p', { class: 'meta', text: it.gloss }) : '');
+    if (s.above) card.append(...s.above());
+    card.append(h('p', { class: 'prompt', text: it.prompt, lang: it.plang }), it.gloss ? h('p', { class: 'meta', text: it.gloss }) : '');
     let over = false;
     function result(given, ok) {
       over = true; done(s, ok);
       if (o.quiet) return advance();
       const box = h('div', { class: 'verdict ' + (ok ? 'good' : s.probe ? 'plain' : 'bad') }, h('strong', { text: ok ? 'Right.' : s.probe ? (s.proof ? 'One to practise:' : 'A new word:') : given ? 'Not quite.' : 'The answer is:' }));
-      if (!ok) box.append(h('p', {}, h('span', { class: 'it', lang: it.lang || 'it', text: s.full || it.answers[0] })), Why.show(given && Why.note(s.rule ? s.rule.t : '', it, given, !useChoice)));
+      if (!ok) box.append(h('p', {}, h('span', { class: 'it', lang: it.lang || 'it', text: s.full || it.answers[0] })), Why.show(given && !s.above && Why.note(s.rule ? s.rule.t : '', it, given, !useChoice)));
       const nx = btn('Continue', advance);
-      fb.replaceChildren(box, it.explain ? h('p', { class: 'explain', text: it.explain }) : '', it.say && canSay(it.say) ? h('div', { class: 'wide' }, sayIt(it.say)) : '', h('div', { class: 'acts foot' }, nx, it.say ? hear(it.say) : null), phoneRule(s), keysLine(s, it.say));
+      fb.replaceChildren(box, it.explain ? h('p', { class: 'explain', text: it.explain }) : '', s.below && s.below() || '', it.say && canSay(it.say) ? h('div', { class: 'wide' }, sayIt(it.say)) : '', h('div', { class: 'acts foot' }, nx, it.say ? hear(it.say) : null), phoneRule(s), keysLine(s, it.say));
       KEYS = { enter: advance }; if (it.say && (ok || s.probe)) Speech.say(it.say); nx.focus({ preventScroll: true }); nx.scrollIntoView({ block: 'nearest' });
     }
     if (useChoice) {
-      const good = it.answers.map(norm), opts = arrange([...new Set(it.choices || it.opts())]);
+      const good = it.answers.map(norm), opts = it.fixed ? it.choices : arrange([...new Set(it.choices || it.opts())]);
       const bs = opts.map(x => h('button', { type: 'button', class: 'opt', lang: it.lang || 'it', onclick: e => {
         if (over) return; const ok = good.includes(norm(x));
         bs.forEach(b => { b.disabled = true; if (!o.quiet && good.includes(norm(b.textContent))) b.classList.add('good'); }); if (!ok && !o.quiet) e.currentTarget.classList.add('bad');
@@ -420,6 +447,31 @@ function run(list, o) {
     }
   }
 
+  const speakB = (inp, hint, go) => btn('Speak your answer', () => { Speech.stop(); go(); inp.value = ''; inp.focus(); hint.textContent = Remind.phone() ? 'Tap the microphone on your keyboard and speak. Choose the Italian keyboard first, so that it listens for Italian.' : 'Start dictation on your computer, with Italian as its language, and speak.'; }, 'ghost');
+  /* A comprehension answer that is typed: a missing word, a short answer in Italian, or a form. One second try, then the app marks it. */
+  function askOpen(s) {
+    const q = s.open, gap = !!q.gap, fb = h('div', { role: 'status', 'aria-live': 'polite' }), card = h('div', { class: 'q' }); let over = false, tried = false, spoken = false;
+    card.append(...s.above(), h('p', { class: 'prompt', text: q.prompt, lang: q.itq ? 'it' : null }), gap ? h('p', { class: 'gapline', lang: 'it', text: q.gap }) : '', q.keys ? h('p', { class: 'meta', text: 'Answer in Italian. A few words are enough.' }) : '');
+    const inp = gap ? field('The missing word') : h('textarea', { class: 'in', rows: '2', lang: 'it', autocomplete: 'off', autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'done', 'aria-label': 'Your answer in Italian' }), hint = h('p', { class: 'hint', role: 'status' });
+    function end(given, ok) {
+      over = true; Speech.stop(); inp.disabled = true; row.remove(); accs.remove(); hint.textContent = ''; done(s, ok);
+      const it = t => h('span', { class: 'it', lang: 'it', text: t }), same = clean(given) === clean(q.ans[0]), box = h('div', { class: 'verdict ' + (ok ? 'good' : 'bad') }, h('strong', { text: ok ? 'Right.' : given ? 'Not quite.' : 'The answer is:' }));
+      if (!ok && given && !gap && !q.keys) { const c = compare(given, q.ans); box.append(h('p', {}, h('span', { class: 'who', text: 'You' }), c.node), h('p', {}, h('span', { class: 'who', text: 'Answer' }), it(c.best))); }
+      else if (!ok || (q.keys && !same)) box.append(h('p', {}, q.keys ? h('span', { class: 'who', text: 'Model answer' }) : null, it(q.ans[0])));
+      const others = q.keys ? [] : q.ans.filter(a => clean(a) !== clean(ok ? given : q.ans[0])), nx = btn('Continue', advance);
+      fb.replaceChildren(box, !gap && others.length ? h('p', { class: 'meta' }, 'Also right: ', h('span', { lang: 'it', text: others.join(' ') })) : '', h('p', { class: 'explain', text: q.note }), s.below() || '', h('div', { class: 'acts foot' }, nx), phoneRule(s), keysLine(s));
+      KEYS = { enter: advance }; nx.focus({ preventScroll: true }); nx.scrollIntoView({ block: 'nearest' });
+    }
+    function check() {
+      if (over) return; const given = inp.value.trim(); if (!given) { inp.focus(); return; }
+      const m = Comp.mark(q, given, spoken); if (m === 'ok') return end(given, true);
+      if (!tried) { tried = true; hint.textContent = m === 'near' ? 'Almost. Check the accents.' : q.keys ? 'The key point is not there yet. Look again, or check your spelling.' : 'Not yet. Try once more.'; inp.focus(); return; }
+      end(given, false);
+    }
+    const accs = accents(inp), row = h('div', { class: 'acts' }, btn('Check', check), gap ? null : speakB(inp, hint, () => { spoken = true; }), btn('Show me', () => { if (!over) end('', false); }, 'ghost'));
+    enter(inp, check); card.append(inp, accs, hint, row); body.append(card, fb); inp.focus({ preventScroll: true });
+    if (gap) { const l = q.p.lines[q.at[0]]; Speech.say(l[1], { v: q.p.voice(l) }); }
+  }
   function askSentence(s) {
     const fb = h('div', { role: 'status', 'aria-live': 'polite' }), card = h('div', { class: 'q' });
     if (s.lead && s.lead.length) { card.append(h('div', { class: 'dlg en' }, s.lead.map(l => h('div', { class: 'line' }, h('span', { class: 'who', text: l[0] }), h('div', { class: 'exl' }, marked(l[1]), hear(l[1], 's')), h('details', { class: 'tiny' }, h('summary', { text: 'English' }), l[2]))))); Speech.play(s.lead.map(l => ({ text: l[1], v: 's' })), () => {}); }
@@ -449,7 +501,7 @@ function run(list, o) {
       else { main = btn('I was right', () => settle(true)); fb.append(h('p', { class: 'meta', text: 'Different wording can still be correct. Be honest with yourself.' }), h('div', { class: 'acts foot' }, main, btn('Not quite', () => settle(false), 'ghost'), hear(s.ans[0], s.v))); }
       drawRule(s, true); fb.append(phoneRule(s), keysLine(s, s.ans[0])); main.focus({ preventScroll: true }); main.scrollIntoView({ block: 'nearest' });
     }
-    const accs = accents(inp), row = h('div', { class: 'acts' }, btn('Check', () => { if (inp.value.trim()) reveal(false); else inp.focus(); }), btn('Speak your answer', () => { Speech.stop(); spoken = true; heard = ''; inp.value = ''; inp.focus(); hint.textContent = Remind.phone() ? 'Tap the microphone on your keyboard and speak. Choose the Italian keyboard first, so that it listens for Italian.' : 'Start dictation on your computer, with Italian as its language, and speak.'; }, 'ghost'), btn('I said it aloud', () => { inp.value = ''; reveal(true); }, 'ghost'), btn('Show me', () => { inp.value = ''; reveal(false); }, 'ghost'));
+    const accs = accents(inp), row = h('div', { class: 'acts' }, btn('Check', () => { if (inp.value.trim()) reveal(false); else inp.focus(); }), speakB(inp, hint, () => { spoken = true; heard = ''; }), btn('I said it aloud', () => { inp.value = ''; reveal(true); }, 'ghost'), btn('Show me', () => { inp.value = ''; reveal(false); }, 'ghost'));
     enter(inp, () => { if (inp.value.trim()) reveal(false); });
     card.append(inp, accs, hint, row); body.append(card, fb); if (!s.lead) inp.focus();
   }
@@ -532,7 +584,10 @@ const pages = {
     }
     if (talk.sit) {
       const x = talk.sit, st = S().sits[x.id] || {}, N = x.phrases.length, row = (a, ok, b) => h('li', {}, h('span', { text: a }), h('span', { class: ok ? 'ok' : '', text: ok ? 'Done' : b }));
-      m.append(h('section', { class: 'card col has' }, pic('cafe'), h('p', { class: 'lab acc', text: 'Conversation' }), h('h2', { text: x.title }), h('p', { class: 'meta', text: x.goal }), h('ul', { class: 'stats' }, row('Listen', st.listen, 'To do'), row('Useful phrases', st.phrases >= N, (st.phrases || 0) + ' of ' + N), row('Play your part', st.role, 'To do')), h('div', { class: 'acts' }, btn('Open it', () => go('talk/' + x.id), 'ghost'))));
+      m.append(h('section', { class: 'card col has' }, pic('cafe'), h('p', { class: 'lab acc', text: 'Conversation' }), h('h2', { text: x.title }), h('p', { class: 'meta', text: x.goal }), h('ul', { class: 'stats' }, row('Listen', st.listen, 'To do'), row('Useful phrases', st.phrases >= N, (st.phrases || 0) + ' of ' + N), row('Play your part', st.role, 'To do'), row('Look closer', st.close, 'To do')), h('div', { class: 'acts' }, btn('Open it', () => go('talk/' + x.id), 'ghost'))));
+    } else if (talk.story) {
+      const x = talk.story, st = storyState(x.id), row = (a, ok) => h('li', {}, h('span', { text: a }), h('span', { class: ok ? 'ok' : '', text: ok ? 'Done' : 'To do' }));
+      m.append(h('section', { class: 'card col has' }, pic('hills'), h('p', { class: 'lab acc', text: 'A longer text' }), h('h2', { text: x.title }), h('p', { class: 'meta', text: x.goal }), h('ul', { class: 'stats' }, row('Listen', st.listen), row('Look closer', st.close)), h('div', { class: 'acts' }, btn('Open it', () => go('story/' + x.id), 'ghost'))));
     } else m.append(h('section', { class: 'card col' }, h('p', { class: 'lab acc', text: 'Reading' }), h('h2', { text: talk.title.replace(/^A short text: /, '').replace(/^./, c => c.toUpperCase()) }), h('p', { class: 'meta', text: 'A short text with questions, to round off the topic.' }), h('div', { class: 'acts' }, btn('Read it now', () => run(readScreens(talk.read), { end: summary }), 'ghost'))));
     const w = week(), days = Object.keys(S().days).sort().slice(-14).map(k => S().days[k]), N = days.reduce((a, x) => a + x.n, 0), ok = days.reduce((a, x) => a + (x.ok || 0), 0), byT = {}; Store.keys('e:').forEach(k => { const t = k.split(':')[1]; byT[t] = (byT[t] || 0) + 1; });
     const weak = Object.keys(byT).filter(t => TOPICS[t]).sort((a, b) => byT[b] - byT[a])[0], li = (a, b) => h('li', {}, h('span', { text: a }), h('span', { text: b }));
@@ -570,16 +625,22 @@ const pages = {
     const s = SITUATIONS.find(x => x.id === id);
     if (s) {
       head('', s.title + '.', ['talk', 'Conversations']); const st = sitState(s.id), n = s.phrases.length;
-      view().append(h('p', { text: s.goal }), h('ol', { class: 'steps card' }, steprow({ t: 'Listen', meta: 'Hear the conversation and answer three questions', done: !!st.listen, go: () => run(sitScreens(s, 'listen')) }), steprow({ t: 'Useful phrases', meta: Math.min(st.phrases, n) + ' of ' + n + ' met', pc: 100 * st.phrases / n, done: st.phrases >= n, go: () => run(sitScreens(s, 'phrases'), { end: summary }) }), steprow({ t: 'Say it like this', meta: 'Repeat each phrase, record yourself and compare', go: () => run(s.phrases.map(p => speakScreen('Speaking', p[0], p[1]))) }), steprow({ t: 'Play your part', meta: 'Speak or type your side of it', done: !!st.role, go: () => run(sitScreens(s, 'role')) })),
+      view().append(h('p', { text: s.goal }), h('ol', { class: 'steps card' }, steprow({ t: 'Listen', meta: 'Hear the conversation, then ' + plural(Comp.keys(s.id).length, 'exam question'), done: !!st.listen, go: () => run(sitScreens(s, 'listen'), { end: summary }) }), steprow({ t: 'Useful phrases', meta: Math.min(st.phrases, n) + ' of ' + n + ' met', pc: 100 * st.phrases / n, done: st.phrases >= n, go: () => run(sitScreens(s, 'phrases'), { end: summary }) }), steprow({ t: 'Say it like this', meta: 'Repeat each phrase, record yourself and compare', go: () => run(s.phrases.map(p => speakScreen('Speaking', p[0], p[1]))) }), steprow({ t: 'Play your part', meta: 'Speak or type your side of it', done: !!st.role, go: () => run(sitScreens(s, 'role')) }), steprow({ t: 'Look closer', meta: plural(Comp.keys(s.id, true).length, 'question') + ' on meaning and grammar, with the text open', done: !!st.close, go: () => run(sitScreens(s, 'close'), { end: summary }) })),
         h('p', { class: 'meta' }, 'Goes well with ', h('a', { href: '#/learn/' + s.pair }, topicTitle(s.pair)), '.'));
       return;
     }
     head('Conversazione', 'Talk.'); const m = view(), cur = SITUATIONS.find(x => !sitDone(x));
-    m.append(h('p', { text: 'Real situations, each in three parts: listen, learn the phrases, then play your part.' }), h('ol', { class: 'steps card' }, SITUATIONS.map(x => { const st = S().sits[x.id] || {}, n = (st.listen ? 1 : 0) + (st.phrases >= x.phrases.length ? 1 : 0) + (st.role ? 1 : 0); return steprow({ t: x.title, meta: x.goal, pc: 100 * n / 3, done: n === 3, cur: x === cur, go: () => go('talk/' + x.id) }); })));
+    m.append(h('p', { text: 'Real situations, each in four parts: listen, learn the phrases, play your part, then look closer.' }), h('ol', { class: 'steps card' }, SITUATIONS.map(x => { const st = S().sits[x.id] || {}, n = (st.listen ? 1 : 0) + (st.phrases >= x.phrases.length ? 1 : 0) + (st.role ? 1 : 0) + (st.close ? 1 : 0); return steprow({ t: x.title, meta: x.goal, pc: 25 * n, done: n === 4, cur: x === cur, go: () => go('talk/' + x.id) }); })));
+    m.append(h('h2', { class: 'sect', text: 'Longer texts' }), h('p', { class: 'meta', text: 'Stories, messages and an interview, from easier to harder. All of them are open.' }), h('ol', { class: 'steps card' }, STORIES.map(x => { const st = storyState(x.id), n = (st.listen ? 1 : 0) + (st.close ? 1 : 0); return steprow({ t: x.title, note: x.level + ' style', meta: x.goal, pc: 50 * n, done: n === 2, go: () => go('story/' + x.id) }); })));
     m.append(h('h2', { class: 'sect', text: 'Listening and speaking' }), h('ol', { class: 'steps card' },
       steprow({ t: 'Dictation', meta: 'Eight sentences from what you have met so far', go: () => { const q = newDicts(8); run(q.length < 8 ? q.concat(shuffle(Store.keys('d:')).slice(0, 8 - q.length).map(k => dictQ(k)).filter(Boolean)) : q, { end: summary }); } }),
       steprow({ t: 'Say it', meta: 'Eight sentences to repeat, record and compare', go: () => run(sample(dictKeys(), 8).map(k => { const l = dictLine(k); return speakScreen('Speaking', l.text, l.en, l.v); })) })));
     m.append(h('h2', { class: 'sect', text: 'Short texts' }), h('p', { class: 'meta', text: 'One for each grammar topic, with questions.' }), h('ol', { class: 'steps card' }, TOPIC_ORDER.map(t => { const x = QE.topic(t).reading.title.replace(/^Read it: /, ''); return steprow({ t: x[0].toUpperCase() + x.slice(1), meta: topicTitle(t), done: !!S().read[t], go: () => run(readScreens(t), { end: summary }) }); })));
+  },
+  story(id) {
+    const s = STORIES.find(x => x.id === id); if (!s) return go('talk'); head('', s.title + '.', ['talk', 'Conversations']); const st = storyState(s.id);
+    view().append(h('p', { text: s.goal }), h('ol', { class: 'steps card' }, steprow({ t: 'Listen', meta: 'Hear it without the text, then ' + plural(Comp.keys(s.id).length, 'exam question'), done: !!st.listen, go: () => run(storyScreens(s, 'listen'), { end: summary }) }), steprow({ t: 'Look closer', meta: plural(Comp.keys(s.id, true).length, 'question') + ' on meaning and grammar, with the text open', done: !!st.close, go: () => run(storyScreens(s, 'close'), { end: summary }) })),
+      h('p', { class: 'meta', text: 'Read by the Italian voice on your device. You can choose a better one in Settings.' }));
   },
   words(t) {
     const v = vocab(), state = e => { const c = Store.card(e.key); return !c ? 'New' : c.b >= Store.KNOWN ? 'Known' : 'Learning'; };
@@ -619,7 +680,7 @@ const pages = {
     else vbox.append(h('p', { text: 'No Italian voice was found on this device.' }));
     const total = Speech.files().length, off = h('p', { class: 'meta', role: 'status' }), offB = btn('Save them all for offline use', async () => { offB.disabled = true; const bad = await Speech.saveAll((n, of) => { if (n % 10 === 0 || n === of) off.textContent = n + ' of ' + of + ' checked'; }); offB.disabled = false; if (bad) off.textContent = plural(bad, 'recording') + ' could not be saved. Try again with a connection.'; else count(); }, 'ghost');
     const count = () => Speech.saved().then(n => { off.textContent = n + ' of ' + total + ' saved on this device.'; offB.hidden = n >= total; }).catch(() => {}); count();
-    m.append(h('section', { class: 'card' }, h('h2', { text: 'Sound' }), h('p', { text: 'Words, conversations and full sentences are recordings, in two voices made with ElevenLabs. Each is saved on this device once you have heard it. Short grammar forms use the voice on your device.' }), off, h('div', { class: 'acts' }, offB), h('h3', { text: 'Speed' }), radios('rate', [[0.7, 'Slow'], [0.9, 'Clear'], [1, 'Natural speed']], set.rate, v => { set.rate = v; }), h('div', { class: 'acts' }, btn('Hear it', () => listen('Buongiorno. Vorrei un cappuccino e un cornetto, per favore.', 'g'), 'ghost')), h('h3', { text: 'Voice for short forms' }), vbox, h('p', { class: 'meta', text: 'On iPhone, better voices can be downloaded in the Settings app: Accessibility, then Read & Speak (Spoken Content on older versions), then Voices, then Italian. An app like this may not be offered every voice.' })));
+    m.append(h('section', { class: 'card' }, h('h2', { text: 'Sound' }), h('p', { text: 'Words, conversations and full sentences are recordings, in two voices made with ElevenLabs. Each is saved on this device once you have heard it. Short grammar forms and the longer texts use the voice on your device.' }), off, h('div', { class: 'acts' }, offB), h('h3', { text: 'Speed' }), radios('rate', [[0.7, 'Slow'], [0.9, 'Clear'], [1, 'Natural speed']], set.rate, v => { set.rate = v; }), h('div', { class: 'acts' }, btn('Hear it', () => listen('Buongiorno. Vorrei un cappuccino e un cornetto, per favore.', 'g'), 'ghost')), h('h3', { text: 'Voice for short forms' }), vbox, h('p', { class: 'meta', text: 'On iPhone, better voices can be downloaded in the Settings app: Accessibility, then Read & Speak (Spoken Content on older versions), then Voices, then Italian. An app like this may not be offered every voice.' })));
     m.append(h('section', { class: 'card' }, h('h2', { text: 'Appearance' }), radios('look', [['auto', 'Follow the device'], ['light', 'Light'], ['dark', 'Dark']], AppTheme.get(), v => AppTheme.set(v))));
     m.append(linkCard(), remindCard());
     const file = h('input', { type: 'file', accept: '.json,application/json', class: 'sr', 'aria-label': 'Backup file', onchange: async e => { const f = e.target.files[0]; if (!f) return; try { Store.merge(JSON.parse(await f.text()), true); toast('Backup added to the progress on this device.'); } catch (x) { toast('That file is not a backup from this app.'); } file.value = ''; } });
@@ -703,7 +764,7 @@ async function backup() {
 
 /* ---------- routing ---------- */
 const TABS = [['today', 'Today'], ['learn', 'Learn'], ['talk', 'Talk'], ['words', 'Words'], ['progress', 'Progress']];
-const OWNER = { step: 'learn', notes: 'learn', tables: 'learn', placed: 'learn', settings: '' };
+const OWNER = { step: 'learn', notes: 'learn', tables: 'learn', story: 'talk', placed: 'learn', settings: '' };
 function go(p) { if (location.hash === '#/' + p) render(); else location.hash = '#/' + p; }
 function render() {
   if (document.body.classList.contains('insession')) return;
@@ -731,7 +792,7 @@ try {
   }
 } catch (e) { /* no storage */ }
 Sync.now(); Remind.refresh();
-window.Italiano = { build, run, stepIds, stepChoiceIds, stepQs, placement, vocab, reviewQ, sitScreens, readScreens, wordScreens, newWords, dictKeys, dictQ, speakScreen };   // for the tests
+window.Italiano = { build, run, stepIds, stepChoiceIds, stepQs, placement, vocab, reviewQ, sitScreens, storyScreens, compScreen, readScreens, wordScreens, newWords, dictKeys, dictQ, speakScreen };   // for the tests
 /* New versions: a phone wakes the app far more often than it starts it, so look for one on waking too, and reload once it is
    ready. Never during practice or while something is being typed: then it waits for the next page or the next waking. */
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.search === '?sw')) {

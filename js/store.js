@@ -60,7 +60,7 @@ const Store = (function () {
       if (at >= 0 && a[at] > b[at]) S.steps[k] = c; S.steps[k].seen = seen;
     }
     const last = (a, b) => [String(a || ''), String(b || '')].sort().pop();
-    for (const k in o.sits) { const c = o.sits[k] || {}, m = S.sits[k] || {}; S.sits[k] = { listen: last(c.listen, m.listen), phrases: Math.max(+c.phrases || 0, +m.phrases || 0), role: last(c.role, m.role) }; }
+    for (const k in o.sits) { const c = o.sits[k] || {}, m = S.sits[k] || {}; S.sits[k] = { listen: last(c.listen, m.listen), phrases: Math.max(+c.phrases || 0, +m.phrases || 0), role: last(c.role, m.role), close: last(c.close, m.close) }; }
     /* Days: each device keeps its own count in `by`, so practice on two devices adds up and is never counted twice. */
     for (const k in o.days) {
       const c = o.days[k]; if (!day10.test(k) || !c) continue; const m = S.days[k] || (S.days[k] = { n: 0, ok: 0, parts: {}, by: {} });

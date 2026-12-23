@@ -20,7 +20,7 @@ const Speech = (function () {
   }
   const HAVE = { s: new Set(AUDIO.s.split(' ')), g: new Set(AUDIO.g.split(' ')) }; HAVE.s.delete(''); HAVE.g.delete('');
   /* Who speaks: s is a woman, g a man. "Tu" is always g, so the other speaker is always s. A text with no speakers keeps one voice. */
-  const WOMEN = ['Giulia', 'Anna', 'Marta', 'Madre', 'Signora', 'Impiegata', 'Receptionist', 'Barista', 'Passante', 'Cameriera', 'Farmacista', 'Commessa', 'Segretaria'];
+  const WOMEN = ['Giulia', 'Anna', 'Marta', 'Madre', 'Signora', 'Impiegata', 'Receptionist', 'Barista', 'Passante', 'Cameriera', 'Farmacista', 'Commessa', 'Segretaria', 'Nonna', 'Giornalista'];
   const HERS = ['tenses', 'articles', 'possdem', 'impf', 'si', 'passive'];
   const voiceOf = (name, topic) => name ? (WOMEN.includes(name) ? 's' : 'g') : (HERS.includes(topic) ? 's' : 'g');
   function file(text, v) { const k = id(text), w = v || 's', o = w === 's' ? 'g' : 's'; return HAVE[w].has(k) ? 'audio/' + w + '/' + k + '.mp3' : HAVE[o].has(k) ? 'audio/' + o + '/' + k + '.mp3' : ''; }
