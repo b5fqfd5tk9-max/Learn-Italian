@@ -102,6 +102,17 @@ let fails = 0, release = 0; const ok = (c, m) => { if (!c) { fails++; console.lo
   ok(/review/.test(await p.locator('.hero').innerText()), 'reviews are due the next day'); await p.locator('.hero .go').click(); console.log('      second session screens:', await finish(p, 'aloud', 400));
   st = await p.evaluate(() => JSON.parse(localStorage.getItem('italiano-v1'))); ok(st.sits.bar.phrases === 5, 'phrases follow the next day'); ok(/2 days in a row/.test(await p.locator('#main').innerText()), 'run of days counted');
 
+  /* pace: what is waiting decides how much is new */
+  { const q = await b.newContext(), t = await q.newPage(); t.on('pageerror', e => ok(false, e.message)); await t.goto(base); await t.waitForFunction('window.Italiano');
+    const stuck = await t.evaluate(() => { const o = []; for (const k of STEP_ORDER) for (const bx of [1, 4]) { Store.S.cards = {}; Store.setCard('g:' + k, bx, 0); Italiano.reviewQ('g:' + k).forEach(x => x.after(true)); if (Store.due().length) o.push(k); } Store.S.cards = {}; return o; }); ok(!stuck.length, 'every grammar review can be cleared ' + stuck);
+    const load = n => t.evaluate(n => { Store.S.cards = {}; Store.S.days = {}; Italiano.vocab().ENTRIES.slice(0, n).forEach(e => Store.setCard(e.key, 2, 0)); Store.S.steps = { 'present.a': { n: 1, h: '1', done: '', seen: true } }; Store.save(); location.hash = '#/learn'; }, n).then(() => t.waitForTimeout(80)).then(() => t.goto(base + '#/today')).then(() => t.waitForTimeout(120)).then(() => t.locator('.hero .go').isVisible()), text = () => t.locator('body').innerText();
+    await load(10); ok(await t.evaluate(() => Italiano.pace()) === 0 && !/waiting/.test(await text()), 'an ordinary day');
+    await load(30); ok(await t.evaluate(() => Italiano.pace()) === 1 && /less that is new/.test(await text()), 'a fuller day has less that is new'); await t.screenshot({ path: path.join(SHOTS || '.', 'pace1.png') });
+    await load(60); ok(/catch-up day/.test(await text()) && /36 reviews/.test(await text()), 'a catch-up day'); await t.screenshot({ path: path.join(SHOTS || '.', 'pace2.png') }); await t.locator('.hero .go').click(); await t.waitForTimeout(100);
+    ok(await t.evaluate(() => { const d = Store.day().parts; return d.grammar === 2 && d.words === 2 && !d.review && !d.talk; }), 'and only reviews and the conversation are left');
+    ok(await t.evaluate(() => { const day = Store.today(), at = p => ({ v: 1, cards: {}, days: { [day]: { n: 0, ok: 0, parts: p, by: {} } } }); Store.merge(at({ words: 1 }), true); Store.merge(at({ words: 2 }), true); return Store.day().parts.words === 1; }), 'done on another device beats left out');
+    ok(await t.evaluate(() => { Store.setCard('d:x', 0, 0); Store.S.cards['d:x'].t = 0; Store.grade('d:x', true); Store.setCard('v:x', 0, 0); Store.S.cards['v:x'].t = 0; Store.grade('v:x', true); return Store.card('d:x').b === 2 && Store.card('v:x').b === 1; }), 'long items move up faster'); await q.close(); }
+
   /* typing: right, accent hint, article hint */
   const typed = await p.evaluate(() => { const v = Italiano.vocab(), e = v.ENTRIES.find(x => x.it === 'città'); Italiano.run([{ part: 'T', type: true, it: Object.assign(v.makeItem('ei:' + e.i), { bare: e.it }) }]); return true; });
   await p.locator('.in').fill('città'); await p.locator('.in').press('Enter'); ok(/article/.test(await p.locator('.hint').innerText()), 'missing article gives a second try');
@@ -140,7 +151,7 @@ let fails = 0, release = 0; const ok = (c, m) => { if (!c) { fails++; console.lo
   await p.locator('.in').fill(line.toUpperCase().replace(/[.,!?]/g, '')); await p.locator('.in').press('Enter'); ok(/Exactly right/.test(await p.locator('.verdict').innerText()), 'dictation accepts the sentence without punctuation'); await shot('dictation');
   await p.getByRole('button', { name: 'Record yourself' }).click(); await p.locator('.btn.live').waitFor(); await p.clock.runFor(900); await p.waitForTimeout(700); await p.locator('.btn.live').click(); await p.getByRole('button', { name: 'Compare' }).waitFor(); ok(await p.getByRole('button', { name: 'Only me' }).count() === 1, 'a recording can be compared'); await shot('compare-voice');
   await p.locator('#session .foot .btn').first().click(); await shot('dictation-ask'); await p.locator('.in').fill('zzz'); await p.locator('.in').press('Enter'); ok(/Not quite/.test(await p.locator('.verdict').innerText()), 'a wrong dictation is marked'); await p.locator('#session .foot .btn').first().click(); if (await p.locator('.x').isVisible()) await p.locator('.x').click();
-  ok(await p.evaluate(() => Store.card('d:present:m0').b === 1 && Store.card('d:present:m1').b === 0), 'dictation goes into the reviews');
+  ok(await p.evaluate(() => Store.card('d:present:m0').b === 2 && Store.card('d:present:m1').b === 0), 'dictation goes into the reviews');
   await p.evaluate(() => { const l = SITUATIONS[0].phrases[0]; Italiano.run([Italiano.speakScreen('Speaking', l[0], l[1])]); }); await shot('say-it'); await p.locator('#session .foot .btn').first().click();
 
   /* backup and merge */

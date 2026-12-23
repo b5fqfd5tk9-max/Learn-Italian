@@ -10,6 +10,7 @@ A static web app: no build step, no dependencies. The only request to another si
 - `js/engine.js`: runs a topic's `run` and records what it declares. `QE.topic(id)` gives its parts, `QE.draw(id, n, {focus, level, mode, only})` gives question ids, `QE.topic(id).make(qid)` rebuilds a question from its id.
 - `js/course.js`: stages, topic order, and the steps of each topic (which notes and which questions).
 - `js/store.js`: saved progress (`localStorage` key `italiano-v1`), the review schedule, backup merging.
+- Pace (`PACE`, `pace` in `js/app.js`): what is waiting decides how much is new that day, so reviews never pile up. In a day, `parts[x]` is 1 when done and 2 when left out. After changing waits or sizes, run `node tests/pace.js`: it simulates nine months.
 - `js/sync.js`: linked devices. Keeps `progress.json` in the owner's private GitHub repository through the GitHub API: fetch, `Store.merge`, send, and start again if GitHub refuses the save (409 or 422). Never during practice. The access key is in `localStorage` (`italiano-sync`) and must never be put in the progress, a backup, a message or this repository.
 - `js/speech.js`: plays a recording from `audio/` if the line has one, otherwise a device voice. `content/audio.js` lists the recordings (written by `tools/record.js`, never by hand). Recordings are fetched when first heard and kept in their own cache, `audio-italiano`, which releases do not clear; they are not in `FILES`.
 - `tools/record.js`: `list` counts lines without a recording (free), `make` records them with ElevenLabs.

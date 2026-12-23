@@ -204,8 +204,8 @@ function reviewQ(key) {
   if (p[0] === 'd') { const l = dictLine(key), q = l && Speech.ready(l.text) && dictQ(key, 'Review'); return q ? [q] : []; }
   if (p[0] === 'c') { const q = compScreen(key, 'Review'); return q ? [q] : []; }
   if (p[0] === 'g' && STEP_ORDER.includes(p[1])) {
-    const t = p[1].split('.')[0], ids = stepIds(p[1], 2, c.b >= 4); let left = ids.length, good = 0;
-    const qs = ids.map(q => grammarQ(t, q, true, ok => { left--; if (ok) good++; if (!left) Store.grade(key, good === ids.length || (good > 0 && c.b < 3)); }, 'Review')).filter(Boolean).map(q => withRule(q, p[1]));
+    const t = p[1].split('.')[0], typed = stepIds(p[1], 2, c.b >= 4), ids = typed.length ? typed : stepChoiceIds(p[1], 2); let left = ids.length, good = 0;   // a few steps have only questions to choose from at first
+    const qs = ids.map(q => grammarQ(t, q, !!typed.length, ok => { left--; if (ok) good++; if (!left) Store.grade(key, good === ids.length || (good > 0 && c.b < 3)); }, 'Review')).filter(Boolean).map(q => withRule(q, p[1]));
     return qs;
   }
   return [];
@@ -229,8 +229,11 @@ function nextTalk() {
 const STAGE = { listen: 'Listen', phrases: 'Useful phrases', role: 'Play your part', close: 'Look closer' };
 const PARTS = [['review', 'Review'], ['grammar', 'Grammar'], ['words', 'Words'], ['talk', 'Conversation'], ['dict', 'Dictation'], ['write', 'Your own sentences']];
 
+/* Pace: what is waiting decides how much is new. 0 an ordinary day; 1 half the new words and no dictation or sentences; 2 reviews and a conversation only. */
+const PACE = [{ rev: 1, words: 1, rest: [] }, { rev: 1.5, words: .5, rest: ['dict', 'write'] }, { rev: 2.25, words: 0, rest: ['grammar', 'words', 'dict', 'write'] }];
+const pace = () => { const n = Store.due().length / size().rev; return n > 2.5 ? 2 : n > 1.25 ? 1 : 0; };
 function build(parts) {
-  const z = size(), out = [];
+  const pc = PACE[parts.includes('review') ? pace() : 0], z = Object.assign({}, size()), out = []; z.rev = Math.round(z.rev * pc.rev); z.words = Math.max(2, Math.round(z.words * pc.words));
   const end = p => { const last = out[out.length - 1]; if (last && last.pid === undefined) last.pid = p; };
   const add = (p, list) => { list = list.filter(Boolean); if (!list.length) { Store.day().parts[p] = 1; return; } out.push(...list); end(p); };
   parts.forEach(p => {
@@ -566,18 +569,19 @@ const steprow = (o) => h('li', { class: 'step' + (o.done ? ' done' : o.cur ? ' c
 
 const pages = {
   today() {
-    const now = new Date(), hr = now.getHours(), d = S().days[Store.today()] || { n: 0, parts: {} };
-    const m = view(), left = PARTS.filter(p => !(d.parts || {})[p[0]]), started = left.length < PARTS.length, all = !left.length;
-    const fresh = !Object.keys(S().steps).length && !Object.keys(S().placed).length, dueN = Math.min(size().rev, Store.due().length), key = nextStep(), talk = nextTalk();
-    const mins = Math.max(3, Math.round(S().set.len * left.length / PARTS.length));
+    const now = new Date(), hr = now.getHours(), pc = pace(), d = S().days[Store.today()] || { n: 0, parts: {} };
+    const m = view(), left = PARTS.filter(p => !(d.parts || {})[p[0]] && (Object.keys(d.parts || {}).length || !PACE[pc].rest.includes(p[0]))), rested = PARTS.filter(p => (d.parts || {})[p[0]] === 2), started = Object.keys(d.parts || {}).length > 0, all = !left.length;
+    const fresh = !Object.keys(S().steps).length && !Object.keys(S().placed).length, dueN = Math.min(Math.round(size().rev * PACE[pc].rev), Store.due().length), key = nextStep(), talk = nextTalk();
+    const mins = Math.max(3, Math.round(S().set.len * left.length / (PARTS.length - (started ? rested : PACE[pc].rest).length)));
     const H = $('head'); H.className = 'scene hero';
     H.replaceChildren(h('div', { class: 'pic' }, h('img', { class: 'day', src: 'img/portofino.jpg', alt: '', width: 1280, height: 800 })), h('div', { class: 'sea' }, h('h1', { text: (hr < 13 ? 'Buongiorno' : hr < 18 ? 'Buon pomeriggio' : 'Buonasera') + '.' }),
-      h('p', { text: all ? 'Today is done. Anything more is extra.' : (dueN ? plural(dueN, 'review') + ', then ' : started ? 'Still to come: ' : 'Today: ') + (started ? left.filter(p => !dueN || p[0] !== 'review').map(p => p[1].toLowerCase()).join(', ') || 'you are done' : 'a grammar step, new words and a conversation') + '. About ' + mins + ' minutes.' }),
+      h('p', { text: all ? 'Today is done. Anything more is extra.' : (dueN ? plural(dueN, 'review') + ', then ' : started ? 'Still to come: ' : 'Today: ') + (started ? left.filter(p => !dueN || p[0] !== 'review').map(p => p[1].toLowerCase()).join(', ') || 'you are done' : pc === 2 ? 'a conversation' : 'a grammar step, ' + (pc ? 'a few ' : '') + 'new words and a conversation') + '. About ' + mins + ' minutes.' }),
       h('div', { class: 'acts' }, h('button', { type: 'button', class: 'btn go', onclick: startDay }, all ? 'A little more' : started ? 'Carry on' : 'Start practice'), dueN && !all && left.length > 1 ? btn('Only reviews', () => startDay(['review']), 'ghost') : null)),
       h('a', { class: 'gear narrow', href: '#/settings', 'aria-label': 'Settings' }, I.gear()));
+    if (started ? rested.length : pc) m.append(h('p', { class: 'meta span', text: (rested.length > 2 || (!started && pc === 2) ? 'A catch-up day: many reviews are waiting, so nothing new is added.' : 'Several reviews are waiting, so there is less that is new today.') + ' Every topic is still open in Learn.' }));
     if (!Store.canSave) m.append(h('p', { class: 'verdict bad', text: 'This browser is not letting the app save, so progress will be lost when you close it. Private browsing is the usual cause.' }));
     if (fresh) m.append(h('section', { class: 'card span' }, h('h2', { text: 'Find your starting point' }), h('p', { text: 'A short test for each of the four stages. You skip the topics you pass, and they come back in reviews so nothing slips. Each test takes about five minutes.' }), h('div', { class: 'acts' }, btn('Take the first test', () => placement(1)), btn('Start from the beginning', () => startDay(), 'ghost'))));
-    if (started) m.append(h('ul', { class: 'ticks span' }, PARTS.map(p => h('li', { class: d.parts[p[0]] ? 'on' : '' }, h('span', { class: 'dot' }, d.parts[p[0]] ? I.tick() : null), p[1]))));
+    if (started) m.append(h('ul', { class: 'ticks span' }, PARTS.filter(p => d.parts[p[0]] !== 2).map(p => h('li', { class: d.parts[p[0]] ? 'on' : '' }, h('span', { class: 'dot' }, d.parts[p[0]] ? I.tick() : null), p[1]))));
     if (key) {
       const t = key.split('.')[0], ks = STEPS[t].map(s => t + '.' + s.k), n = ks.indexOf(key);
       m.append(h('section', { class: 'card col feat' }, h('span', { class: 'ctab' }, I.play(), 'Up next'), pic(STAGE_PIC[COURSE.find(l => l.topics.includes(t)).n]), h('p', { class: 'lab acc', text: 'Stage ' + COURSE.find(l => l.topics.includes(t)).n }), h('h2', { text: stepName(key) }), h('p', { class: 'meta', text: topicTitle(t) + ', step ' + (n + 1) + ' of ' + ks.length }), h('span', { class: 'mini' }, h('i', { style: 'width:' + Math.round(100 * ks.filter(k => stepState(k).done).length / ks.length) + '%' })), h('div', { class: 'acts' }, btn('Look at this step', () => go('step/' + key), 'ghost'))));
@@ -759,7 +763,8 @@ function week() {
 }
 function summary(t) { if (t.n) toast(t.ok + ' of ' + t.n + ' right first time.'); }
 function startDay(only) {
-  const d = Store.day(); let left = Array.isArray(only) ? only : PARTS.map(p => p[0]).filter(p => !d.parts[p]); if (!left.length) left = ['review', 'grammar', 'words'];
+  const d = Store.day(); if (!Array.isArray(only) && !Object.keys(d.parts).length) PACE[pace()].rest.forEach(p => { d.parts[p] = 2; });
+  let left = Array.isArray(only) ? only : PARTS.map(p => p[0]).filter(p => !d.parts[p]); if (!left.length) left = pace() ? ['review'] : ['review', 'grammar', 'words'];
   run(build(left), { end: (t, early) => { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); if (!early) toast('Fatto! ' + t.ok + ' of ' + t.n + ' right first time.'); } });
 }
 async function backup() {
@@ -799,7 +804,7 @@ try {
   }
 } catch (e) { /* no storage */ }
 Sync.now(); Remind.refresh();
-window.Italiano = { build, run, stepIds, stepChoiceIds, stepQs, placement, vocab, reviewQ, sitScreens, storyScreens, compScreen, readScreens, wordScreens, newWords, dictKeys, dictQ, speakScreen };   // for the tests
+window.Italiano = { PACE, pace, build, run, stepIds, stepChoiceIds, stepQs, placement, vocab, reviewQ, sitScreens, storyScreens, compScreen, readScreens, wordScreens, newWords, dictKeys, dictQ, speakScreen };   // for the tests
 /* New versions: a phone wakes the app far more often than it starts it, so look for one on waking too, and reload once it is
    ready. Never during practice or while something is being typed: then it waits for the next page or the next waking. */
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.search === '?sw')) {

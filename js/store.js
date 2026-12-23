@@ -16,7 +16,7 @@ const Store = (function () {
   const day = () => S.days[today()] || (S.days[today()] = { n: 0, ok: 0, parts: {}, by: {} });
 
   /* Boxes: a right answer moves a card up one box, a wrong one moves it down two. The box sets the wait in days. */
-  const WAIT = [1, 2, 4, 8, 18, 40, 90, 180];
+  const WAIT = [1, 3, 7, 16, 35, 80, 160, 300], LONG = /^[dpw]:/;   // dictation, phrases and own sentences are long to answer: they go up two boxes at a time
   const KNOWN = 3;
   function card(key) { const c = S.cards[key]; return c && !c.x ? c : null; }
   function setCard(key, b, wait) { S.cards[key] = { b, due: addDays(today(), wait), t: Date.now() }; }
@@ -24,7 +24,7 @@ const Store = (function () {
     const c = card(key);
     if (ok === null) { if (!c) setCard(key, 0, 1); return; }   // said aloud but not heard: nothing is proved, so it stays due (a new one comes tomorrow)
     if (c && c.due > today() && c.t && iso(new Date(c.t)) === today()) { if (!ok) setCard(key, Math.max(0, c.b - 1), 1); return; }  // already answered today: extra practice cannot push it further away
-    const b = c ? (ok ? Math.min(WAIT.length - 1, c.b + 1) : Math.max(0, c.b - 2)) : (ok ? 1 : 0);
+    const up = LONG.test(key) ? 2 : 1, b = c ? (ok ? Math.min(WAIT.length - 1, c.b + up) : Math.max(0, c.b - 2)) : (ok ? up : 0);
     setCard(key, b, ok ? WAIT[b] : 1);
   }
   /* Mistakes: a missed question comes back until it has been right twice on different days. */
@@ -64,7 +64,7 @@ const Store = (function () {
     /* Days: each device keeps its own count in `by`, so practice on two devices adds up and is never counted twice. */
     for (const k in o.days) {
       const c = o.days[k]; if (!day10.test(k) || !c) continue; const m = S.days[k] || (S.days[k] = { n: 0, ok: 0, parts: {}, by: {} });
-      m.parts = Object.assign({}, m.parts, c.parts);
+      m.parts = Object.assign({}, m.parts); for (const p in c.parts || {}) m.parts[p] = m.parts[p] === 1 || c.parts[p] === 1 ? 1 : c.parts[p];   // done on one device beats left out on the other
       if (c.by && typeof c.by === 'object') { for (const d in c.by) { const x = c.by[d], y = m.by[d] || [0, 0]; if (Array.isArray(x)) m.by[d] = [Math.max(+x[0] || 0, y[0]), Math.max(+x[1] || 0, y[1])]; } }
       else if ((+c.n || 0) > m.n) { const y = m.by.old || [0, 0]; m.by.old = [y[0] + c.n - m.n, y[1] + Math.max(0, (+c.ok || 0) - m.ok)]; }   // a backup from before version 10: keep the larger count
       total(m);
