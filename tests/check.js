@@ -53,10 +53,9 @@ let fails = 0, release = 0; const ok = (c, m) => { if (!c) { fails++; console.lo
       if (await page.locator('#session').isHidden()) return n;
       const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (over > 0) { ok(false, 'too wide in session: ' + (await page.locator('.sbody').innerText()).slice(0, 80)); }
       const has = s => page.locator('#session ' + s + ':visible').count();
-      if (await has('.acts.two')) { await page.getByRole('button', { name: n % 3 ? 'Learn it' : 'I know it' }).click(); continue; }
       if (await has('.acts.foot')) { await page.locator('#session .acts.foot .btn').first().click(); continue; }
       if (await has('.opt:enabled')) { await page.locator('#session .opt').first().click(); continue; }
-      if (await has('.in')) { if (right === 'aloud' && await page.getByRole('button', { name: 'I said it aloud' }).count()) await page.getByRole('button', { name: 'I said it aloud' }).click(); else { const s = page.getByRole('button', { name: /Show me|Skip/ }); await s.click(); } continue; }
+      if (await has('.in')) { if (right === 'aloud' && await page.getByRole('button', { name: 'I said it aloud' }).count()) await page.getByRole('button', { name: 'I said it aloud' }).click(); else { const s = page.getByRole('button', { name: /Show me|Skip|I don't know/ }); await s.click(); } continue; }
       throw new Error('stuck: ' + await page.locator('.sbody').innerText());
     }
     throw new Error('session did not end');
@@ -79,7 +78,7 @@ let fails = 0, release = 0; const ok = (c, m) => { if (!c) { fails++; console.lo
 
   /* the next day */
   await p.clock.install({ time: new Date(Date.now() + 864e5) }); await p.reload(); await p.waitForFunction('window.Italiano');
-  ok(/review/.test(await p.locator('.hero').innerText()), 'reviews are due the next day'); await p.locator('.hero .go').click(); await finish(p, 'aloud');
+  ok(/review/.test(await p.locator('.hero').innerText()), 'reviews are due the next day'); await p.locator('.hero .go').click(); console.log('      second session screens:', await finish(p, 'aloud', 400));
   st = await p.evaluate(() => JSON.parse(localStorage.getItem('italiano-v1'))); ok(st.sits.bar.phrases === 5, 'phrases follow the next day'); ok(/2 days in a row/.test(await p.locator('#main').innerText()), 'run of days counted');
 
   /* typing: right, accent hint, article hint */
@@ -103,6 +102,19 @@ let fails = 0, release = 0; const ok = (c, m) => { if (!c) { fails++; console.lo
   /* backup and merge */
   const m = await p.evaluate(() => { const a = JSON.parse(JSON.stringify(Store.S)); const n = Object.keys(a.cards).length; Store.reset(); const z = Object.keys(Store.S.cards).length; Store.merge(a, true); let threw = false; try { Store.merge({ hello: 1 }); } catch (e) { threw = true; } return { n, z, k: Object.keys(Store.S.cards).length, threw, steps: Object.keys(Store.S.steps).length }; });
   ok(m.n > 5 && m.z === 0 && m.k === m.n && m.steps && m.threw, 'backup restores, and a wrong file is refused');
+
+  /* new words are tested: a word is known only when its meaning is picked and the Italian typed */
+  const w = await p.evaluate(() => { Store.reset(); const l = Italiano.newWords(6); window.W = l; Italiano.run(Italiano.wordScreens(l, 4)); return l.map(e => ({ key: e.key, en: e.en, it: QE.topic('vocab-tester').extra.display(e) })); });
+  const asked = async () => (await p.locator('.prompt').innerText()), next = () => p.locator('#session .acts.foot .btn').first().click(), stateOf = k => p.evaluate(k => { const c = Store.card(k); return c ? c.b : null; }, k);
+  await shot('word-meaning'); ok(await p.locator('.opt').count() === 4 && await p.getByRole('button', { name: "I don't know" }).isVisible() && !await p.getByRole('button', { name: 'I know it' }).count(), 'a new word is a question with a way to say no');
+  for (let n = 0; n < 4; n++) { const x = w.find(y => y.it === undefined) || w[n]; ok(await asked() === x.it, 'asks ' + x.it); if (n < 2) await p.locator('.opt', { hasText: new RegExp('^' + x.en[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$') }).click(); else if (n === 2) await p.getByRole('button', { name: "I don't know" }).click(); else { const os = await p.locator('.opt').allInnerTexts(); await p.locator('.opt').nth(os.findIndex(o => o !== x.en[0])).click(); } if (n === 2) await shot('word-new'); await next(); }
+  ok(await asked() === w[4].it, 'spare words fill in for familiar ones'); for (const n of [4, 5]) { await p.getByRole('button', { name: "I don't know" }).click(); await next(); }
+  ok(await p.evaluate(() => !(Store.S.days[Store.today()] || { n: 0 }).n) && await stateOf(w[0].key) === null, 'picking the meaning alone proves nothing, and not knowing is no mistake');
+  for (let n = 0; n < 2; n++) { const q = await asked(), x = w.slice(0, 2).find(y => y.en.join(', ') === q); if (n === 0) { await shot('word-type'); await p.locator('.in').fill(x.it); await p.locator('.in').press('Enter'); await next(); ok(await stateOf(x.key) === 4, 'both right: known'); } else { await p.locator('.in').fill('zzz'); await p.locator('.in').press('Enter'); await next(); ok(await stateOf(x.key) === null, 'not typed: not known'); w.slow = x.key; } }
+  await finish(p, 'no'); ok((await Promise.all(w.map(x => stateOf(x.key)))).filter(b => b === null).length === 0 && await stateOf(w.slow) < 3, 'everything missed is practised and stays in the reviews');
+  await p.goto(base + '#/words/0'); ok(!await p.locator('.wl button.chip').count(), 'the word list cannot be ticked off by hand');
+  const od = await (await b.newContext()).newPage(); await od.addInitScript(() => { if (!localStorage.getItem('italiano-v1')) localStorage.setItem('italiano-v1', JSON.stringify({ v: 1, cards: { 'v:a': { b: 4, due: '2027-01-10', t: 5 }, 'v:b': { b: 1, due: '2027-01-10', t: 5 }, 'g:c': { b: 4, due: '2027-01-10', t: 5 } }, steps: {}, sits: {}, read: {}, days: {}, placed: {}, set: {}, backup: '' })); }); await od.goto(base); await od.waitForFunction('window.Italiano');
+  ok(await od.evaluate(() => Store.S.cards['v:a'].b === 2 && Store.due().join() === 'v:a'), 'words once marked known by hand are asked again');
 
   /* placement: answer the first stage correctly */
   p = await open({ colorScheme: 'dark' }); await p.getByRole('button', { name: 'Take the first test' }).click(); await shot('placement');

@@ -237,7 +237,7 @@ function build(parts) {
       const st = stepState(key);
       add(p, st.seen ? [reminder(key), ...stepQs(key, z.gram)] : [teach(key), ...stepQs(key, z.gram, true)]);
     }
-    if (p === 'words') add(p, wordScreens(newWords(z.words)));
+    if (p === 'words') add(p, wordScreens(newWords(2 * z.words), z.words));
     if (p === 'talk') { const n = nextTalk(); add(p, n.read ? readScreens(n.read) : sitScreens(n.sit, n.stage)); }
     if (p === 'dict') add(p, [{ part: 'Dictation', later: () => newDicts(z.dict) }]);   // chosen when it is reached, so today's lesson counts
     if (p === 'write') {
@@ -253,16 +253,16 @@ function reminder(key) {
   return { part: 'Grammar', view: () => [h('p', { class: 'lab acc', text: topicTitle(t) }), h('h2', { text: stepName(key) }), h('p', { text: 'You met this last time. Try to recall the rule before you look at it.' }),
     h('details', { class: 'fold' }, h('summary', { text: 'Show the rule' }), noteSections(t, stepOf(key).s)), h('h3', { text: 'Examples' }), modelList(t, 4, 2)], next: 'Practise' };
 }
-function wordScreens(list) {
-  const learn = [];
-  const intro = list.map(e => ({ part: 'New words', view: next => {
-    const d = vocab().display(e);
-    setTimeout(() => Speech.say(vocab().sayText(e)), 150);
-    return [h('p', { class: 'lab acc', text: vocab().THEMES[e.theme] }), h('div', { class: 'bigword' }, h('span', { class: 'it', lang: 'it', text: d }), hear(vocab().sayText(e))), h('p', { class: 'bigen', text: e.en.join(', ') }),
-      h('div', { class: 'acts two' }, btn('I know it', () => { Store.setCard(e.key, 4, 14 + Math.floor(Math.random() * 14)); Store.save(); next(); }, 'ghost'), btn('Learn it', () => { learn.push(e); next(); }))];
-  }, bare: true }));
-  /* The quiz is built once the choices above have been made. */
-  return intro.length ? [...intro, { part: 'New words', later: () => shuffle(learn).map(e => { const q = wordQ(e, 0); return q; }).concat(shuffle(learn).map(e => Object.assign(wordQ(e, 1), { after: () => {} }))) }] : [];
+/* New words are tested, never taken on trust. First the meaning, from four; the ones that are right come back to be typed in Italian,
+   and only both together count as known. Anything missed is taught in the answer and practised at the end. `list` may hold spare
+   words: they are used when some of the first n turn out to be familiar. */
+function wordScreens(list, n) {
+  const right = [], learn = [], recall = []; n = n || list.length;
+  const meaning = e => Object.assign(wordQ(e, 0), { part: 'New words', probe: true, noRetry: true, full: e.en.join(', '), after: ok => (ok ? right : learn).push(e) });
+  const typed = e => Object.assign(wordQ(e, 2), { part: 'New words', probe: true, proof: true, noRetry: true, after: ok => { if (ok) Store.setCard(e.key, 4, 14 + Math.floor(Math.random() * 14)); else recall.push(e); } });
+  const quiz = () => [...shuffle(learn).map(e => wordQ(e, 0)), ...shuffle(recall).map(e => Object.assign(wordQ(e, 2), { after: ok => Store.grade(e.key, ok) })), ...shuffle(learn).map(e => Object.assign(wordQ(e, 1), { after: () => {} }))].map(q => Object.assign(q, { part: 'New words' }));
+  const then = f => ({ part: 'New words', later: f });
+  return list.length ? [...list.slice(0, n).map(meaning), then(() => [...list.slice(n, n + right.length).map(meaning), then(() => [...shuffle(right).map(typed), then(quiz)])])] : [];
 }
 
 /* ---------- conversations and readings ---------- */
@@ -332,7 +332,7 @@ function run(list, o) {
   /* On a computer: the parts of the session on the left, the rule on the right. The rule appears once the question has been answered. */
   function drawRail() {
     const groups = []; list.forEach((s, n) => { const g = groups.find(x => x.p === s.part); if (g) g.at.push(n); else groups.push({ p: s.part, at: [n] }); });
-    rail.replaceChildren(h('p', { class: 'rt', text: o.quiet ? 'Test' : 'Your session' }), h('ol', {}, groups.map(g => { const d = g.at.filter(n => n < i).length, now = g.at.includes(i), fin = d === g.at.length; return h('li', { class: fin ? 'fin' : now ? 'on' : '', 'aria-current': now ? 'step' : null }, h('span', { class: 'pip' }), g.p, h('span', { class: 'cnt', text: fin ? 'Done' : now && g.at.length > 1 ? (d + 1) + ' of ' + g.at.length : '' })); })), btn('Stop for now', () => finish(true), 'ghost'));
+    rail.replaceChildren(h('p', { class: 'rt', text: o.quiet ? 'Test' : 'Your session' }), h('ol', {}, groups.map(g => { const d = g.at.filter(n => n < i).length, now = g.at.includes(i), fin = d === g.at.length, all = g.at.filter(n => !list[n].later).length; return h('li', { class: fin ? 'fin' : now ? 'on' : '', 'aria-current': now ? 'step' : null }, h('span', { class: 'pip' }), g.p, h('span', { class: 'cnt', text: fin ? 'Done' : now && all > 1 ? (d + 1) + ' of ' + all : '' })); })), btn('Stop for now', () => finish(true), 'ghost'));
   }
   function drawRule(s, shown) {
     side.classList.toggle('empty', !(s.rule && shown));
@@ -348,9 +348,10 @@ function run(list, o) {
   }
   function done(s, ok) {
     if (!o.quiet) drawRule(s, true);
-    if (!o.quiet) Store.count(ok);
+    const counts = !s.probe || (s.proof && ok);   // not knowing a word that has not been taught yet is no mistake
+    if (!o.quiet && counts) Store.count(ok);
     if (s.after && !s.again) s.after(ok);
-    if (!s.again) { tally.n++; if (ok) tally.ok++; else tally.missed.push(s); }
+    if (!s.again && counts) { tally.n++; if (ok) tally.ok++; else tally.missed.push(s); }
     if (!ok && !s.again && !o.quiet && !s.noRetry) {   // ask once more before this part ends
       let j = i + 1; while (j < list.length && list[j].part === s.part) j++;
       const copy = Object.assign({}, s, { again: true, pid: undefined });
@@ -388,19 +389,21 @@ function run(list, o) {
     function result(given, ok) {
       over = true; done(s, ok);
       if (o.quiet) return advance();
-      const box = h('div', { class: 'verdict ' + (ok ? 'good' : 'bad') }, h('strong', { text: ok ? 'Right.' : given ? 'Not quite.' : 'The answer is:' }));
-      if (!ok) box.append(h('p', {}, h('span', { class: 'it', lang: it.lang || 'it', text: it.answers[0] })));
+      const box = h('div', { class: 'verdict ' + (ok ? 'good' : s.probe ? 'plain' : 'bad') }, h('strong', { text: ok ? 'Right.' : s.probe ? (s.proof ? 'One to practise:' : 'A new word:') : given ? 'Not quite.' : 'The answer is:' }));
+      if (!ok) box.append(h('p', {}, h('span', { class: 'it', lang: it.lang || 'it', text: s.full || it.answers[0] })));
       const nx = btn('Continue', advance);
       fb.replaceChildren(box, it.explain ? h('p', { class: 'explain', text: it.explain }) : '', it.say && canSay(it.say) ? h('div', { class: 'wide' }, sayIt(it.say)) : '', h('div', { class: 'acts foot' }, nx, it.say ? hear(it.say) : null), phoneRule(s), keysLine(s, it.say));
-      KEYS = { enter: advance }; if (it.say && ok) Speech.say(it.say); nx.focus({ preventScroll: true }); nx.scrollIntoView({ block: 'nearest' });
+      KEYS = { enter: advance }; if (it.say && (ok || s.probe)) Speech.say(it.say); nx.focus({ preventScroll: true }); nx.scrollIntoView({ block: 'nearest' });
     }
     if (useChoice) {
       const good = it.answers.map(norm), opts = arrange([...new Set(it.choices || it.opts())]);
       const bs = opts.map(x => h('button', { type: 'button', class: 'opt', lang: it.lang || 'it', onclick: e => {
         if (over) return; const ok = good.includes(norm(x));
         bs.forEach(b => { b.disabled = true; if (!o.quiet && good.includes(norm(b.textContent))) b.classList.add('good'); }); if (!ok && !o.quiet) e.currentTarget.classList.add('bad');
-        result(x, ok); } }, x));
-      card.append(h('div', { class: 'opts', role: 'group', 'aria-label': 'Choices' }, bs)); KEYS.pick = n => { if (bs[n]) bs[n].click(); };
+        const dk = card.querySelector('.dk'); if (dk) dk.remove(); result(x, ok); } }, x));
+      card.append(h('div', { class: 'opts', role: 'group', 'aria-label': 'Choices' }, bs));
+      if (s.probe) { const dk = btn("I don't know", () => { if (over) return; dk.parentNode.remove(); bs.forEach(b => { b.disabled = true; if (good.includes(norm(b.textContent))) b.classList.add('good'); }); result('', false); }, 'ghost'); card.append(h('div', { class: 'acts dk' }, dk)); }
+      KEYS.pick = n => { if (bs[n]) bs[n].click(); };
       body.append(card, fb);
     } else {
       const inp = field('Your answer'), hint = h('p', { class: 'hint', role: 'status' }); let warned = false;
@@ -411,7 +414,7 @@ function run(list, o) {
         if (!j.ok && (j.accent || art) && !warned && !o.quiet) { warned = true; hint.textContent = j.accent ? 'Almost. Check the accents.' : 'Right word. Now add the article.'; inp.focus(); return; }
         inp.disabled = true; row.remove(); hint.textContent = ''; result(inp.value.trim(), j.ok || (o.quiet && !!j.accent));
       };
-      const row = h('div', { class: 'acts' }, btn('Check', check), btn(o.quiet ? 'Skip' : 'Show me', () => { if (over) return; inp.disabled = true; row.remove(); result('', false); }, 'ghost'));
+      const row = h('div', { class: 'acts' }, btn('Check', check), btn(o.quiet ? 'Skip' : s.probe ? "I don't know" : 'Show me', () => { if (over) return; inp.disabled = true; row.remove(); result('', false); }, 'ghost'));
       enter(inp, check); card.append(inp, accents(inp), hint, row); body.append(card, fb); inp.focus();
     }
   }
@@ -576,14 +579,14 @@ const pages = {
     if (t != null && v.THEMES[+t]) {
       const list = v.ENTRIES.filter(e => e.theme === +t); head('', v.THEMES[+t] + '.', ['words', 'Words']);
       const on = S().set.theme === String(t);
-      view().append(h('div', { class: 'acts top' }, btn('Learn new words', () => run(wordScreens(list.filter(e => !Store.card(e.key)).slice(0, 8)), { end: summary })), btn('Practise', () => run(shuffle(list.filter(e => Store.card(e.key))).slice(0, 12).map(e => wordQ(e, Math.max(1, Store.card(e.key).b))), { end: summary }), 'ghost')),
+      view().append(h('div', { class: 'acts top' }, btn('Learn new words', () => run(wordScreens(list.filter(e => !Store.card(e.key)).slice(0, 16), 8), { end: summary })), btn('Practise', () => run(shuffle(list.filter(e => Store.card(e.key))).slice(0, 12).map(e => wordQ(e, Math.max(1, Store.card(e.key).b))), { end: summary }), 'ghost')),
         h('label', { class: 'row' }, (() => { const c = h('input', { type: 'checkbox', onchange: e => { S().set.theme = e.target.checked ? String(t) : 'auto'; Store.save(); } }); c.checked = on; return c; })(), 'Take my daily new words from this theme'),
-        h('p', { class: 'meta', text: 'Tap the state of a word to mark it as known or new.' }),
-        h('ul', { class: 'plainlist wl' }, list.map(e => { const b = h('button', { type: 'button', class: 'chip ' + state(e).toLowerCase(), onclick: () => { if (state(e) === 'Known') S().cards[e.key] = { x: 1, t: Date.now() }; else Store.setCard(e.key, 4, 14 + Math.floor(Math.random() * 14)); Store.save(); b.textContent = state(e); b.className = 'chip ' + state(e).toLowerCase(); } }, state(e)); return h('li', {}, h('span', { class: 'exl' }, h('span', { class: 'it', lang: 'it', text: v.display(e) }), hear(v.sayText(e))), h('span', { class: 'meta', text: e.en.join(', ') }), b); })));
+        h('p', { class: 'meta', text: 'A word is known once you have picked its meaning and typed it in Italian, or kept getting it right in reviews.' }),
+        h('ul', { class: 'plainlist wl' }, list.map(e => { const b = h('span', { class: 'chip ' + state(e).toLowerCase() }, state(e)); return h('li', {}, h('span', { class: 'exl' }, h('span', { class: 'it', lang: 'it', text: v.display(e) }), hear(v.sayText(e))), h('span', { class: 'meta', text: e.en.join(', ') }), b); })));
       return;
     }
     head('Parole', 'Words.'); const m = view(), known = v.ENTRIES.filter(e => state(e) === 'Known').length, lr = v.ENTRIES.filter(e => state(e) === 'Learning').length;
-    m.append(h('section', { class: 'card' }, h('div', { class: 'whead' }, stat('Known', known), stat('Learning', lr), stat('In the list', v.ENTRIES.length)), h('div', { class: 'acts' }, btn('Learn new words', () => run(wordScreens(newWords(8)), { end: summary })))),
+    m.append(h('section', { class: 'card' }, h('div', { class: 'whead' }, stat('Known', known), stat('Learning', lr), stat('In the list', v.ENTRIES.length)), h('div', { class: 'acts' }, btn('Learn new words', () => run(wordScreens(newWords(16), 8), { end: summary })))),
       h('h2', { class: 'sect', text: 'Themes' }), h('ol', { class: 'steps card' }, v.THEMES.map((x, i) => { const l = v.ENTRIES.filter(e => e.theme === i), k = l.filter(e => state(e) === 'Known').length; return steprow({ t: x, meta: k + ' of ' + l.length + ' known' + (S().set.theme === String(i) ? ' \u00b7 your daily theme' : ''), pc: 100 * k / l.length, done: k === l.length, go: () => go('words/' + i) }); })));
   },
   progress() {
@@ -696,8 +699,16 @@ Sync.listen(changed => {   // progress from another device: show it, but never p
   if (document.body.dataset.page === 'settings' || document.body.classList.contains('insession') || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) return;
   const y = window.scrollY; render(); window.scrollTo(0, y);
 });
+/* Until version 11 a word could be called known without a test. Those words are asked again: once per device. */
+try {
+  if (!localStorage.getItem('italiano-words-tested')) {
+    localStorage.setItem('italiano-words-tested', '1');
+    const old = Object.keys(S().cards).filter(k => k.startsWith('v:') && S().cards[k].b === 4 && S().cards[k].t < Date.UTC(2026, 11, 24));
+    old.forEach(k => Store.setCard(k, 2, 0)); if (old.length) { Store.save(); render(); }
+  }
+} catch (e) { /* no storage */ }
 Sync.now();
-window.Italiano = { build, run, stepIds, stepChoiceIds, stepQs, placement, vocab, reviewQ, sitScreens, readScreens, dictKeys, dictQ, speakScreen };   // for the tests
+window.Italiano = { build, run, stepIds, stepChoiceIds, stepQs, placement, vocab, reviewQ, sitScreens, readScreens, wordScreens, newWords, dictKeys, dictQ, speakScreen };   // for the tests
 /* New versions: a phone wakes the app far more often than it starts it, so look for one on waking too, and reload once it is
    ready. Never during practice or while something is being typed: then it waits for the next page or the next waking. */
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.search === '?sw')) {

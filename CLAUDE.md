@@ -17,6 +17,7 @@ A static web app: no build step, no dependencies. The only request to another si
 
 ## Rules
 - Saved progress uses question ids. Sentence banks number their rows (`m0`, `m1`...), and phrases and writing sentences are numbered too, so add new rows at the END of a list and never reorder.
+- Never ask the learner whether they know a word: test it (`wordScreens` in `js/app.js`). A new word is known only after its meaning has been picked and the Italian typed.
 - Card keys: `v:` word, `g:` grammar step, `e:` missed question, `w:` writing sentence, `p:` phrase, `d:` dictation.
 - With every release, change `VERSION` in `sw.js`, and add any new file to `FILES` there and to `index.html`.
 - British English; no em or en dashes, no emojis; no contractions in English glosses. Gill Sans for text, Josefin Sans for headings.
