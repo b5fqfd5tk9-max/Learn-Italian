@@ -37,7 +37,7 @@ A static web app: no build step, no dependencies. The only request to another si
 
 ## Plans
 - Version 2 is done: recorded audio, dictation, record and compare.
-- Version 3, first part done: restaurant, pharmacy, clothes shop, telephone. Second part done in version 20: doctor, opinions on a film, viewing a flat, lost property, two more texts, and `VOCAB_C` (words outside the Edexcel themes; its first theme is number `EDEXCEL`). Their 335 recordings (8,396 characters) wait for the owner's agreement; until then the device's voice reads them. Afterwards set `WAITING` in `tests/check.js` to 0.
+- Version 3, first part done: restaurant, pharmacy, clothes shop, telephone. Second part done in version 20: doctor, opinions on a film, viewing a flat, lost property, two more texts, and `VOCAB_C` (words outside the Edexcel themes; its first theme is number `EDEXCEL`). All recorded.
 
 ## Look
 Riviera scheme: sea blue, lemon, white; the dark theme is the same harbour at night. All colours are variables in `css/theme.css`; the harbour is `js/scene.js`. From 62rem wide the app has its own layout (end of `css/app.css`): a menu on the left, and in a session three columns (centred on wide screens; `.rail`, the question, `.rulebox`). The rule must never show before the question is answered; on a phone it is a "Show the rule" fold after the answer.
