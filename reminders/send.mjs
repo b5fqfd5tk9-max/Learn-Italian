@@ -37,8 +37,13 @@ export function words(progress, day) {
 
 /* Other apps of the owner's can join (Remind.add in js/remind.js). Each brings its own signing key. Their progress is not known here, so theirs come every morning. */
 const LINES = ['Ten minutes now is worth more than an hour on Sunday.', 'Start with one scale, slowly.', 'A few minutes of sight-reading before the day begins?', 'Pick the hardest four bars and play only those.', 'Your instrument is waiting. Five minutes counts.', 'Warm up, one scale, one piece.', 'Something you enjoy playing first, then something new.'];
-const TITLE = { si: 'S\u00ec', practice: 'Practice room' };
-export const message = (app, day, progress) => app === 'practice' ? LINES[Math.floor(Date.parse(day + 'T12:00:00Z') / 864e5) % LINES.length] : words(progress, day);
+const TITLE = { si: 'S\u00ec', practice: 'Practice room', greek: 'Greek review' };
+/* the Greek app keeps its progress in the same repository: a day is counted from 1 January 1970 */
+export const greek = (g, day) => {
+  const n = Math.round(Date.parse(day + 'T00:00:00Z') / 864e5); if (Object.values(g && g.devs || {}).some(d => d && d[n] && d[n].done > 0)) return '';
+  const due = Object.values(g && g.cards || {}).filter(c => c.due <= n).length; return due ? 'Good morning. ' + due + (due === 1 ? ' Greek card is' : ' Greek cards are') + ' ready.' : 'Good morning. A few minutes of Greek?';
+};
+export const message = (app, day, progress) => app === 'practice' ? LINES[Math.floor(Date.parse(day + 'T12:00:00Z') / 864e5) % LINES.length] : app === 'greek' ? greek(progress, day) : words(progress, day);
 
 async function main() {
   const { GITHUB_TOKEN: token, GITHUB_REPOSITORY: repo, GITHUB_EVENT_NAME: why, GITHUB_API_URL: api = 'https://api.github.com' } = process.env, test = why === 'workflow_dispatch';
@@ -54,7 +59,7 @@ async function main() {
   for (const [id, d] of list) {
     const app = d.app || 'si', was = sent.devices[id] || {}; if (!TITLE[app]) { console.log(d.name + ': unknown app.'); continue; }
     if (!test && was.gone === d.sub.endpoint) { console.log(TITLE[app] + ', ' + d.name + ': no longer registered.'); continue; }   // the phone has let go of it; Settings in S\u00ec says so
-    const text = test ? 'Reminders are working. The real ones come at 6 in the morning.' : message(app, day, progress); if (!text) { console.log(TITLE[app] + ', ' + d.name + ': already practised today.'); continue; }
+    const text = test ? 'Reminders are working. The real ones come at 6 in the morning.' : message(app, day, app === 'greek' ? await read('greek-progress.json') : progress); if (!text) { console.log(TITLE[app] + ', ' + d.name + ': already practised today.'); continue; }
     if (!test && was.day === day) { console.log(d.name + ': already reminded today.'); continue; }
     let status = 0; try {
       const r = await fetch(d.sub.endpoint, { method: 'POST', headers: { Authorization: sign(d.sub.endpoint, d.keys || set.keys), 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', TTL: '10800', Urgency: 'high' }, body: encrypt(JSON.stringify({ title: TITLE[app], body: text }), d.sub.keys), signal: AbortSignal.timeout(20000) });

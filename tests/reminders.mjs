@@ -38,4 +38,8 @@ ok(tok[2] === pub2 && crypto.verify('sha256', Buffer.from(bits2[0] + '.' + bits2
 r = await at('schedule', '2026-12-27T06:17:00Z'); ok(got.length === n0 + 3, 'on an ordinary morning both are sent');
 status = 410; r = await at('schedule', '2026-12-28T06:17:00Z'); const c410 = r.code; n0 = got.length; status = 201; r = await at('schedule', '2026-12-29T06:17:00Z'); ok(c410 === 1 && got.length === n0 && !r.code && /no longer registered/.test(r.o), 'a device that has let go is noted once and then left alone');
 all.devices['practice-x'].sub.endpoint = base + '/push/3'; files['reminders.json'] = JSON.stringify(all); r = await at('schedule', '2026-12-29T07:17:00Z'); ok(got.length === n0 + 1, 'and served again at a new address');
+/* Greek: the shared key, quiet only when Greek is done */
+const n29 = Date.parse('2026-12-29T00:00:00Z') / 864e5; all.devices = { 'greek-a': { app: 'greek', name: 'iPhone', sub: { endpoint: base + '/push/4', keys: all.devices.a.sub.keys } } }; files['reminders.json'] = JSON.stringify(all);
+files['greek-progress.json'] = JSON.stringify({ cards: { a: { due: n29 }, b: { due: n29 + 1 }, c: { due: n29 + 9 } }, devs: { p: { [n29]: { done: 4 } } } }); n0 = got.length;
+r = await at('schedule', '2026-12-29T06:17:00Z'); ok(got.length === n0 && !r.code && /already practised/.test(r.o), 'Greek is quiet when Greek is done'); r = await at('schedule', '2026-12-30T06:17:00Z'); ok(got.length === n0 + 1 && read(got.at(-1)).title === 'Greek review' && /2 Greek cards are ready/.test(read(got.at(-1)).body), 'and otherwise says how many cards are ready');
 srv.close(); console.log(fails ? fails + ' failed' : 'all passed'); process.exitCode = fails ? 1 : 0;

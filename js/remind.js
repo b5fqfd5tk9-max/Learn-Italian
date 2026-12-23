@@ -54,7 +54,7 @@ jobs:
   /* Is the timer in place, and what happened last? */
   async function status() { const [timer, log, repo] = [await Sync.has(FLOW), await Sync.look('reminders-sent.json'), await Sync.about()], me = log && log.devices && log.devices[id()]; return { timer, last: me ? me.day : '', failed: me ? me.failed : '', add: 'https://github.com/' + Sync.repo + '/new/' + encodeURIComponent(repo.default_branch || 'main') + '?filename=' + encodeURIComponent(FLOW) + '&value=' + encodeURIComponent(TIMER) }; }
   /* Another app of the owner's (Practice room) makes a code for its own notifications; pasted here once, the same timer serves it too. */
-  const OTHERS = { practice: 'Practice room' };
+  const OTHERS = { practice: 'Practice room', greek: 'Greek review' };
   async function add(code) {
     let x; try { const m = code.replace(/\s+/g, '').match(/REM1\.([\w-]+)/); x = JSON.parse(new TextDecoder().decode(bytes(m[1]))); } catch (e) { x = null; }
     const str = v => typeof v === 'string' && /^[\w-]+$/.test(v);
