@@ -616,7 +616,7 @@ const pages = {
     const count = () => Speech.saved().then(n => { off.textContent = n + ' of ' + total + ' saved on this device.'; offB.hidden = n >= total; }).catch(() => {}); count();
     m.append(h('section', { class: 'card' }, h('h2', { text: 'Sound' }), h('p', { text: 'Words, conversations and full sentences are recordings, in two voices made with ElevenLabs. Each is saved on this device once you have heard it. Short grammar forms use the voice on your device.' }), off, h('div', { class: 'acts' }, offB), h('h3', { text: 'Speed' }), radios('rate', [[0.7, 'Slow'], [0.9, 'Clear'], [1, 'Natural speed']], set.rate, v => { set.rate = v; }), h('div', { class: 'acts' }, btn('Hear it', () => listen('Buongiorno. Vorrei un cappuccino e un cornetto, per favore.', 'g'), 'ghost')), h('h3', { text: 'Voice for short forms' }), vbox, h('p', { class: 'meta', text: 'On iPhone, better voices can be downloaded in the Settings app: Accessibility, then Read & Speak (Spoken Content on older versions), then Voices, then Italian. An app like this may not be offered every voice.' })));
     m.append(h('section', { class: 'card' }, h('h2', { text: 'Appearance' }), radios('look', [['auto', 'Follow the device'], ['light', 'Light'], ['dark', 'Dark']], AppTheme.get(), v => AppTheme.set(v))));
-    m.append(linkCard());
+    m.append(linkCard(), remindCard());
     const file = h('input', { type: 'file', accept: '.json,application/json', class: 'sr', 'aria-label': 'Backup file', onchange: async e => { const f = e.target.files[0]; if (!f) return; try { Store.merge(JSON.parse(await f.text()), true); toast('Backup added to the progress on this device.'); } catch (x) { toast('That file is not a backup from this app.'); } file.value = ''; } });
     m.append(h('section', { class: 'card' }, h('h2', { text: 'Backup file' }), h('p', { text: 'Save your progress as a file, to keep or to open on another device. Opening one adds it to the progress here, so nothing is lost.' }), h('p', { class: 'meta', text: S().backup ? 'Last backup: ' + nice(S().backup) : 'No backup saved yet.' }), h('div', { class: 'acts' }, btn('Save a backup', backup), btn('Open a backup', () => file.click(), 'ghost')), file));
     let sure = false; const rb = btn('Erase my progress', () => { if (!sure) { sure = true; rb.textContent = Sync.linked ? 'Tap again to erase it on every linked device' : 'Tap again to erase everything'; setTimeout(() => { sure = false; rb.textContent = 'Erase my progress'; }, 5000); return; } Store.reset(); toast('Progress erased.'); go('today'); }, 'ghost');
@@ -638,16 +638,32 @@ function linkCard() {
     if (Sync.linked) {
       const nowB = btn('Update now', () => Sync.now());
       linkLine = () => { say.textContent = Sync.state === 'busy' ? 'Updating...' : (Sync.error ? Sync.error + ' ' : '') + (Sync.last ? 'Last updated ' + when(Sync.last) + '.' : ''); };
-      box.replaceChildren(h('h2', { text: 'Linked devices' }), h('p', {}, 'This device shares its progress through ', h('b', { text: Sync.repo }), '. It updates when you open the app and after you practise.'), say, h('div', { class: 'acts' }, nowB, btn('Unlink this device', () => { Sync.unlink(); draw(); toast('Unlinked. Your progress is still on this device.'); }, 'ghost')));
+      box.replaceChildren(h('h2', { text: 'Linked devices' }), h('p', {}, 'This device shares its progress through ', h('b', { text: Sync.repo }), '. It updates when you open the app and after you practise.'), say, h('div', { class: 'acts' }, nowB, btn('Unlink this device', async () => { if (Remind.isOn) { try { await Remind.off(); } catch (e) { toast('Reminders could not be switched off, so this device is still linked. Try again when you are online.'); return; } } Sync.unlink(); draw(); drawRemind(); toast('Unlinked. Your progress is still on this device.'); }, 'ghost')));
       return linkLine();
     }
     const field = (label, o) => { const i = h('input', Object.assign({ class: 'in', autocomplete: 'off', autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false' }, o)); return [i, h('label', { class: 'fld' }, h('span', { text: label }), i)]; };
     const [repo, a] = field('Private repository', { type: 'text', placeholder: 'yourname/si-progress' }), [key, b] = field('Access key', { type: 'password' });
     const go1 = h('button', { type: 'submit', class: 'btn', text: 'Link this device' });
-    const form = h('form', { onsubmit: async e => { e.preventDefault(); go1.disabled = true; say.textContent = 'Linking...'; try { await Sync.link(repo.value, key.value); key.value = ''; draw(); toast('Linked. Your progress is up to date.'); } catch (x) { say.textContent = x.message; go1.disabled = false; } } }, a, b, say, h('div', { class: 'acts' }, go1));
+    const form = h('form', { onsubmit: async e => { e.preventDefault(); go1.disabled = true; say.textContent = 'Linking...'; try { await Sync.link(repo.value, key.value); key.value = ''; draw(); drawRemind(); toast('Linked. Your progress is up to date.'); } catch (x) { say.textContent = x.message; go1.disabled = false; } } }, a, b, say, h('div', { class: 'acts' }, go1));
     box.replaceChildren(h('h2', { text: 'Link your devices' }), h('p', { text: 'Share your progress between devices through a private GitHub repository of your own. Do this once on each device. The key is kept on this device only.' }), form);
   };
   draw(); return box;
+}
+let drawRemind = () => {};
+function remindCard() {
+  const box = h('section', { class: 'card', id: 'remind' }); drawRemind = () => {
+    const say = h('p', { class: 'meta', role: 'status' }), more = h('div'), top = [h('h2', { text: 'Morning reminder' }), h('p', { text: 'A notification at about 6 in the morning, UK time. It stays quiet if you have already practised that day.' })];
+    if (!Sync.linked) return box.replaceChildren(...top, h('p', { class: 'meta', text: 'Link this device first, in the box above. The reminder is sent from the same private repository.' }));
+    if (!Remind.can()) return box.replaceChildren(...top, h('p', { class: 'meta', text: Remind.phone() ? 'On an iPhone or iPad this only works when S\u00ec is on the Home Screen and opened from there.' : 'This browser cannot show notifications.' }));
+    const on = Remind.isOn, b = btn(on ? 'Switch reminders off' : 'Remind me on this device', async () => { b.disabled = true; say.textContent = 'One moment...'; try { await (on ? Remind.off() : Remind.on()); drawRemind(); } catch (e) { say.textContent = e.message; b.disabled = false; } }, on ? 'ghost' : undefined);
+    box.replaceChildren(...top, say, more, h('div', { class: 'acts' }, b)); if (!on) return;
+    say.textContent = 'Checking...';
+    Remind.status().then(s => {
+      say.textContent = !s.timer ? 'One step left: the timer.' : s.failed ? 'The last reminder could not be delivered. Switch reminders off and on again.' : s.last ? 'On. Last sent ' + (s.last === Store.today() ? 'today' : s.last.split('-').reverse().join('/')) + '.' : 'On. The first one comes tomorrow morning.';
+      if (!s.timer) more.replaceChildren(h('p', { text: 'GitHub opens with the timer already written. Press Commit changes there, and again in the box that opens. Then come back and check.' }), h('div', { class: 'acts' }, h('a', { class: 'btn', href: s.add, target: '_blank', rel: 'noopener', text: 'Add the timer on GitHub' }), btn('Check again', () => drawRemind(), 'ghost')));
+    }).catch(e => { say.textContent = 'On. ' + (e.kind ? e.message : 'The timer could not be checked just now.'); });
+  };
+  drawRemind(); return box;
 }
 function topicPage(t) {
   head('', topicTitle(t) + '.', ['learn', 'The course']); const m = view(), cur = nextStep(), T = QE.topic(t);
@@ -709,7 +725,7 @@ try {
     old.forEach(k => Store.setCard(k, 2, 0)); if (old.length) { Store.save(); render(); }
   }
 } catch (e) { /* no storage */ }
-Sync.now();
+Sync.now(); Remind.refresh();
 window.Italiano = { build, run, stepIds, stepChoiceIds, stepQs, placement, vocab, reviewQ, sitScreens, readScreens, wordScreens, newWords, dictKeys, dictQ, speakScreen };   // for the tests
 /* New versions: a phone wakes the app far more often than it starts it, so look for one on waking too, and reload once it is
    ready. Never during practice or while something is being typed: then it waits for the next page or the next waking. */

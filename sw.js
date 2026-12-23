@@ -1,5 +1,5 @@
 /* Offline copy of the app. Change VERSION with every release, or phones will keep the old files. */
-const VERSION = 'italiano-12';
+const VERSION = 'italiano-13';
 const FILES = [
   "./",
   "css/theme.css",
@@ -39,6 +39,7 @@ const FILES = [
   "js/course.js",
   "js/store.js",
   "js/why.js",
+  "js/remind.js",
   "js/sync.js",
   "js/speech.js",
   "js/app.js"
@@ -49,3 +50,6 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
   e.respondWith(caches.open(VERSION).then(c => c.match(e.request, { ignoreSearch: true })).then(r => r || fetch(e.request)));
 });
+/* Morning reminders: sent by the owner's own timer (js/remind.js). */
+self.addEventListener('push', e => { let d = {}; try { d = e.data.json(); } catch (x) { /* an empty message still gets the usual words */ } e.waitUntil(self.registration.showNotification(d.title || 'S\u00ec', { body: d.body || 'Time for some Italian.', icon: 'icons/icon-192.png', tag: 'reminder' })); });
+self.addEventListener('notificationclick', e => { e.notification.close(); e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(all => { const w = all.find(c => c.url.startsWith(self.registration.scope)); return w ? w.focus() : self.clients.openWindow(self.registration.scope); })); });

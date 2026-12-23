@@ -106,3 +106,4 @@ fieldset.seg { border:0; margin:0 0 .6rem; padding:0; } .seg legend { font-size:
 @media (min-width:100rem) { .scene { min-height:24rem; } }
 @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
 textarea.in { resize:none; display:block; field-sizing:content; min-height:4.6rem; }
+a.btn { text-decoration:none; }

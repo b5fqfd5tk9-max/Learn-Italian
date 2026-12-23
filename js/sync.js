@@ -28,8 +28,8 @@ const Sync = (function () {
   const unpack = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g, '')), c => c.charCodeAt(0)));
   const lost = () => new Trouble('key', 'The repository was not found. Check its name, and that the access key covers it.');
 
-  async function read(cfg) {
-    const r = await call(cfg, '/contents/' + FILE); if (r.status === 404) return null; if (!r.ok || !r.body.sha) throw new Trouble('file', 'GitHub sent an answer the app did not understand.');
+  async function read(cfg, file = FILE) {
+    const r = await call(cfg, '/contents/' + file); if (r.status === 404) return null; if (!r.ok || !r.body.sha) throw new Trouble('file', 'GitHub sent an answer the app did not understand.');
     let text = r.body.encoding === 'base64' ? r.body.content : '';
     if (!text && r.body.size) { const b = await call(cfg, '/git/blobs/' + r.body.sha); if (!b.ok) throw new Trouble('file', 'The saved progress could not be read.'); text = b.body.content; }   // over 1 MB
     let data; try { data = JSON.parse(unpack(text)); } catch (e) { throw new Trouble('file', 'The saved progress on GitHub is damaged. Nothing was changed. GitHub keeps the earlier versions.'); }
@@ -53,6 +53,17 @@ const Sync = (function () {
     }
     throw new Trouble('offline', 'Another device was saving at the same time. The app will try again later.');
   }
+  /* Other small files in the same repository (js/remind.js). `change` gets what is there and returns what should be; the same object means no change. */
+  async function edit(file, change) {
+    if (!C) throw new Error('Link this device first.'); const cfg = C;
+    for (let n = 0; n < 5; n++) {
+      const there = await read(cfg, file), was = there ? there.data : null, next = change(was); if (next === was) return was;
+      const r = await call(cfg, '/contents/' + file, { method: 'PUT', body: JSON.stringify(Object.assign({ message: 'Update reminders', content: pack(JSON.stringify(next)) }, there ? { sha: there.sha } : {})) });
+      if (r.ok) return next; if (r.status !== 409 && r.status !== 422) throw lost(); await new Promise(f => setTimeout(f, 400 * (n + 1)));
+    }
+    throw new Trouble('offline', 'Another device was saving at the same time. Try again in a moment.');
+  }
+  const look = async file => { const r = await read(C, file); return r && r.data; }, has = async file => (await call(C, '/contents/' + file)).ok, about = async () => (await call(C, '')).body || {};
   function now() {
     if (!C) return Promise.resolve(); if (busy) { again = true; return busy; } if (practising()) { again = true; return Promise.resolve(); }
     clearTimeout(timer); again = false; state = 'busy'; tell(false);
@@ -77,5 +88,5 @@ const Sync = (function () {
   Store.onsave(soon);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && C && Date.now() - Math.max(C.last || 0, failed) > 20000) now(); });
   window.addEventListener('online', () => now());
-  return { now, link, unlink, listen: f => heard.push(f), get linked() { return !!C; }, get repo() { return C ? C.repo : ''; }, get last() { return C ? C.last : 0; }, get state() { return state; }, get error() { return error; } };
+  return { now, link, unlink, edit, look, has, about, listen: f => heard.push(f), get linked() { return !!C; }, get repo() { return C ? C.repo : ''; }, get last() { return C ? C.last : 0; }, get state() { return state; }, get error() { return error; } };
 })();

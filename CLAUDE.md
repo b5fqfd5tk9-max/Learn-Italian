@@ -47,3 +47,8 @@ The Today page shows `img/portofino.jpg` (Portofino 02 by Wiki rkit, Wikimedia C
 - The line under a wrong answer names what the answer was, using only the forms that the topic files return at the end of `run` ("for js/why.js"). When it is not sure it says nothing. Never guess.
 - `{word}` marks Italian and `[term]` marks grammar or a meaning; both are shown in `--term`, which must stay at least 4.5:1 on every answer box.
 - Full sentences: the app marks an answer itself only when it matches, or when `Why.sentence` is `sure` (wrong auxiliary, article or participle, a misspelling, accents). Anything arguable is left to the learner. No accepted answer may ever be marked wrong; the content test checks this.
+
+## Morning reminders
+- `js/remind.js` registers a device in `reminders.json` in the owner's private repository; a timer there (the workflow text is `TIMER` in that file) downloads and runs `reminders/send.mjs` from this repository's `main`. A change to `send.mjs` is therefore live at once; a change to `TIMER` has to be added again by hand.
+- The signing key lives only in that private file, never here. `node tests/reminders.mjs` checks the sending side.
+- 6 in the morning, UK time, winter and summer: several runs, the first good one sends, `reminders-sent.json` keeps the others quiet.
