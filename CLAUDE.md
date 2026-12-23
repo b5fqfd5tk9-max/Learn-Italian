@@ -51,6 +51,7 @@ The Today page shows `img/portofino.jpg` (Portofino 02 by Wiki rkit, Wikimedia C
 ## Morning reminders
 - `js/remind.js` registers a device in `reminders.json` in the owner's private repository; a timer there (the workflow text is `TIMER` in that file) downloads and runs `reminders/send.mjs` from this repository's `main`. A change to `send.mjs` is therefore live at once; a change to `TIMER` has to be added again by hand.
 - The signing key lives only in that private file, never here. `node tests/reminders.mjs` checks the sending side.
+- Practice room (repository `practice-room`, `js/remind.js` there) makes its own key and a code, which is pasted into Settings here (`Remind.add`); its entry in `reminders.json` has `app: 'practice'` and its own `keys`. Its messages come every morning. A device that answers 404 or 410 is skipped until its address changes.
 - 6 in the morning, UK time, winter and summer: several runs, the first good one sends, `reminders-sent.json` keeps the others quiet.
 
 ## Spoken answers

@@ -1,6 +1,6 @@
 /* The sending side, without a browser: node tests/reminders.mjs */
 import http from 'node:http'; import crypto from 'node:crypto'; import { spawn } from 'node:child_process';
-import { encrypt, sign, words, clock, plan } from '../reminders/send.mjs';
+import { encrypt, sign, words, clock, plan, message } from '../reminders/send.mjs';
 let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log(c ? 'ok  ' : 'FAIL', m); };
 ok(encrypt('When I grow up, I want to be a watermelon', { p256dh: 'BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4', auth: 'BTBZMqHH6r4Tts7J_aSIgg' }, { priv: 'yfWPiYE-n46HLnH0KqZOF1fJJU3MYrct3AELtAQ-oRw', salt: 'DGv6ra1nlYgDCS1FRnbzlw' }).toString('base64url')
   === 'DGv6ra1nlYgDCS1FRnbzlwAAEABBBP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A_yl95bQpu6cVPTpK4Mqgkf1CXztLVBSt2Ks3oZwbuwXPXLWyouBWLVWGNWQexSgSxsj_Qulcy4a-fN', 'encryption matches the example in RFC 8291');
@@ -21,11 +21,21 @@ files['reminders.json'] = JSON.stringify({ v: 1, keys: { pub, priv: j }, devices
 r = await go('workflow_dispatch'); const m = got[0], hk = (k, s, i, n) => Buffer.from(crypto.hkdfSync('sha256', k, s, i, n)), salt = m.body.subarray(0, 16), sender = m.body.subarray(21, 86), ikm = hk(phone.computeSecret(sender), auth, Buffer.concat([Buffer.from('WebPush: info\0'), phone.getPublicKey(), sender]), 32), d = crypto.createDecipheriv('aes-128-gcm', hk(ikm, salt, 'Content-Encoding: aes128gcm\0', 16), hk(ikm, salt, 'Content-Encoding: nonce\0', 12)); d.setAuthTag(m.body.subarray(-16));
 const open = Buffer.concat([d.update(m.body.subarray(86, -16)), d.final()]); ok(/working/.test(JSON.parse(open.subarray(0, -1)).body) && !files['reminders-sent.json'], 'the phone can open a test message, and a test does not count as today\'s');
 const [, t, k] = m.h.authorization.match(/^vapid t=(.*), k=(.*)$/), [a, b, s] = t.split('.'), c = JSON.parse(Buffer.from(b, 'base64url')); ok(k === pub && c.aud === base && c.exp > Date.now() / 1000 && c.exp < Date.now() / 1000 + 86400 && crypto.verify('sha256', Buffer.from(a + '.' + b), { key: pair.publicKey, dsaEncoding: 'ieee-p1363' }, Buffer.from(s, 'base64url')), 'the signature is good');
-status = 410; r = await go('workflow_dispatch'); ok(r.code === 1 && JSON.parse(files['reminders-sent.json']).devices.a.status === 410, 'a refused message is noted and the run fails visibly');
+status = 500; r = await go('workflow_dispatch'); ok(r.code === 1 && JSON.parse(files['reminders-sent.json']).devices.a.status === 500, 'a refused message is noted and the run fails visibly');
 status = 201; files['progress.json'] = JSON.stringify({ days: {}, cards: { a: { due: '2026-12-01' } } }); let n0 = got.length;
 r = await at('schedule', '2026-12-24T05:17:00Z'); ok(/Nothing to do/.test(r.o) && got.length === n0, 'too early in winter: nothing');
 r = await at('schedule', '2026-12-24T05:59:58Z'); ok(/Waiting 1 min/.test(r.o) && got.length === n0 + 1, 'a run just before 6 waits, then sends');
 r = await at('schedule', '2026-12-24T06:17:00Z'); ok(/already reminded/.test(r.o) && got.length === n0 + 1, 'a second run on the same morning is quiet');
 r = await at('schedule', '2026-12-25T06:17:00Z'); ok(got.length === n0 + 2 && JSON.parse(files['reminders-sent.json']).devices.a.day === '2026-12-25', 'the next day it sends again');
-files['progress.json'] = JSON.stringify({ days: { '2026-12-26': { n: 4 } }, cards: {} }); r = await at('schedule', '2026-12-26T06:17:00Z'); ok(/Already practised/.test(r.o) && got.length === n0 + 2, 'quiet when practice is done');
+files['progress.json'] = JSON.stringify({ days: { '2026-12-26': { n: 4 } }, cards: {} }); r = await at('schedule', '2026-12-26T06:17:00Z'); ok(/already practised/i.test(r.o) && got.length === n0 + 2, 'quiet when practice is done');
+/* Practice room: its own key, its own words, every morning, whatever S\u00ec knows */
+const p2 = crypto.generateKeyPairSync('ec', { namedCurve: 'P-256' }).privateKey, j2 = p2.export({ format: 'jwk' }), pub2 = Buffer.concat([Buffer.from([4]), Buffer.from(j2.x, 'base64url'), Buffer.from(j2.y, 'base64url')]).toString('base64url'), all = JSON.parse(files['reminders.json']);
+all.devices['practice-x'] = { app: 'practice', name: 'iPhone', keys: { pub: pub2, priv: j2 }, sub: { endpoint: base + '/push/2', keys: all.devices.a.sub.keys } }; files['reminders.json'] = JSON.stringify(all); n0 = got.length;
+const read = m => { const salt = m.body.subarray(0, 16), sender = m.body.subarray(21, 86), ikm = hk(phone.computeSecret(sender), auth, Buffer.concat([Buffer.from('WebPush: info\0'), phone.getPublicKey(), sender]), 32), d = crypto.createDecipheriv('aes-128-gcm', hk(ikm, salt, 'Content-Encoding: aes128gcm\0', 16), hk(ikm, salt, 'Content-Encoding: nonce\0', 12)); d.setAuthTag(m.body.subarray(-16)); return JSON.parse(Buffer.concat([d.update(m.body.subarray(86, -16)), d.final()]).subarray(0, -1)); };
+r = await at('schedule', '2026-12-26T06:17:00Z'); const g2 = got.at(-1), tok = g2.h.authorization.match(/t=([^,]*), k=(.*)$/), bits2 = tok[1].split('.');
+ok(got.length === n0 + 1 && read(g2).title === 'Practice room' && read(g2).body === message('practice', '2026-12-26') && !r.code, 'Practice room is reminded even when S\u00ec is quiet');
+ok(tok[2] === pub2 && crypto.verify('sha256', Buffer.from(bits2[0] + '.' + bits2[1]), { key: crypto.createPublicKey(p2), dsaEncoding: 'ieee-p1363' }, Buffer.from(bits2[2], 'base64url')), 'and signed with its own key');
+r = await at('schedule', '2026-12-27T06:17:00Z'); ok(got.length === n0 + 3, 'on an ordinary morning both are sent');
+status = 410; r = await at('schedule', '2026-12-28T06:17:00Z'); const c410 = r.code; n0 = got.length; status = 201; r = await at('schedule', '2026-12-29T06:17:00Z'); ok(c410 === 1 && got.length === n0 && !r.code && /no longer registered/.test(r.o), 'a device that has let go is noted once and then left alone');
+all.devices['practice-x'].sub.endpoint = base + '/push/3'; files['reminders.json'] = JSON.stringify(all); r = await at('schedule', '2026-12-29T07:17:00Z'); ok(got.length === n0 + 1, 'and served again at a new address');
 srv.close(); console.log(fails ? fails + ' failed' : 'all passed'); process.exitCode = fails ? 1 : 0;

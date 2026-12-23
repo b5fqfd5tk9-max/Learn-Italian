@@ -53,5 +53,16 @@ jobs:
   async function refresh() { if (!saved() || !Sync.linked || !can() || Notification.permission !== 'granted') return; try { const s = await (await worker()).pushManager.getSubscription(); if (!s || s.endpoint !== saved()) await enrol(); } catch (e) { /* next time */ } }
   /* Is the timer in place, and what happened last? */
   async function status() { const [timer, log, repo] = [await Sync.has(FLOW), await Sync.look('reminders-sent.json'), await Sync.about()], me = log && log.devices && log.devices[id()]; return { timer, last: me ? me.day : '', failed: me ? me.failed : '', add: 'https://github.com/' + Sync.repo + '/new/' + encodeURIComponent(repo.default_branch || 'main') + '?filename=' + encodeURIComponent(FLOW) + '&value=' + encodeURIComponent(TIMER) }; }
-  return { can, phone, on, off, refresh, status, TIMER, get isOn() { return !!saved() && can() && Notification.permission === 'granted'; } };
+  /* Another app of the owner's (Practice room) makes a code for its own notifications; pasted here once, the same timer serves it too. */
+  const OTHERS = { practice: 'Practice room' };
+  async function add(code) {
+    let x; try { const m = code.replace(/\s+/g, '').match(/REM1\.([\w-]+)/); x = JSON.parse(new TextDecoder().decode(bytes(m[1]))); } catch (e) { x = null; }
+    const str = v => typeof v === 'string' && /^[\w-]+$/.test(v);
+    if (!x || !OTHERS[x.app] || !str(x.id) || !x.sub || !/^https:\/\//.test(x.sub.endpoint) || !str(x.sub.p256dh) || !str(x.sub.auth) || !x.keys || !str(x.keys.pub) || !x.keys.priv || !str(x.keys.priv.d)) throw new Error('That is not a whole reminder code. Copy it again in the other app and paste all of it.');
+    const { kty, crv, x: X, y, d } = x.keys.priv, mine = { app: x.app, name: String(x.name || 'device').slice(0, 30), keys: { pub: x.keys.pub, priv: { kty, crv, x: X, y, d } }, sub: { endpoint: x.sub.endpoint, keys: { p256dh: x.sub.p256dh, auth: x.sub.auth } } }, fresh = await makeKeys();
+    await Sync.edit(FILE, f => { f = f && f.keys ? f : { v: 1, keys: fresh, devices: {} }; return Object.assign({}, f, { devices: Object.assign({}, f.devices, { [x.app + '-' + x.id]: mine }) }); }); return OTHERS[x.app];
+  }
+  const drop = k => Sync.edit(FILE, f => { if (!f || !f.devices[k]) return f; const devices = Object.assign({}, f.devices); delete devices[k]; return Object.assign({}, f, { devices }); });
+  async function others() { const [f, log] = [await Sync.look(FILE), await Sync.look('reminders-sent.json')]; return Object.entries(f && f.devices || {}).filter(([, d]) => OTHERS[d.app]).map(([k, d]) => { const l = log && log.devices && log.devices[k] || {}; return { key: k, title: OTHERS[d.app] + ', ' + d.name, last: l.day || '', failed: l.failed && (!l.gone || l.gone === d.sub.endpoint) ? l.failed : '' }; }); }
+  return { can, phone, add, drop, others, on, off, refresh, status, TIMER, get isOn() { return !!saved() && can() && Notification.permission === 'granted'; } };
 })();

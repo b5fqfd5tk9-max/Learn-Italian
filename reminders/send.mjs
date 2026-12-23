@@ -35,6 +35,11 @@ export function words(progress, day) {
   return 'Buongiorno! ' + (n ? n + (n === 1 ? ' review is' : ' reviews are') + ' due today.' : 'Your next lesson is ready.');
 }
 
+/* Other apps of the owner's can join (Remind.add in js/remind.js). Each brings its own signing key. Their progress is not known here, so theirs come every morning. */
+const LINES = ['Ten minutes now is worth more than an hour on Sunday.', 'Start with one scale, slowly.', 'A few minutes of sight-reading before the day begins?', 'Pick the hardest four bars and play only those.', 'Your instrument is waiting. Five minutes counts.', 'Warm up, one scale, one piece.', 'Something you enjoy playing first, then something new.'];
+const TITLE = { si: 'S\u00ec', practice: 'Practice room' };
+export const message = (app, day, progress) => app === 'practice' ? LINES[Math.floor(Date.parse(day + 'T12:00:00Z') / 864e5) % LINES.length] : words(progress, day);
+
 async function main() {
   const { GITHUB_TOKEN: token, GITHUB_REPOSITORY: repo, GITHUB_EVENT_NAME: why, GITHUB_API_URL: api = 'https://api.github.com' } = process.env, test = why === 'workflow_dispatch';
   const file = (name, o = {}) => fetch(api + '/repos/' + repo + '/contents/' + name, { ...o, headers: { Authorization: 'Bearer ' + token, 'User-Agent': 'reminders', Accept: 'application/vnd.github.raw+json', ...o.headers } });
@@ -44,16 +49,19 @@ async function main() {
     if (p !== 'send') { console.log('Waiting ' + p + ' minutes, until 6.'); await new Promise(f => setTimeout(f, p * 60000 - (Date.now() % 60000))); }
   }
   const set = await read('reminders.json'), list = Object.entries(set && set.devices || {}); if (!list.length) return console.log('No device has reminders switched on.');
-  const { day } = clock(), text = test ? 'Reminders are working. The real ones come at 6 in the morning.' : words(await read('progress.json'), day); if (!text) return console.log('Already practised today.');
+  const { day } = clock(), progress = test ? null : await read('progress.json');
   const sent = await read('reminders-sent.json') || { devices: {} }; let news = 0, bad = 0;
   for (const [id, d] of list) {
-    if (!test && sent.devices[id] && sent.devices[id].day === day) { console.log(d.name + ': already reminded today.'); continue; }
+    const app = d.app || 'si', was = sent.devices[id] || {}; if (!TITLE[app]) { console.log(d.name + ': unknown app.'); continue; }
+    if (!test && was.gone === d.sub.endpoint) { console.log(TITLE[app] + ', ' + d.name + ': no longer registered.'); continue; }   // the phone has let go of it; Settings in S\u00ec says so
+    const text = test ? 'Reminders are working. The real ones come at 6 in the morning.' : message(app, day, progress); if (!text) { console.log(TITLE[app] + ', ' + d.name + ': already practised today.'); continue; }
+    if (!test && was.day === day) { console.log(d.name + ': already reminded today.'); continue; }
     let status = 0; try {
-      const r = await fetch(d.sub.endpoint, { method: 'POST', headers: { Authorization: sign(d.sub.endpoint, set.keys), 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', TTL: '10800', Urgency: 'high' }, body: encrypt(JSON.stringify({ title: 'S\u00ec', body: text }), d.sub.keys), signal: AbortSignal.timeout(20000) });
+      const r = await fetch(d.sub.endpoint, { method: 'POST', headers: { Authorization: sign(d.sub.endpoint, d.keys || set.keys), 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', TTL: '10800', Urgency: 'high' }, body: encrypt(JSON.stringify({ title: TITLE[app], body: text }), d.sub.keys), signal: AbortSignal.timeout(20000) });
       status = r.status; if (!r.ok) console.log(d.name + ': ' + (await r.text()).slice(0, 200));
     } catch (e) { console.log(d.name + ': could not be reached.'); }
-    const ok = status >= 200 && status < 300; console.log(d.name + ': ' + (ok ? 'sent' : 'failed, ' + status)); if (!ok) bad++;
-    if (!test || !ok) { sent.devices[id] = ok ? { day } : { day: (sent.devices[id] || {}).day || '', failed: day, status }; news++; }
+    const ok = status >= 200 && status < 300; console.log(TITLE[app] + ', ' + d.name + ': ' + (ok ? 'sent' : 'failed, ' + status)); if (!ok) bad++;
+    if (!test || !ok) { sent.devices[id] = ok ? { day } : Object.assign({ day: was.day || '', failed: day, status }, status === 404 || status === 410 ? { gone: d.sub.endpoint } : {}); news++; }
   }
   for (const id in sent.devices) if (!set.devices[id]) { delete sent.devices[id]; news++; }
   for (let n = 0; news && n < 4; n++) {   // the app may be saving at the same moment

@@ -109,3 +109,4 @@ textarea.in { resize:none; display:block; field-sizing:content; min-height:4.6re
 a.btn { text-decoration:none; }
 .gapline { font-size:1.15rem; line-height:1.5; margin:.2rem 0 .8rem; } .q > .dlg { margin-top:.2rem; } .q > .fold { margin-bottom:.8rem; }
 .q > .acts:first-child, .q > .meta + .acts { margin-bottom:1rem; }
+.remrow { display:flex; gap:.8rem; align-items:center; justify-content:space-between; border-top:1px solid var(--rule); padding:.6rem 0; } .remrow p { margin:0; } .remrow .meta { display:block; } .remrow .btn { flex:none; }
