@@ -303,8 +303,8 @@ function sitScreens(s, stage) {
   s.lines.forEach(l => { if (l[0] === 'Tu') { turns.push({ l, lead }); lead = []; } else lead.push(l); });
   const said = [];
   const qs = turns.map((t, i) => sentence({ part: 'Conversation', cue: true, v: 'g', en: t.l[3], ans: [t.l[1]].concat(t.l[4] || []), lead: t.lead, noRetry: true, after: ok => { said.push(ok); if (i === turns.length - 1) sitState(s.id).role = Store.today(); } }));
-  return [{ part: 'Conversation', view: () => [...head('Play your part'), h('p', { text: 'You will hear the other speaker, and an English prompt tells you what to say. Say it aloud or type it. Your wording can differ from the model, so judge yourself honestly.' })], next: 'Start' }, ...qs,
-    { part: 'Conversation', view: () => [...head('The whole conversation'), h('p', { text: 'You were happy with ' + said.filter(Boolean).length + ' of your ' + turns.length + ' turns.' }), ...dialogue(s.lines, {})], next: 'Done' }];
+  return [{ part: 'Conversation', view: () => [...head('Play your part'), h('p', { text: 'You will hear the other speaker, and an English prompt tells you what to say. Speak your answer or type it. Your wording can differ from the model.' })], next: 'Start' }, ...qs,
+    { part: 'Conversation', view: () => [...head('The whole conversation'), h('p', { text: 'You got ' + said.filter(Boolean).length + ' of your ' + turns.length + ' turns right.' + (said.includes(null) ? ' ' + said.filter(x => x === null).length + ' said aloud, not checked.' : '') }), ...dialogue(s.lines, {})], next: 'Done' }];
 }
 
 /* ---------- session runner ---------- */
@@ -348,6 +348,7 @@ function run(list, o) {
   }
   function done(s, ok) {
     if (!o.quiet) drawRule(s, true);
+    if (ok === null) { if (s.after && !s.again) s.after(null); Store.save(); return; }   // not tested: neither right nor wrong
     const counts = !s.probe || (s.proof && ok);   // not knowing a word that has not been taught yet is no mistake
     if (!o.quiet && counts) Store.count(ok);
     if (s.after && !s.again) s.after(ok);
@@ -423,16 +424,19 @@ function run(list, o) {
     const fb = h('div', { role: 'status', 'aria-live': 'polite' }), card = h('div', { class: 'q' });
     if (s.lead && s.lead.length) { card.append(h('div', { class: 'dlg en' }, s.lead.map(l => h('div', { class: 'line' }, h('span', { class: 'who', text: l[0] }), h('div', { class: 'exl' }, marked(l[1]), hear(l[1], 's')), h('details', { class: 'tiny' }, h('summary', { text: 'English' }), l[2]))))); Speech.play(s.lead.map(l => ({ text: l[1], v: 's' })), () => {}); }
     card.append(h('p', { class: 'lab', text: s.cue ? 'Your turn' : 'In Italian' }), h('p', { class: 'prompt', text: s.en }));
-    const inp = h('textarea', { class: 'in', rows: '2', lang: 'it', autocomplete: 'off', autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'done', 'aria-label': 'Your Italian' }), hint = h('p', { class: 'hint', role: 'status' }); let over = false, warned = false;
+    const inp = h('textarea', { class: 'in', rows: '2', lang: 'it', autocomplete: 'off', autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'done', 'aria-label': 'Your Italian' }), hint = h('p', { class: 'hint', role: 'status' }); let over = false, warned = false, spoken = false, heard = '';
     function settle(ok) { done(s, ok); advance(); }
     function reveal(aloud) {
       if (over) return; over = true;
-      const given = inp.value.trim(), acc = s.ans.map(clean), g = clean(given), ok = !aloud && acc.includes(g), near = !aloud && !ok && given && acc.some(a => strip(a) === strip(g));
+      let given = inp.value.trim(); const acc = s.ans.map(clean), fit = !aloud && spoken && given ? Heard.fits(given, s.ans) : '';
+      if (spoken && given && !fit && !aloud) { given = Heard.words(given)[0]; const first = !heard; heard = given; if (first) { over = false; hint.textContent = 'That does not match yet. If your device misheard you, change it or say it again. If it is what you meant, press Check.'; return; } }
+      const g = clean(given), ok = !aloud && (acc.includes(g) || !!fit), near = !aloud && !ok && given && acc.some(a => strip(a) === strip(g));
       if (near && !warned) { over = false; warned = true; hint.textContent = 'Almost. Check the accents.'; inp.focus(); return; }
       const w = given && !ok && !near ? Why.sentence(given, s.ans) : null, wrong = near || !!(w && w.sure);   // the app marks what it can be sure of
       hint.textContent = ''; inp.disabled = true; row.remove(); accs.remove(); if (aloud) inp.remove();
-      const box = h('div', { class: 'verdict ' + (ok ? 'good' : wrong ? 'bad' : 'plain') }, h('strong', { text: ok ? 'Exactly right.' : aloud ? 'A model answer:' : wrong ? 'Not quite.' : given ? 'Compare it with a model answer.' : 'A model answer:' }));
+      const box = h('div', { class: 'verdict ' + (ok ? 'good' : wrong ? 'bad' : 'plain') }, h('strong', { text: ok ? (fit && !acc.includes(g) ? 'Right.' : 'Exactly right.') : aloud ? 'A model answer:' : wrong ? 'Not quite.' : given ? 'Compare it with a model answer.' : 'A model answer:' }));
       if (given && !ok && !aloud) { const c = compare(given, s.ans); box.append(h('p', {}, h('span', { class: 'who', text: 'You' }), c.node), h('p', {}, h('span', { class: 'who', text: 'Model' }), h('span', { class: 'it', lang: 'it', text: c.best })), Why.show(near ? 'The letters are right: check the [accents].' : w.note)); }
+      else if (ok && fit && !acc.includes(g)) box.append(h('p', {}, h('span', { class: 'who', text: 'Written' }), h('span', { class: 'it', lang: 'it', text: fit })));
       else if (!ok) box.append(h('p', {}, h('span', { class: 'it', lang: 'it', text: s.ans[0] })));
       const others = s.ans.filter(a => a !== s.ans[0]);
       fb.replaceChildren(box, others.length ? h('details', { class: 'tiny' }, h('summary', { text: 'Other ways to say it' }), h('ul', {}, others.map(a => h('li', { lang: 'it', text: a })))) : '', s.note ? h('p', { class: 'explain', text: s.note }) : '');
@@ -441,10 +445,11 @@ function run(list, o) {
       let main;
       if (ok) { main = btn('Continue', () => settle(true)); fb.append(h('div', { class: 'acts foot' }, main, hear(s.ans[0], s.v))); KEYS = { enter: () => settle(true) }; }
       else if (wrong || (!given && !aloud)) { main = btn('Continue', () => settle(false)); fb.append(h('div', { class: 'acts foot' }, main, hear(s.ans[0], s.v))); KEYS = { enter: () => settle(false) }; }
+      else if (aloud) { main = btn('Continue', () => settle(null)); fb.append(h('p', { class: 'meta', text: 'This one is not counted, because the app did not hear it. ' + (s.cue ? '' : 'You will be asked again another day.') }), h('div', { class: 'acts foot' }, main, hear(s.ans[0], s.v))); KEYS = { enter: () => settle(null) }; }
       else { main = btn('I was right', () => settle(true)); fb.append(h('p', { class: 'meta', text: 'Different wording can still be correct. Be honest with yourself.' }), h('div', { class: 'acts foot' }, main, btn('Not quite', () => settle(false), 'ghost'), hear(s.ans[0], s.v))); }
       drawRule(s, true); fb.append(phoneRule(s), keysLine(s, s.ans[0])); main.focus({ preventScroll: true }); main.scrollIntoView({ block: 'nearest' });
     }
-    const accs = accents(inp), row = h('div', { class: 'acts' }, btn('Check', () => { if (inp.value.trim()) reveal(false); else inp.focus(); }), btn('I said it aloud', () => { inp.value = ''; reveal(true); }, 'ghost'), btn('Show me', () => { inp.value = ''; reveal(false); }, 'ghost'));
+    const accs = accents(inp), row = h('div', { class: 'acts' }, btn('Check', () => { if (inp.value.trim()) reveal(false); else inp.focus(); }), btn('Speak your answer', () => { Speech.stop(); spoken = true; heard = ''; inp.value = ''; inp.focus(); hint.textContent = Remind.phone() ? 'Tap the microphone on your keyboard and speak. Choose the Italian keyboard first, so that it listens for Italian.' : 'Start dictation on your computer, with Italian as its language, and speak.'; }, 'ghost'), btn('I said it aloud', () => { inp.value = ''; reveal(true); }, 'ghost'), btn('Show me', () => { inp.value = ''; reveal(false); }, 'ghost'));
     enter(inp, () => { if (inp.value.trim()) reveal(false); });
     card.append(inp, accs, hint, row); body.append(card, fb); if (!s.lead) inp.focus();
   }

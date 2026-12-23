@@ -22,6 +22,7 @@ const Store = (function () {
   function setCard(key, b, wait) { S.cards[key] = { b, due: addDays(today(), wait), t: Date.now() }; }
   function grade(key, ok) {
     const c = card(key);
+    if (ok === null) { if (!c) setCard(key, 0, 1); return; }   // said aloud but not heard: nothing is proved, so it stays due (a new one comes tomorrow)
     if (c && c.due > today() && c.t && iso(new Date(c.t)) === today()) { if (!ok) setCard(key, Math.max(0, c.b - 1), 1); return; }  // already answered today: extra practice cannot push it further away
     const b = c ? (ok ? Math.min(WAIT.length - 1, c.b + 1) : Math.max(0, c.b - 2)) : (ok ? 1 : 0);
     setCard(key, b, ok ? WAIT[b] : 1);

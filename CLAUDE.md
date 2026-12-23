@@ -52,3 +52,7 @@ The Today page shows `img/portofino.jpg` (Portofino 02 by Wiki rkit, Wikimedia C
 - `js/remind.js` registers a device in `reminders.json` in the owner's private repository; a timer there (the workflow text is `TIMER` in that file) downloads and runs `reminders/send.mjs` from this repository's `main`. A change to `send.mjs` is therefore live at once; a change to `TIMER` has to be added again by hand.
 - The signing key lives only in that private file, never here. `node tests/reminders.mjs` checks the sending side.
 - 6 in the morning, UK time, winter and summer: several runs, the first good one sends, `reminders-sent.json` keeps the others quiet.
+
+## Spoken answers
+- "Speak your answer" opens the box for the device's own dictation (free; the owner does not want a paid recogniser). `js/heard.js` marks it: figures, capitals and words that sound the same count as right, and one second try is given in case the phone misheard.
+- "I said it aloud" is never counted as right: `done(s, null)` and `Store.grade(key, null)` leave the item due.
