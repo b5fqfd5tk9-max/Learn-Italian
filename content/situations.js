@@ -350,5 +350,155 @@ const SITUATIONS = [
     ['What time will he arrive tomorrow?', 'At ten', ['At nine', 'At four', 'After four'], 'Alle dieci, non alle nove.'],
     ['Who will ring back?', 'He will', ['Professor Conti', 'The secretary', 'Nobody'], 'Richiamerò io. Putting io after the verb stresses it: "I will do it myself".']
   ],
-  notice: ['The future is one word: <i lang="it">arriverò, richiamerò, proverò</i>. The accent marks the stressed last syllable.', '<i lang="it">Può dirle</i>: <i lang="it">le</i> with a small letter is "to her". With a capital, <i lang="it">Le</i> would be the formal "to you". You cannot hear the difference.', '<i lang="it">Vuole che La richiami?</i> <i lang="it">Volere che</i> takes the subjunctive when someone else is to do it. Latin <i lang="la">volo</i> can do the same: <i lang="la">quid vis faciam?</i>', '<i lang="it">Professoressa</i> is used for a woman who teaches in a secondary school as well as at a university.'] }
+  notice: ['The future is one word: <i lang="it">arriverò, richiamerò, proverò</i>. The accent marks the stressed last syllable.', '<i lang="it">Può dirle</i>: <i lang="it">le</i> with a small letter is "to her". With a capital, <i lang="it">Le</i> would be the formal "to you". You cannot hear the difference.', '<i lang="it">Vuole che La richiami?</i> <i lang="it">Volere che</i> takes the subjunctive when someone else is to do it. Latin <i lang="la">volo</i> can do the same: <i lang="la">quid vis faciam?</i>', '<i lang="it">Professoressa</i> is used for a woman who teaches in a secondary school as well as at a university.'] },
+
+{ id: 'doctor', title: 'At the doctor\'s', it: 'Dal medico', pair: 'tenses', goal: 'Explain what hurts and for how long, answer questions about it and understand the advice.',
+  lines: [
+    ['Dottoressa', 'Buongiorno, si accomodi. Che cosa succede?', 'Good morning, have a seat. What is the matter?'],
+    ['Tu', 'Buongiorno, dottoressa. Da una settimana mi fa male la schiena.', 'Good morning, doctor. My back has been hurting for a week.', 'Greet the doctor. Your back has been hurting for a week.', ['Buongiorno, dottoressa. Mi fa male la schiena da una settimana', 'Buongiorno, dottoressa. È una settimana che mi fa male la schiena', 'Buongiorno, dottoressa. Ho mal di schiena da una settimana']],
+    ['Dottoressa', 'È caduto, o ha sollevato qualcosa di pesante?', 'Did you fall, or did you lift something heavy?'],
+    ['Tu', 'Ho spostato un divano, e il giorno dopo non riuscivo ad alzarmi.', 'I moved a sofa, and the next day I could not get up.', 'You moved a sofa, and the next day you could not get up.', ['Ho spostato un divano, e il giorno dopo non potevo alzarmi', 'Ho spostato un divano e il giorno dopo non mi potevo alzare', 'Ho spostato un divano, e il giorno dopo non sono riuscito ad alzarmi']],
+    ['Dottoressa', 'Le fa male anche quando cammina?', 'Does it hurt when you walk as well?'],
+    ['Tu', 'No, solo quando mi siedo o mi piego.', 'No, only when I sit down or bend.', 'No, only when you sit down or bend.', ['No, soltanto quando mi siedo o mi piego', 'No, mi fa male solo quando mi siedo o mi piego']],
+    ['Dottoressa', 'Prende già qualche medicina?', 'Are you already taking any medicine?'],
+    ['Tu', 'Ho preso una compressa ieri sera, ma non è servita a niente.', 'I took a tablet yesterday evening, but it did not help at all.', 'You took a tablet yesterday evening, but it did not help at all.', ['Ieri sera ho preso una compressa, ma non è servita a niente', 'Ho preso una compressa ieri sera, ma non è servita a nulla', 'Ho preso una pastiglia ieri sera, ma non è servita a niente']],
+    ['Dottoressa', 'Vediamo. Respiri profondamente. Le fa male qui?', 'Let us see. Breathe deeply. Does it hurt here?'],
+    ['Tu', 'Sì, ma un po\' più in basso.', 'Yes, but a little lower down.', 'Yes, but a little lower down.', ['Sì, però un po\' più in basso', 'Sì, ma un po\' più giù']],
+    ['Dottoressa', 'Non è niente di grave: è uno strappo muscolare. Le scrivo una ricetta.', 'It is nothing serious: it is a pulled muscle. I will write you a prescription.'],
+    ['Tu', 'Posso continuare a fare sport?', 'Can I go on doing sport?', 'Ask if you can go on doing sport.', ['Posso continuare a praticare sport?', 'Potrei continuare a fare sport?']],
+    ['Dottoressa', 'Per due settimane è meglio di no. Però cammini ogni giorno e non resti seduto troppo a lungo.', 'For two weeks it is better not to. But walk every day, and do not stay sitting for too long.'],
+    ['Tu', 'Va bene. Devo tornare per un controllo?', 'All right. Do I have to come back for a check-up?', 'All right. Ask if you have to come back for a check-up.', ['D\'accordo. Devo tornare per un controllo?', 'Va bene. Devo ritornare per un controllo?']],
+    ['Dottoressa', 'Solo se tra dieci giorni il dolore non è passato. E mi raccomando, niente divani!', 'Only if the pain has not gone in ten days. And remember, no sofas!'],
+    ['Tu', 'Promesso! Grazie, dottoressa.', 'I promise! Thank you, doctor.', 'Promise, and thank her.', ['Lo prometto! Grazie, dottoressa', 'Prometto! Grazie, dottoressa']]
+  ],
+  phrases: [
+    ['Mi fa male la testa.', 'My head hurts.', ['La testa mi fa male', 'Ho mal di testa'], 'Literally "the head does harm to me". With a plural: mi fanno male i denti.'],
+    ['Da quanto tempo sta male?', 'How long have you been ill? (formal)', ['Da quanto sta male?', 'Da quando sta male?'], 'Italian uses the present, because the illness is not over. Latin iam diu does the same.'],
+    ['Vorrei prendere un appuntamento.', 'I would like to make an appointment.', ['Vorrei fissare un appuntamento'], ''],
+    ['Mi sono fatto male al ginocchio.', 'I have hurt my knee. (a man speaking)', ['Mi sono fatto male a un ginocchio'], 'A woman says mi sono fatta male. No possessive is needed with parts of the body.'],
+    ['Non mi sento bene.', 'I do not feel well.', ['Non sto bene'], 'Sentirsi is reflexive; sentire on its own is "to hear" or "to feel something".'],
+    ['Mi gira la testa.', 'I feel dizzy.', ['Ho le vertigini'], 'Literally "my head is spinning".'],
+    ['È meglio di no.', 'It is better not to.', ['Meglio di no'], 'Di sì and di no stand for a whole clause: penso di sì, "I think so".'],
+    ['Niente di grave.', 'Nothing serious.', ['Nulla di grave', 'Non è niente di grave'], 'Niente di and qualcosa di are followed by a masculine adjective. Compare Latin nihil novi.'],
+    ['Mi raccomando!', 'Make sure you do! (a friendly reminder)', [], 'Used to stress a piece of advice. There is no exact English equivalent.'],
+    ['Guarisca presto!', 'Get well soon! (formal)', ['Buona guarigione'], 'The present subjunctive of guarire, used as a polite command.']
+  ],
+  questions: [
+    ['How did he hurt his back?', 'By moving a sofa', ['By falling over', 'By playing sport', 'By sitting too long'], 'Ho spostato un divano.'],
+    ['When does it hurt?', 'When he sits down or bends', ['When he walks', 'When he breathes', 'All the time'], 'Solo quando mi siedo o mi piego.'],
+    ['When should he come back?', 'Only if it still hurts in ten days', ['In two weeks, in any case', 'Tomorrow', 'When the tablets run out'], 'Solo se tra dieci giorni il dolore non è passato.']
+  ],
+  notice: ['<i lang="it">Da una settimana mi fa male</i>: the present with <i lang="it">da</i>, for something still going on.', '<i lang="it">Si accomodi, respiri, cammini, non resti</i>: formal commands, which are the present subjunctive.', '<i lang="it">Non riuscivo ad alzarmi</i>: <i lang="it">riuscire a</i> is "to manage to". The <i lang="it">a</i> may become <i lang="it">ad</i> before a vowel, above all before another <i lang="it">a</i>.', '<i lang="it">Qualcosa di pesante, niente di grave</i>: <i lang="it">di</i> and an adjective, like the Latin <i lang="la">aliquid novi</i>.'] },
+
+{ id: 'film', title: 'What did you think of it?', it: 'Che cosa ne pensi?', pair: 'subjuse', goal: 'Give an opinion, agree and disagree politely, and say what you think happened.',
+  lines: [
+    ['Chiara', 'Allora, che cosa ne pensi del film?', 'So, what do you think of the film?'],
+    ['Tu', 'Secondo me era troppo lungo, ma gli attori erano bravissimi.', 'In my opinion it was too long, but the actors were very good.', 'In your opinion it was too long, but the actors were very good.', ['Per me era troppo lungo, ma gli attori erano bravissimi', 'Secondo me era troppo lungo, però gli attori erano bravissimi', 'Secondo me era troppo lungo, ma gli attori erano molto bravi']],
+    ['Chiara', 'Troppo lungo? A me è sembrato breve! Penso che sia il suo film migliore.', 'Too long? To me it seemed short! I think it is his best film.'],
+    ['Tu', 'Non sono d\'accordo. Preferisco quello dell\'anno scorso.', 'I do not agree. I prefer last year\'s.', 'You do not agree. You prefer last year\'s.', ['Io non sono d\'accordo. Preferisco quello dell\'anno scorso', 'Non sono d\'accordo. Preferivo quello dell\'anno scorso']],
+    ['Chiara', 'Davvero? Quello non mi è piaciuto per niente. Non succedeva nulla.', 'Really? I did not like that one at all. Nothing happened.'],
+    ['Tu', 'Forse hai ragione, ma la musica era stupenda.', 'Perhaps you are right, but the music was wonderful.', 'Perhaps she is right, but the music was wonderful.', ['Forse hai ragione, però la musica era stupenda', 'Forse hai ragione, ma la musica era meravigliosa', 'Magari hai ragione, ma la musica era stupenda']],
+    ['Chiara', 'Su questo siamo d\'accordo. E il finale di stasera? L\'hai capito?', 'We agree on that. And this evening\'s ending? Did you understand it?'],
+    ['Tu', 'Non proprio. Credo che lei sia partita senza di lui.', 'Not really. I believe that she left without him.', 'Not really. You believe that she left without him.', ['Non proprio. Penso che lei sia partita senza di lui', 'Non proprio. Credo che sia partita senza di lui']],
+    ['Chiara', 'Io invece credo che sia rimasta. Si vede la sua valigia dietro la porta.', 'I believe that she stayed, though. You can see her suitcase behind the door.'],
+    ['Tu', 'Non me ne sono accorto! Allora devo rivederlo.', 'I did not notice! Then I must see it again.', 'You did not notice! Then you must see it again.', ['Non me ne sono accorta! Allora devo rivederlo', 'Non me ne sono accorto! Allora lo devo rivedere', 'Non l\'ho notato! Allora devo rivederlo']],
+    ['Chiara', 'Dai, la prossima volta scegli tu.', 'Come on, next time you choose.'],
+    ['Tu', 'Volentieri, purché non duri tre ore!', 'Gladly, as long as it does not last three hours!', 'Gladly, as long as it does not last three hours!', ['Volentieri, a condizione che non duri tre ore', 'Volentieri, basta che non duri tre ore']],
+    ['Chiara', 'Promesso. Andiamo a mangiare qualcosa? Ho una fame da lupo.', 'I promise. Shall we go and eat something? I am starving.'],
+    ['Tu', 'Buona idea. Offro io!', 'Good idea. It is on me!', 'Good idea. Say that it is on you.', ['Ottima idea. Offro io', 'Buona idea. Pago io']]
+  ],
+  phrases: [
+    ['Secondo me hai torto.', 'In my opinion you are wrong. (informal)', ['Per me hai torto'], 'Avere ragione, "to be right"; avere torto, "to be wrong". Both take avere.'],
+    ['Dipende.', 'It depends.', [], ''],
+    ['Penso di sì.', 'I think so.', ['Credo di sì'], 'For "I do not think so": penso di no.'],
+    ['Che ne dici di andare al cinema?', 'How about going to the cinema? (informal)', ['Che ne dici di un film al cinema?', 'Ti va di andare al cinema?'], 'Literally "what do you say of it?".'],
+    ['Mi è piaciuto molto.', 'I liked it a lot.', ['Mi è piaciuto tanto'], 'Piacere takes essere, and agrees with the thing liked: la musica mi è piaciuta.'],
+    ['Non vedo l\'ora!', 'I cannot wait!', [], 'Literally "I do not see the hour". Follow it with di and an infinitive: non vedo l\'ora di partire.'],
+    ['Vale la pena vederlo.', 'It is worth seeing. (a film)', ['Vale la pena di vederlo'], 'Pena is Latin poena: "it is worth the trouble".'],
+    ['Non sono sicuro che sia vero.', 'I am not sure that it is true. (a man speaking)', ['Non sono sicuro sia vero'], 'Doubt brings the subjunctive. A woman says sicura.'],
+    ['Mi hai convinto.', 'You have convinced me. (informal, to a man)', ['M\'hai convinto'], 'To a woman: mi hai convinta, though convinto is also heard. With mi and ti the agreement is optional.'],
+    ['Hai cambiato idea?', 'Have you changed your mind? (informal)', ['Hai cambiato opinione?'], '']
+  ],
+  questions: [
+    ['What did he dislike about the film?', 'Its length', ['The actors', 'The music', 'The price'], 'Secondo me era troppo lungo.'],
+    ['Why does Chiara think that the woman stayed?', 'Her suitcase is behind the door', ['She says so at the end', 'She waves from the window', 'The train has gone'], 'Si vede la sua valigia dietro la porta.'],
+    ['What do they do next?', 'Go and eat', ['See the film again', 'Go home', 'Buy the music'], 'Andiamo a mangiare qualcosa?']
+  ],
+  notice: ['<i lang="it">Penso che sia, credo che sia partita</i>: an opinion takes <i lang="it">che</i> and the subjunctive. <i lang="it">Secondo me era</i> takes the indicative.', '<i lang="it">Che cosa ne pensi del film?</i> <i lang="it">Ne</i> points ahead to <i lang="it">del film</i>. In careful writing one of the two is enough.', '<i lang="it">Una fame da lupo</i>: "the hunger of a wolf". <i lang="it">Da</i> and a noun means "worthy of, like that of".', '<i lang="it">Purché</i> always takes the subjunctive, like Latin <i lang="la">dummodo</i>.'] },
+
+{ id: 'flat', title: 'Viewing a flat', it: 'Un appartamento in affitto', pair: 'si', goal: 'Ask about the rooms, the rent and the rules, and say when you will decide.',
+  lines: [
+    ['Proprietaria', 'Buonasera, venga, Le faccio vedere l\'appartamento. È al terzo piano.', 'Good evening, come in, I will show you the flat. It is on the third floor.'],
+    ['Tu', 'Buonasera. C\'è l\'ascensore?', 'Good evening. Is there a lift?', 'Say good evening and ask if there is a lift.', ['Buonasera. C\'è un ascensore?']],
+    ['Proprietaria', 'Purtroppo no, ma le scale fanno bene! Ecco, questo è il soggiorno.', 'Unfortunately not, but stairs are good for you! Here we are, this is the living room.'],
+    ['Tu', 'È molto luminoso. Quante camere da letto ci sono?', 'It is very bright. How many bedrooms are there?', 'It is very bright. Ask how many bedrooms there are.', ['È molto luminoso. Quante camere ci sono?', 'È luminosissimo. Quante camere da letto ci sono?']],
+    ['Proprietaria', 'Due: una grande, che dà sul cortile, e una piccola, che dà sulla strada.', 'Two: a large one, which looks onto the courtyard, and a small one, which looks onto the street.'],
+    ['Tu', 'Quella sulla strada è rumorosa?', 'Is the one on the street noisy?', 'Ask if the one on the street is noisy.', ['È rumorosa quella sulla strada?', 'La camera sulla strada è rumorosa?']],
+    ['Proprietaria', 'Di giorno un po\', ma di notte non passa quasi nessuno.', 'By day a little, but at night hardly anyone goes by.'],
+    ['Tu', 'Quanto costa l\'affitto al mese?', 'How much is the rent a month?', 'Ask how much the rent is a month.', ['Quant\'è l\'affitto al mese?', 'Quanto è l\'affitto al mese?', 'Quanto si paga di affitto al mese?', 'Quanto costa al mese l\'affitto?']],
+    ['Proprietaria', 'Settecento euro, riscaldamento compreso. La luce e il gas si pagano a parte.', 'Seven hundred euros, heating included. Electricity and gas are paid separately.'],
+    ['Tu', 'È arredato, o devo portare i miei mobili?', 'Is it furnished, or do I have to bring my own furniture?', 'Ask if it is furnished, or if you have to bring your own furniture.', ['È ammobiliato, o devo portare i miei mobili?', 'È arredato, oppure devo portare i miei mobili?']],
+    ['Proprietaria', 'La cucina è arredata; nelle camere mancano solo i letti.', 'The kitchen is furnished; in the bedrooms only the beds are missing.'],
+    ['Tu', 'Si possono tenere animali? Ho un gatto.', 'Are pets allowed? I have a cat.', 'Ask if pets are allowed. You have a cat.', ['Si possono tenere gli animali? Ho un gatto', 'Gli animali sono ammessi? Ho un gatto', 'Posso tenere un animale? Ho un gatto']],
+    ['Proprietaria', 'Un gatto va benissimo. Quando vorrebbe trasferirsi?', 'A cat is absolutely fine. When would you like to move in?'],
+    ['Tu', 'Se è possibile, all\'inizio di marzo. Posso pensarci fino a domani?', 'If it is possible, at the beginning of March. Can I think about it until tomorrow?', 'If possible, at the beginning of March. Ask if you can think about it until tomorrow.', ['Se possibile, all\'inizio di marzo. Posso pensarci fino a domani?', 'Se è possibile, all\'inizio di marzo. Ci posso pensare fino a domani?']],
+    ['Proprietaria', 'Certo, ma mi chiami entro mezzogiorno: ci sono altre due persone interessate.', 'Of course, but ring me by midday: there are two other people interested.'],
+    ['Tu', 'D\'accordo. La chiamo domani mattina.', 'All right. I will ring you tomorrow morning.', 'All right. You will ring her tomorrow morning.', ['Va bene. La chiamo domani mattina', 'D\'accordo. La chiamerò domani mattina', 'D\'accordo. Domani mattina La chiamo']]
+  ],
+  phrases: [
+    ['Cerco un appartamento in affitto.', 'I am looking for a flat to rent.', ['Sto cercando un appartamento in affitto'], 'In affitto: "for rent"; in vendita: "for sale".'],
+    ['Le spese sono comprese?', 'Are the bills included?', ['Sono comprese le spese?', 'Le spese sono incluse?'], 'Spese here covers the shared costs of the building and, sometimes, heating and water.'],
+    ['Al piano terra.', 'On the ground floor.', ['Al pianterreno', 'Al pianoterra'], 'As in British English, il primo piano is one floor up.'],
+    ['Non funziona il riscaldamento.', 'The heating does not work.', ['Il riscaldamento non funziona'], ''],
+    ['Quando posso trasferirmi?', 'When can I move in?', ['Quando mi posso trasferire?'], 'Traslocare is also "to move house".'],
+    ['Il bagno è in fondo al corridoio.', 'The bathroom is at the end of the corridor.', ['Il bagno si trova in fondo al corridoio'], 'In fondo a, from Latin fundus, "bottom".'],
+    ['Si affitta una camera.', 'Room to let.', ['Affittasi camera'], 'You will see affittasi and vendesi on signs, with si joined to the end.'],
+    ['Quanto dista dal centro?', 'How far is it from the centre?', ['Quanto è lontano dal centro?'], ''],
+    ['Ci devo pensare.', 'I have to think about it.', ['Devo pensarci'], 'Pensare a qualcosa is "to think about something", and ci replaces a and the thing.'],
+    ['Quando si firma il contratto?', 'When is the contract signed?', ['Quando firmiamo il contratto?'], '']
+  ],
+  questions: [
+    ['Which floor is the flat on?', 'The third', ['The first', 'The second', 'The ground floor'], 'È al terzo piano.'],
+    ['What does the rent include?', 'Heating', ['Electricity', 'Gas', 'Everything'], 'Riscaldamento compreso.'],
+    ['What will he need to bring?', 'Beds', ['A cooker', 'Nothing', 'A washing machine'], 'Mancano solo i letti.']
+  ],
+  notice: ['<i lang="it">La luce e il gas si pagano</i>: with a plural noun <i lang="it">si</i> takes a plural verb. So too <i lang="it">si possono tenere animali</i>.', '<i lang="it">Le faccio vedere</i>: <i lang="it">fare</i> and an infinitive, "I make you see", so "I will show you".', '<i lang="it">Mancano i letti</i>: <i lang="it">mancare</i> is "to be missing", and what is missing is the subject.', '<i lang="it">Entro mezzogiorno</i>: <i lang="it">entro</i> is "by, no later than". <i lang="it">Dentro</i> is "inside".'] },
+
+{ id: 'lost', title: 'Lost property', it: 'Oggetti smarriti', pair: 'pp', goal: 'Say what you have lost, where and when, and describe it.',
+  lines: [
+    ['Impiegata', 'Buongiorno, mi dica.', 'Good morning, how can I help?'],
+    ['Tu', 'Buongiorno. Ieri ho dimenticato lo zaino sul treno per Firenze.', 'Good morning. Yesterday I left my rucksack on the train to Florence.', 'Say good morning. Yesterday you left your rucksack on the train to Florence.', ['Buongiorno. Ieri ho lasciato lo zaino sul treno per Firenze', 'Buongiorno. Ieri ho dimenticato il mio zaino sul treno per Firenze']],
+    ['Impiegata', 'A che ora è partito il treno?', 'What time did the train leave?'],
+    ['Tu', 'È partito da Bologna verso le sei di sera.', 'It left Bologna at about six in the evening.', 'It left Bologna at about six in the evening.', ['È partito da Bologna verso le sei', 'È partito da Bologna alle sei circa', 'È partito da Bologna verso le diciotto']],
+    ['Impiegata', 'E dove era seduto?', 'And where were you sitting?'],
+    ['Tu', 'Ero nella terza carrozza, vicino al finestrino.', 'I was in the third carriage, next to the window.', 'You were in the third carriage, next to the window.', ['Ero seduto nella terza carrozza, vicino al finestrino', 'Ero nella terza carrozza, accanto al finestrino']],
+    ['Impiegata', 'Mi può descrivere lo zaino?', 'Can you describe the rucksack to me?'],
+    ['Tu', 'È verde scuro, con una tasca grande davanti e una cerniera rotta.', 'It is dark green, with a large pocket at the front and a broken zip.', 'It is dark green, with a large pocket at the front and a broken zip.', ['È verde scuro, con una grande tasca davanti e una cerniera rotta', 'È verde scuro e ha una tasca grande davanti e una cerniera rotta']],
+    ['Impiegata', 'Che cosa c\'era dentro?', 'What was inside?'],
+    ['Tu', 'C\'erano un maglione, un libro di storia romana e i miei occhiali.', 'There were a jumper, a book of Roman history and my glasses.', 'There were a jumper, a book of Roman history and your glasses.', ['C\'erano un maglione, un libro di storia romana e gli occhiali', 'C\'era un maglione, un libro di storia romana e i miei occhiali']],
+    ['Impiegata', 'Per fortuna niente documenti. Quando se n\'è accorto?', 'Luckily, no documents. When did you notice?'],
+    ['Tu', 'Me ne sono accorto appena sono uscito dalla stazione.', 'I noticed as soon as I came out of the station.', 'You noticed as soon as you came out of the station.', ['Me ne sono accorta appena sono uscita dalla stazione', 'Appena sono uscito dalla stazione me ne sono accorto']],
+    ['Impiegata', 'Un momento, controllo. Sì, stamattina qualcuno ha consegnato uno zaino verde. Nel libro c\'è scritto un nome?', 'One moment, I will check. Yes, this morning someone handed in a green rucksack. Is there a name written in the book?'],
+    ['Tu', 'Sì, c\'è il mio, sulla prima pagina.', 'Yes, mine is there, on the first page.', 'Yes, yours is there, on the first page.', ['Sì, c\'è il mio nome sulla prima pagina', 'Sì, il mio, sulla prima pagina']],
+    ['Impiegata', 'Allora è il Suo! Mi fa vedere un documento, per favore?', 'Then it is yours! Will you show me some identification, please?'],
+    ['Tu', 'Ecco la carta d\'identità. Non so come ringraziarla!', 'Here is my identity card. I do not know how to thank you!', 'Here is your identity card. You do not know how to thank her!', ['Ecco la mia carta d\'identità. Non so come ringraziarla', 'Ecco la carta d\'identità. Non so proprio come ringraziarla']]
+  ],
+  phrases: [
+    ['Ho perso il portafoglio.', 'I have lost my wallet.', ['Ho perso il mio portafoglio'], 'Perdere has two past participles, perso and perduto. Perso is the usual one.'],
+    ['Mi hanno rubato la borsa.', 'My bag has been stolen.', ['Mi è stata rubata la borsa'], 'Literally "they have stolen the bag from me". Mi is the person who loses, like the Latin dative of disadvantage.'],
+    ['Dov\'è l\'ufficio oggetti smarriti?', 'Where is the lost property office?', ['Dove si trova l\'ufficio oggetti smarriti?'], ''],
+    ['Vorrei fare una denuncia.', 'I would like to report a crime. (to the police)', ['Devo fare una denuncia', 'Vorrei sporgere denuncia'], 'You need a copy of the denuncia for an insurance claim.'],
+    ['L\'ho lasciato sul sedile.', 'I left it on the seat. (a rucksack)', ['L\'ho dimenticato sul sedile'], 'For a bag: l\'ho lasciata. The participle agrees with the object before it.'],
+    ['È di pelle marrone.', 'It is made of brown leather.', ['È in pelle marrone'], 'Pelle is both "skin" and "leather". Marrone does not change here.'],
+    ['Quando l\'ha visto l\'ultima volta?', 'When did you last see it? (formal, a rucksack)', ['Quand\'è l\'ultima volta che l\'ha visto?'], ''],
+    ['Qualcuno l\'ha trovato?', 'Has anyone found it? (a rucksack)', ['L\'ha trovato qualcuno?'], ''],
+    ['Mi può avvisare se lo trovate?', 'Can you let me know if you find it?', ['Può avvisarmi se lo trovate?'], 'Trovate is voi: the people in the office.'],
+    ['Che sollievo!', 'What a relief!', [], '']
+  ],
+  questions: [
+    ['Where was he sitting?', 'By the window', ['By the door', 'In the first carriage', 'In the restaurant car'], 'Vicino al finestrino.'],
+    ['What is wrong with the rucksack?', 'The zip is broken', ['A strap is missing', 'It is torn', 'The pocket is stained'], 'Una cerniera rotta.'],
+    ['How does she know that it is his?', 'His name is in the book', ['His address is on the label', 'His passport is inside', 'He knows what it cost'], 'Nel libro c\'è scritto un nome? Sì, c\'è il mio.']
+  ],
+  notice: ['<i lang="it">È partito, ho dimenticato, me ne sono accorto</i>: verbs of leaving and arriving, and all reflexives, take <i lang="it">essere</i>.', '<i lang="it">Accorgersi di qualcosa</i>: the thing noticed becomes <i lang="it">ne</i>, and <i lang="it">mi</i> before <i lang="it">ne</i> becomes <i lang="it">me</i>.', '<i lang="it">Il finestrino</i> is the window of a train or car; <i lang="it">la finestra</i> is the window of a house; <i lang="it">la vetrina</i> is a shop window. Latin <i lang="la">fenestra</i> served for the first two.', '<i lang="it">È il Suo</i>: the possessive alone, with its article, is "yours".'] }
 ];

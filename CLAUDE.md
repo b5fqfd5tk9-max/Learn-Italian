@@ -37,7 +37,7 @@ A static web app: no build step, no dependencies. The only request to another si
 
 ## Plans
 - Version 2 is done: recorded audio, dictation, record and compare.
-- Version 3, first part done: restaurant, pharmacy, clothes shop, telephone. Still possible: doctor, opinions, telling a story and so on.
+- Version 3, first part done: restaurant, pharmacy, clothes shop, telephone. Second part done in version 20: doctor, opinions on a film, viewing a flat, lost property, two more texts, and `VOCAB_C` (words outside the Edexcel themes; its first theme is number `EDEXCEL`). Their 335 recordings (8,396 characters) wait for the owner's agreement; until then the device's voice reads them. Afterwards set `WAITING` in `tests/check.js` to 0.
 
 ## Look
 Riviera scheme: sea blue, lemon, white; the dark theme is the same harbour at night. All colours are variables in `css/theme.css`; the harbour is `js/scene.js`. From 62rem wide the app has its own layout (end of `css/app.css`): a menu on the left, and in a session three columns (centred on wide screens; `.rail`, the question, `.rulebox`). The rule must never show before the question is answered; on a phone it is a "Show the rule" fold after the answer.
@@ -53,7 +53,7 @@ The Today page shows `img/portofino.jpg` (Portofino 02 by Wiki rkit, Wikimedia C
 - `js/remind.js` registers a device in `reminders.json` in the owner's private repository; a timer there (the workflow text is `TIMER` in that file) downloads and runs `reminders/send.mjs` from this repository's `main`. A change to `send.mjs` is therefore live at once; a change to `TIMER` has to be added again by hand.
 - The signing key lives only in that private file, never here. `node tests/reminders.mjs` checks the sending side.
 - The Greek review app (private repository `kcs-classics`, `public/review/greek-app.js`) adds itself to `reminders.json` with `app: 'greek'` and the shared key; its progress is `greek-progress.json` beside this app's.
-- Practice room (repository `practice-room`, `js/remind.js` there) makes its own key and a code, which is pasted into Settings here (`Remind.add`); its entry in `reminders.json` has `app: 'practice'` and its own `keys`. Its messages come every morning. A device that answers 404 or 410 is skipped until its address changes.
+- Practice room (repository `practice-room`, `js/remind.js` there) makes its own key and a code, which is pasted into Settings here (`Remind.add`); its entry in `reminders.json` has `app: 'practice'` and its own `keys`. When that app is linked to the same repository it adds itself with no code, and `send.mjs` stays quiet once `practice-progress.json` has a session for the day; otherwise its messages come every morning. A device that answers 404 or 410 is skipped until its address changes.
 - 6 in the morning, UK time, winter and summer: several runs, the first good one sends, `reminders-sent.json` keeps the others quiet.
 
 ## Spoken answers
@@ -61,6 +61,6 @@ The Today page shows `img/portofino.jpg` (Portofino 02 by Wiki rkit, Wikimedia C
 - "I said it aloud" is never counted as right: `done(s, null)` and `Store.grade(key, null)` leave the item due.
 
 ## Comprehension
-- `content/comprehension.js` (the conversations) and `content/stories.js` (six longer texts) hold the questions; the formats are explained at the top of the first. `js/comp.js` finds and marks them. `ear` is GCSE style, heard without the text; `close` is A Level style, with the text open. Card key `c:<text>:<list><row>`: add rows at the END only.
+- `content/comprehension.js` (the conversations) and `content/stories.js` (eight longer texts) hold the questions; the formats are explained at the top of the first. `js/comp.js` finds and marks them. `ear` is GCSE style, heard without the text; `close` is A Level style, with the text open. Card key `c:<text>:<list><row>`: add rows at the END only.
 - The app marks everything: short Italian answers by key points, as a mark scheme does. Never ask the learner to judge them.
 - The longer texts are recorded like the conversations; `v` is the narrator's voice.

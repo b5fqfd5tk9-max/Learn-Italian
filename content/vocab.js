@@ -625,11 +625,228 @@ cambiamento climatico|climate change|m|e
 risorsa|resource|f|e
 `;
 /* Entries of this file's own word lists that could not be found in Appendix 3 of the Edexcel specification (Issue 5). */
+/* Added later, for the gaps left by the Edexcel themes. Not checked against the specification. */
+const VOCAB_C = `
+## Body and health
+testa|head|f
+mano|hand|f
+occhio|eye|m
+orecchio|ear|m
+bocca|mouth|f
+naso|nose|m
+dente|tooth|m
+gola|throat|f
+schiena|back|f
+gamba|leg|f
+braccio|arm|m
+piede|foot|m
+ginocchio|knee|m
+stomaco|stomach|m
+cuore|heart|m
+capelli|hair|mpl
+faccia|face|f
+corpo|body|m
+salute|health|f
+febbre|fever;high temperature|f
+tosse|cough|f
+raffreddore|cold (illness)|m
+dolore|pain|m
+medicina|medicine|f
+ricetta|prescription;recipe|f
+dentista|dentist|m
+incidente|accident|m
+dito|finger|m|e
+spalla|shoulder|f|e
+collo|neck|m|e
+pelle|skin|f|e
+sangue|blood|m|e
+osso|bone|m|e
+influenza|flu|f|e
+compressa|tablet|f|e
+dieta|diet|f|e
+
+## House and home
+porta|door|f
+finestra|window|f
+cucina|kitchen|f
+bagno|bathroom|m
+soggiorno|living room|m
+camera da letto|bedroom|f
+letto|bed|m
+tavolo|table|m
+sedia|chair|f
+divano|sofa|m
+armadio|wardrobe|m
+chiave|key|f
+scala|staircase;ladder|f
+piano|floor (storey)|m
+luce|light|f
+doccia|shower|f
+specchio|mirror|m
+frigorifero|fridge|m
+affitto|rent|m|e
+ascensore|lift|m|e
+cortile|courtyard|m|e
+muro|wall|m|e
+tetto|roof|m|e
+pavimento|floor (surface)|m|e
+riscaldamento|heating|m|e
+lavatrice|washing machine|f|e
+forno|oven|m|e
+cuscino|pillow;cushion|m|e
+coperta|blanket|f|e
+asciugamano|towel|m|e
+cassetto|drawer|m|e
+
+## Everyday actions
+mettere|to put|v
+portare|to bring;to carry;to wear|v
+dare|to give|v
+stare|to be (health or position)|v
+perdere|to lose;to miss|v
+lasciare|to leave (behind);to let|v
+chiamare|to call|v
+svegliarsi|to wake up|v
+alzarsi|to get up|v
+lavarsi|to wash oneself|v
+vestirsi|to get dressed|v
+sedersi|to sit down|v
+divertirsi|to enjoy oneself|v
+riposarsi|to rest|v
+sentirsi|to feel (well or ill)|v
+cambiare|to change|v
+usare|to use|v
+provare|to try|v
+mostrare|to show|v
+ricevere|to receive|v
+mandare|to send|v
+salire|to go up;to get on|v
+scendere|to go down;to get off|v
+ridere|to laugh|v
+piangere|to cry|v
+vincere|to win|v
+rompere|to break|v
+riuscire|to manage;to succeed|v|e
+accorgersi|to notice;to realise|v|e
+prestare|to lend|v|e
+restituire|to give back|v|e
+riparare|to repair|v|e
+nascere|to be born|v|e
+morire|to die|v|e
+crescere|to grow|v|e
+succedere|to happen|v|e
+raccontare|to tell (a story)|v|e
+sembrare|to seem|v|e
+affittare|to rent|v|e
+trasferirsi|to move (house)|v|e
+raggiungere|to reach|v|e
+sollevare|to lift|v|e
+
+## Feelings and opinions
+secondo me|in my opinion|x
+sono d'accordo|I agree|x
+non sono d'accordo|I disagree;I do not agree|x
+hai ragione|you are right|x
+ho paura|I am afraid|x
+ho bisogno di|I need|x
+ho voglia di|I feel like|x
+idea|idea|f
+opinione|opinion|f
+problema|problem|m
+paura|fear|f
+gioia|joy|f
+sorpresa|surprise|f
+gentile|kind|a
+bravo/a|good (at something);clever|a
+nervoso/a|nervous|a
+preoccupato/a|worried|a
+strano/a|strange|a
+sicuro/a|sure;safe|a
+forte|strong;loud|a
+debole|weak|a
+dunque|therefore|x|e
+comunque|anyway;in any case|x|e
+mentre|while|x|e
+finché|until;as long as|x|e
+benché|although|x|e
+a causa di|because of|x|e
+per esempio|for example|x|e
+da una parte|on the one hand|x|e
+dall'altra parte|on the other hand|x|e
+deluso/a|disappointed|a|e
+orgoglioso/a|proud|a|e
+geloso/a|jealous|a|e
+spaventato/a|frightened|a|e
+imbarazzato/a|embarrassed|a|e
+testardo/a|stubborn|a|e
+generoso/a|generous|a|e
+egoista|selfish|a|e
+
+## Nature and animals
+cane|dog|m
+gatto|cat|m
+cavallo|horse|m
+uccello|bird|m
+albero|tree|m
+fiore|flower|m
+erba|grass|f
+fiume|river|m
+isola|island|f
+cielo|sky|m
+luna|moon|f
+stella|star|f
+fuoco|fire|m
+pietra|stone|f
+sabbia|sand|f
+foglia|leaf|f|e
+mucca|cow|f|e
+pecora|sheep|f|e
+maiale|pig|m|e
+coniglio|rabbit|m|e
+ape|bee|f|e
+collina|hill|f|e
+bosco|wood (trees)|m|e
+onda|wave|f|e
+terremoto|earthquake|m|e
+vulcano|volcano|m|e
+
+## Art, history and society
+statua|statue|f
+quadro|painting|m
+mostra|exhibition|f
+secolo|century|m
+re|king|m
+legge|law|f
+governo|government|m
+notizia|piece of news|f
+documento|document|m
+diritto|right (entitlement)|m|e
+società|society|f|e
+cittadino|citizen|m|e
+immigrazione|immigration|f|e
+elezione|election|f|e
+sciopero|strike|m|e
+disoccupazione|unemployment|f|e
+salvare|to save (from danger)|v|e
+scoprire|to discover|v|e
+scoperta|discovery|f|e
+opera|work (of art);opera|f|e
+scavo|excavation|m|e
+impero|empire|m|e
+imperatore|emperor|m|e
+soldato|soldier|m|e
+battaglia|battle|f|e
+tempio|temple|m|e
+rovine|ruins|fpl|e
+bronzo|bronze|m|e
+marmo|marble|m|e
+`;
 const NOT_IN_SPEC = new Set(["avvocato|m", "bambina|f", "calzini|mpl", "cambiamento climatico|m", "carta di credito|f", "commessa|f", "commesso|m", "compagno di classe|m", "contadino|m", "cucinare|v", "economico/a|a", "fa caldo|x", "fa freddo|x", "fiducia|f", "gemello|m", "guardare|v", "importante|a", "infatti|x", "infermiera|f", "interessante|a", "invece|x", "lento/a|a", "libreria|f", "malato/a|a", "medico|m", "mestiere|m", "migliore|a", "pace|f", "peggiore|a", "pericoloso/a|a", "plastica|f", "poco|d", "poi|x", "povero/a|a", "risorsa|f", "romanzo|m", "saldi|mpl", "sconto|m", "sprecare|v", "stipendio|m", "va bene|x", "vicino di casa|m", "vuoto/a|a", "zaino|m"]);
 
 const { h, sample } = QE;
 const THEMES = [], ENTRIES = [];
-(VOCAB_A + '\n' + VOCAB_B).split('\n').forEach(line => {
+const EDEXCEL = 15;   // the first themes follow the specification; the rest were added for the app
+(VOCAB_A + '\n' + VOCAB_B + '\n' + VOCAB_C).split('\n').forEach(line => {
   line = line.trim(); if (!line) return;
   if (line.startsWith('## ')) { THEMES.push(line.slice(3)); return; }
   const f = line.split('|');
@@ -639,7 +856,7 @@ const NOUN = new Set(['m', 'f', 'mpl', 'fpl']);
 const LABEL = { noun: 'Noun', verb: 'Verb', adjective: 'Adjective', adverb: 'Adverb', other: 'Word or phrase' };
 const POSOPTS = [['all', 'All word types'], ['noun', 'Nouns'], ['verb', 'Verbs'], ['adjective', 'Adjectives'], ['adverb', 'Adverbs'], ['other', 'Phrases and other words']];
 const pos = e => NOUN.has(e.code) ? 'noun' : e.code === 'v' ? 'verb' : e.code === 'a' ? 'adjective' : e.code === 'd' ? 'adverb' : 'other';
-const inSpec = e => !NOT_IN_SPEC.has(e.it + '|' + e.code);
+const inSpec = e => e.theme < EDEXCEL && !NOT_IN_SPEC.has(e.it + '|' + e.code);
 const phrase = (a, w) => a.endsWith("'") ? a + w : a + ' ' + w;
 function article(e) {
   const w = e.it.toLowerCase(), vowel = /^[aeiouàèéìòù]/.test(w), sp = /^(z|gn|ps|pn|x|y)/.test(w) || /^s[^aeiouàèéìòù]/.test(w);
@@ -783,7 +1000,7 @@ function renderList(stage, ctx) {
     const p = pos(e), left = h('div');
     const en = e.en.join(', ');
     left.append(h('div', { class: 'it', lang: 'it', text: display(e) }));
-    const meta = h('div', { class: 'tag' }, LABEL[p] + (e.code === 'mpl' || e.code === 'fpl' ? ' (plural only)' : '') + (inSpec(e) ? '' : ', not in the Edexcel list'));
+    const meta = h('div', { class: 'tag' }, LABEL[p] + (e.code === 'mpl' || e.code === 'fpl' ? ' (plural only)' : '') + (inSpec(e) ? '' : e.theme < EDEXCEL ? ', not in the Edexcel list' : ', not checked against the Edexcel list'));
     if (hideEn) {
       const slot = h('span');
       const btn = h('button', { type: 'button', class: 'btn small', 'aria-label': 'Show the English for ' + display(e), onclick: () => { slot.textContent = en; btn.remove(); } }, 'Show');

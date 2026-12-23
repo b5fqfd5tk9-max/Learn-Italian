@@ -154,5 +154,65 @@ const COMP = {
       ['mc', 8, 'Why is it "Vuole che La richiami" and not richiama?', 'Volere che takes the subjunctive', ['The tu form is needed', 'The call is in the past', 'It is an order to the caller'], 'Wanting someone else to do something: che and the subjunctive.', 'subjuse'],
       ['mc', 9, 'Why does he say io in "richiamerò io"?', 'To stress that he will be the one to ring', ['Because the future needs a pronoun', 'Because it is more formal', 'Because the line is bad'], 'After the verb, io carries the weight: "I will ring back myself".', 'pronouns'],
       ['gr', 9, 'Put it in the noi form: "Richiamerò io."', ['Richiameremo noi.'], 'Verbs in -are change a to e in the future: richiameremo.', 'impf'],
-      ['gr', 7, 'Report his words. Begin with "Ha detto che": "Arriverò alle dieci."', ['Ha detto che arriverà alle dieci.', 'Ha detto che sarebbe arrivato alle dieci.', 'Ha detto che arriva alle dieci.'], 'The future can stay, because the arrival is still to come; from a point in the past, sarebbe arrivato.', 'tenses']] }
+      ['gr', 7, 'Report his words. Begin with "Ha detto che": "Arriverò alle dieci."', ['Ha detto che arriverà alle dieci.', 'Ha detto che sarebbe arrivato alle dieci.', 'Ha detto che arriva alle dieci.'], 'The future can stay, because the arrival is still to come; from a point in the past, sarebbe arrivato.', 'tenses']] },
+  doctor: {
+    ear: [
+      ['mc', 1, 'How long has his back been hurting?', 'A week', ['A day', 'Ten days', 'Two weeks'], 'Da una settimana.'],
+      ['gap', 3, 'divano', 'Spostare un divano: "to move a sofa".'],
+      ['tf', 4, 'It hurts when he walks.', 'F', 'No, solo quando mi siedo o mi piego.'],
+      ['mc', 12, 'How long should he go without sport?', 'Two weeks', ['Ten days', 'Two days', 'A month'], 'Per due settimane è meglio di no.'],
+      ['tf', 12, 'She tells him to stay in bed.', 'F', 'Cammini ogni giorno: he should walk every day.'],
+      ['tf', [10, 15], 'He has to pay for the visit.', 'N', 'Nothing is said about paying.']],
+    close: [
+      ['it', 3, 'Che cosa ha spostato il paziente?', 'Un divano.', ['divan\\w*|sof\\w*'], 'Spostare: "to move something".'],
+      ['mc', 1, 'Why is it "mi fa male" and not "mi ha fatto male"?', 'His back still hurts', ['It has stopped hurting', 'It hurt only once', 'It is more polite'], 'Da and the present: it began a week ago and goes on.', 'tenses'],
+      ['mc', 14, 'What is she doing when she says "niente divani"?', 'Joking about how he hurt himself', ['Telling him to sell the sofa', 'Forbidding him to sit down', 'Changing the subject'], 'He moved a sofa, and that began it.'],
+      ['gr', 12, 'Say it to a friend: "Cammini ogni giorno."', ['Cammina ogni giorno.'], 'The tu command of -are verbs ends in -a.', 'imper'],
+      ['gr', 12, 'Say it to a friend: "Non resti seduto."', ['Non restare seduto.'], 'With tu, a negative command is non and the infinitive.', 'imper'],
+      ['gr', 7, 'Replace una compressa with ne: "Ho preso una compressa."', ['Ne ho presa una.'], 'Ne replaces the noun; una stays, and the participle agrees.', 'pronouns']] },
+  film: {
+    ear: [
+      ['mc', 1, 'What did he like?', 'The actors', ['The ending', 'The story', 'The length'], 'Gli attori erano bravissimi.'],
+      ['tf', 2, 'Chiara also found the film long.', 'F', 'A me è sembrato breve.'],
+      ['gap', 5, 'musica', 'La musica era stupenda.'],
+      ['mc', 4, 'What did Chiara dislike about last year\'s film?', 'Nothing happened in it', ['It was too sad', 'The music was too loud', 'It lasted three hours'], 'Non succedeva nulla.'],
+      ['tf', 13, 'He will pay for the meal.', 'T', 'Offro io.'],
+      ['tf', [10, 11], 'They have chosen the next film.', 'N', 'He is to choose, but no title is given.']],
+    close: [
+      ['it', 7, 'Secondo lui, che cosa ha fatto la donna alla fine del film?', 'È partita.', ['partit\\w*|andat\\w*|part\\w*|lasciat\\w*'], 'Credo che lei sia partita: the past subjunctive.'],
+      ['mc', 9, 'What does ne stand for in "non me ne sono accorto"?', 'The suitcase behind the door', ['The cinema', 'The music', 'Chiara'], 'Accorgersi di qualcosa, so di and the thing become ne.', 'pronouns'],
+      ['mc', 2, 'Why is it sia in "Penso che sia il suo film migliore"?', 'It follows an opinion with che', ['It is a wish', 'It is a polite request', 'Film is plural'], 'Pensare che takes the subjunctive.', 'subjuse'],
+      ['mc', 12, 'What does "una fame da lupo" mean?', 'Great hunger', ['A bad mood', 'A strong smell', 'A fear of the dark'], 'The hunger of a wolf.'],
+      ['gr', 8, 'Begin with "Secondo me": "Credo che sia rimasta."', ['Secondo me è rimasta.'], 'Secondo me takes the indicative.', 'subjuse'],
+      ['gr', 4, 'Now it is about the music: "Quello non mi è piaciuto."', ['La musica non mi è piaciuta.', 'Quella non mi è piaciuta.'], 'The participle agrees with what is liked.', 'pp']] },
+  flat: {
+    ear: [
+      ['tf', 2, 'There is a lift.', 'F', 'Purtroppo no.'],
+      ['mc', 4, 'What does the large bedroom look onto?', 'The courtyard', ['The street', 'A garden', 'A church'], 'Una grande, che dà sul cortile.'],
+      ['mc', 8, 'How much is the rent?', '700 euros a month', ['600 euros a month', '760 euros a month', '1,700 euros a month'], 'Settecento euro.'],
+      ['gap', 11, 'gatto', 'Ho un gatto.'],
+      ['mc', 13, 'When would he like to move in?', 'Early in March', ['At the end of March', 'Early in May', 'Tomorrow'], 'All\'inizio di marzo.'],
+      ['tf', [0, 15], 'The owner lives in the same building.', 'N', 'She does not say where she lives.']],
+    close: [
+      ['it', 14, 'Perché deve chiamare entro mezzogiorno?', 'Perché ci sono altre due persone interessate.', ['altr\\w*|person\\w*|interessat\\w*'], 'Entro: "no later than".'],
+      ['mc', 4, 'What does dare mean in "dà sul cortile"?', 'To look onto', ['To give', 'To belong to', 'To fall into'], 'Dare su: "to look onto", of a window or room.'],
+      ['mc', 8, 'Why is it "si pagano" and not "si paga"?', 'Two things are paid', ['It is formal', 'It is in the future', 'The owner pays'], 'La luce e il gas: the verb agrees with them.', 'si'],
+      ['mc', 13, 'What does ci stand for in "posso pensarci"?', 'The flat, or taking it', ['The two of us', 'The cat', 'That place'], 'Pensare a qualcosa: ci replaces a and the thing.', 'pronouns'],
+      ['gr', 11, 'Now ask about one cat: "Si possono tenere animali?"', ['Si può tenere un gatto?'], 'A singular noun takes a singular verb.', 'si'],
+      ['gr', 13, 'Move the pronoun to its other place: "Posso pensarci?"', ['Ci posso pensare?'], 'Both places are correct with potere.', 'neg']] },
+  lost: {
+    ear: [
+      ['mc', 1, 'Where did he leave his rucksack?', 'On a train', ['On a bus', 'In a bar', 'In a museum'], 'Sul treno per Firenze.'],
+      ['mc', 3, 'What time did the train leave?', 'About six in the evening', ['About six in the morning', 'About seven in the evening', 'At midday'], 'Verso le sei di sera.'],
+      ['gap', 7, 'tasca', 'Una tasca grande davanti: "a large pocket at the front".'],
+      ['tf', 10, 'His identity card was in the rucksack.', 'F', 'Niente documenti, and he shows it at the end.'],
+      ['mc', 12, 'When was the rucksack handed in?', 'This morning', ['Last night', 'Yesterday afternoon', 'It was not handed in'], 'Stamattina qualcuno ha consegnato uno zaino verde.'],
+      ['tf', 12, 'A cleaner found the rucksack.', 'N', 'Qualcuno: we are not told who.']],
+    close: [
+      ['it', 13, 'Dove c\'è scritto il suo nome?', 'Sulla prima pagina del libro.', ['libr\\w*|pagin\\w*'], 'C\'è il mio (nome).'],
+      ['it', 11, 'Quando si è accorto di non avere lo zaino?', 'Appena è uscito dalla stazione.', ['stazion\\w*|uscit\\w*|usc\\w*'], 'Appena: "as soon as".'],
+      ['mc', 5, 'Why is it ero and not sono stato?', 'It describes where he was at the time', ['It happened several times', 'It is more polite', 'It was a mistake'], 'The imperfect for a state in the past.', 'tenses'],
+      ['mc', 11, 'In "me ne sono accorto", what does ne stand for?', 'Having left the rucksack behind', ['The station', 'The book', 'The train to Florence'], 'Accorgersi di qualcosa.', 'pronouns'],
+      ['gr', 11, 'Now a woman is speaking: "Sono uscito dalla stazione."', ['Sono uscita dalla stazione.'], 'With essere the participle agrees with the subject.', 'pp'],
+      ['gr', 1, 'Replace lo zaino with a pronoun: "Ho dimenticato lo zaino sul treno."', ['L\'ho dimenticato sul treno.', 'Lo ho dimenticato sul treno.'], 'Lo becomes l\' before ho.', 'pronouns']] }
 };
