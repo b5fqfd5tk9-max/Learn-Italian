@@ -119,6 +119,38 @@ function phraseQ(sid, n) {
   const s = SITUATIONS.find(x => x.id === sid), p = s && s.phrases[n]; if (!p) return null;
   return sentence({ part: 'Conversation', en: p[1], ans: [p[0]].concat(p[2]), note: p[3], after: ok => Store.grade('p:' + sid + ':' + n, ok) });
 }
+/* ---------- explanations: the Italian that a question is about, as [Italian, English] ---------- */
+function texts(s) {
+  if (s.dictation) return [[s.l.text, s.l.en]]; if (s.sentence) return [[s.ans[0], s.en]];
+  const q = s.q; /* while a conversation is still being heard, its text would give away the next questions */ if (q) return q.at[1] - q.at[0] > 4 && !q.close && s.part !== 'Review' ? [] : q.p.lines.slice(q.at[0], q.at[1] + 1).map(l => [Speech.plain(l[1]), l[2]]);
+  const it = s.it; if (!it || it.kind === 'understand') return [];
+  if (it.kind === 'meaning') return [[it.prompt, it.answers[0]]]; if (it.kind === 'word') return [[s.full || it.answers[0], it.prompt]];
+  const full = /___/.test(it.prompt); return [[full ? it.prompt.replace(/\s+\([^)]*\)\s*$/, '').replace(/_+/, it.answers[0]).replace(/' (?=\S)/, "'") : it.say || it.answers[0], full || it.kind === 'phrase' ? String(it.gloss || '').replace(/^Write the whole phrase: /, '') : '']];
+}
+const wordRows = (rows, f) => h('dl', { class: 'glossed' }, rows.flatMap(r => { const d = f(r); return d ? [h('dt', { lang: 'it', text: r.it }), h('dd', {}, d)] : []; }));
+function meaningOf(s, txt) {
+  if (txt.length > 2) return perLine(txt, it => wordRows(Explain.parse(it), r => r.en));
+  const out = txt.flatMap(([it, en]) => [h('div', { class: 'exl' }, h('span', { class: 'it', lang: 'it', text: it }), Speech.ready(it) ? hear(it) : null), en ? h('p', { class: 'meta', text: en }) : null, wordRows(Explain.parse(it, asked(s)), r => r.en ? (r.lem && QE.norm(r.lem) !== QE.norm(r.it) ? [h('i', { lang: 'it', text: r.lem }), ': ' + r.en] : r.en) : '')]);
+  if (txt.length === 1 && txt[0][0].split(' ').length < 4) {   // a single form or word: show it at work
+    const it = s.it, w = it && it.kind !== 'meaning' ? it.answers[0] : txt[0][0], x = Explain.example(w, txt[0][0]) || Explain.example(w.replace(/^(il|lo|la|i|gli|le) |^l'/, ''), txt[0][0]);
+    if (x) out.push(h('p', { class: 'lab acc', text: 'In a sentence' }), h('div', { class: 'exl' }, h('span', { class: 'it', lang: 'it', text: x[0] }), Speech.ready(x[0]) ? hear(x[0]) : null), h('p', { class: 'meta', text: x[1] }));
+  }
+  return out;
+}
+const perLine = (txt, f) => txt.map(([it, en]) => { const d = h('details', { class: 'fold' }, h('summary', { lang: 'it', text: it })); d.addEventListener('toggle', () => { if (d.open && d.children.length === 1) d.append(...[en ? h('p', { class: 'meta', text: en }) : null, f(it)].filter(Boolean)); }); return d; });
+const asked = s => s.it && s.rule && s.it.kind !== 'understand' && s.it.lang !== 'en-GB' ? Why.asked(s.rule.t, s.it) : null;
+function grammarOf(s, txt) {
+  const A = asked(s), out = [], ans = s.it ? Explain.tokens(s.it.answers[0]).map(QE.norm) : [];
+  if (txt.length > 2) return perLine(txt, it => wordRows(Explain.parse(it), r => r.gr ? Why.show(r.gr) : ''));
+  txt.forEach(([it]) => {
+    const rows = Explain.parse(it, A); if (txt.length > 1) out.push(h('p', { class: 'it', lang: 'it', text: it }));
+    out.push(wordRows(rows, r => r.gr ? Why.show(r.gr.replace(/^([[{]?)([a-z])/, (m, a, b) => a + (a === '{' ? b : b.toUpperCase()))) : ''));
+    const main = txt.length === 1 && s.it && rows.find(r => r.k === 'v' && ans.includes(QE.norm(r.it.split(' ').pop()))), t = main && Explain.table(main);
+    if (t) out.push(h('p', { class: 'lab acc', text: t.title }), h('ol', { class: 'six' }, t.forms.map((f, i) => h('li', { class: i === t.at ? 'on' : null }, h('span', { text: ['io', 'tu', 'lui / lei', 'noi', 'voi', 'loro'][i] }), h('b', { lang: 'it', text: f })))));
+  });
+  return out;
+}
+
 /* Mark the words of an attempt that are not in the closest accepted answer. */
 function compare(given, answers) {
   const A = clean(given).split(' ');
@@ -304,7 +336,7 @@ function compScreen(key, part) {
   const above = () => q.close ? [whole ? h('details', { class: 'fold' }, h('summary', { text: 'The text' }), lineBox(q.p, a, b)) : lineBox(q.p, a, b)]
     : [h('p', { class: 'meta', text: q.p.title }), h('div', { class: 'acts' }, playB('Hear it all', q.p, 0, n - 1), b - a < n - 1 ? playB('Hear this part', q.p, a, b) : null), q.kind === 'tf' ? h('p', { class: 'lab', text: 'True, false or not mentioned?' }) : null].filter(Boolean);
   const below = () => whole ? null : q.close ? h('details', { class: 'tiny' }, h('summary', { text: 'The lines in English' }), h('p', { class: 'meta', text: q.p.lines.slice(a, b + 1).map(l => l[2]).join(' ') })) : lineBox(q.p, a, b, true);
-  const s = { part, above, below, noRetry: true, after: ok => Store.mistake(key, ok) }; if (q.topic) s.rule = { t: q.topic };
+  const s = { q, part, above, below, noRetry: true, after: ok => Store.mistake(key, ok) }; if (q.topic) s.rule = { t: q.topic };
   if (q.choices) s.it = { prompt: q.prompt, answers: q.ans, choices: q.choices, fixed: q.fixed, explain: q.note, lang: q.lang, plang: q.itq ? 'it' : null }; else s.open = q;
   return s;
 }
@@ -354,7 +386,7 @@ function run(list, o) {
   document.body.classList.toggle('plainrun', !!o.quiet);
   $('toast').classList.remove('on'); document.body.classList.add('insession'); root.hidden = false; $('app').hidden = true;
   function finish(early) {
-    Speech.stop(); Mic.stop(); KEYS = {}; Store.save(); document.body.classList.remove('insession'); root.hidden = true; $('app').hidden = false;
+    flush(); Speech.stop(); Mic.stop(); KEYS = {}; Store.save(); document.body.classList.remove('insession'); root.hidden = true; $('app').hidden = false;
     if (o.end) o.end(tally, early); render(); window.scrollTo(0, 0);
   }
   /* On a computer: the parts of the session on the left, the rule on the right. The rule appears once the question has been answered. */
@@ -368,14 +400,30 @@ function run(list, o) {
     else side.replaceChildren(s.rule ? h('p', { class: 'meta', text: 'The rule appears here once you have answered.' }) : '', html('div', 'pic', SCENE));
     side.scrollTop = 0;
   }
-  const phoneRule = s => s.rule ? h('details', { class: 'fold narrow' }, h('summary', { text: 'Show the rule' }), ruleNotes(s.rule)) : '';
+  /* An answer is counted when the next screen is asked for, so that Mark as correct can still change it. */
+  let held = null;
+  function hold(s, ok) { if (o.quiet) return done(s, ok); drawRule(s, true); held = { s, ok: !!ok }; }
+  function flush() { const x = held; held = null; if (x) done(x.s, x.ok); }
+  /* Under an answer: explain the rule, the sentence or the grammar, and mark as correct. box: the verdict, given when the mark may be changed. */
+  function helps(s, box) {
+    const txt = texts(s), panel = h('div', { class: 'helpbox', hidden: true }), row = h('div', { class: 'helps', role: 'group', 'aria-label': 'Help with this one' }), bs = []; let on = null;
+    const tab = (label, make, cls) => { const b = h('button', { type: 'button', class: 'help' + (cls || ''), 'aria-expanded': 'false', onclick: () => {
+      bs.forEach(x => x.setAttribute('aria-expanded', 'false')); if (on === b) { on = null; panel.hidden = true; return; }
+      on = b; b.setAttribute('aria-expanded', 'true'); panel.replaceChildren(...make().filter(Boolean)); panel.hidden = false; panel.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }, label); bs.push(b); row.append(b); };
+    const found = s.rule || !txt.length ? [] : Explain.rules(txt.map(x => x[0]).join(' '));
+    if (s.rule || found.length) tab('Explain rule', () => s.rule ? [ruleNotes(s.rule), latinBox(s.rule.t)] : found.flatMap(k => [h('p', { class: 'lab acc', text: topicTitle(k.split('.')[0]) + ': ' + stepName(k) }), noteSections(k.split('.')[0], stepOf(k).s)]), s.rule ? ' narrow' : '');
+    if (txt.length) { tab('Explain sentence', () => meaningOf(s, txt)); if (txt.some(x => Explain.parse(x[0]).some(r => r.gr))) tab('Explain grammar', () => grammarOf(s, txt)); }
+    if (box && !s.again) {
+      const st = box.querySelector('strong'), was = [box.className, st.textContent], b = h('button', { type: 'button', class: 'help markit', onclick: () => { if (!held) return; held.ok = !held.ok; box.className = held.ok ? 'verdict good' : was[0]; st.textContent = held.ok ? 'Marked as correct.' : was[1]; b.textContent = held.ok ? 'Undo' : 'Mark as correct'; } }, 'Mark as correct'); row.append(b);
+    }
+    return row.childNodes.length ? h('div', { class: 'helpwrap' }, row, panel) : '';
+  }
   const keysLine = (s, say) => h('p', { class: 'keys', 'aria-hidden': 'true' }, [['Enter', 'continue'], say && ['L', 'listen'], say && canSay(say) && ['R', 'record'], s.rule && ['N', 'hide or show the rule']].filter(Boolean).map(([k, t]) => h('span', {}, h('kbd', { text: k }), t)));
   function advance() {
-    const s = list[i]; if (s.pid) { const d = Store.day(); d.parts[s.pid] = 1; }
+    flush(); const s = list[i]; if (s.pid) { const d = Store.day(); d.parts[s.pid] = 1; }
     i++; Store.save(); show();
   }
   function done(s, ok) {
-    if (!o.quiet) drawRule(s, true);
     if (ok === null) { if (s.after && !s.again) s.after(null); Store.save(); return; }   // not tested: neither right nor wrong
     const counts = !s.probe || (s.proof && ok);   // not knowing a word that has not been taught yet is no mistake
     if (!o.quiet && counts) Store.count(ok);
@@ -418,12 +466,12 @@ function run(list, o) {
     card.append(h('p', { class: 'prompt', text: it.prompt, lang: it.plang }), it.gloss ? h('p', { class: 'meta', text: it.gloss }) : '');
     let over = false;
     function result(given, ok) {
-      over = true; done(s, ok);
+      over = true; hold(s, ok);
       if (o.quiet) return advance();
       const box = h('div', { class: 'verdict ' + (ok ? 'good' : s.probe ? 'plain' : 'bad') }, h('strong', { text: ok ? 'Right.' : s.probe ? (s.proof ? 'One to practise:' : 'A new word:') : given ? 'Not quite.' : 'The answer is:' }));
-      if (!ok) box.append(h('p', {}, h('span', { class: 'it', lang: it.lang || 'it', text: s.full || it.answers[0] })), Why.show(given && !s.above && Why.note(s.rule ? s.rule.t : '', it, given, !useChoice)));
+      if (!ok) box.append(h('p', {}, h('span', { class: 'it', lang: it.lang || 'it', text: s.full || it.answers[0] })), Why.show(given && !s.above && (() => { const c = useChoice ? { word: given } : Allow.core(it, given); return c.wrong && Allow.fits(it, c.word) ? '{' + c.word + '} is right, but {' + c.wrong + '} is the wrong person: the question asks for [' + c.who.join(' / ') + '].' : Why.note(s.rule ? s.rule.t : '', it, c.word, !useChoice); })()));
       const nx = btn('Continue', advance);
-      fb.replaceChildren(box, it.explain ? h('p', { class: 'explain', text: it.explain }) : '', s.below && s.below() || '', it.say && canSay(it.say) ? h('div', { class: 'wide' }, sayIt(it.say)) : '', h('div', { class: 'acts foot' }, nx, it.say ? hear(it.say) : null), phoneRule(s), keysLine(s, it.say));
+      fb.replaceChildren(box, it.explain ? h('p', { class: 'explain', text: it.explain }) : '', s.below && s.below() || '', it.say && canSay(it.say) ? h('div', { class: 'wide' }, sayIt(it.say)) : '', h('div', { class: 'acts foot' }, nx, it.say ? hear(it.say) : null), helps(s, !ok && given && !(s.probe && useChoice) ? box : null), keysLine(s, it.say));
       KEYS = { enter: advance }; if (it.say && (ok || s.probe)) Speech.say(it.say); nx.focus({ preventScroll: true }); nx.scrollIntoView({ block: 'nearest' });
     }
     if (useChoice) {
@@ -440,7 +488,7 @@ function run(list, o) {
       const inp = field('Your answer'), hint = h('p', { class: 'hint', role: 'status' }); let warned = false;
       const check = () => {
         if (over) return; if (!inp.value.trim()) { inp.focus(); return; }
-        const j = judge(inp.value.replace(/[.!?]+$/, ''), it.answers.map(a => a.replace(/[.!?]+$/, '')));
+        const j = Allow.fits(it, inp.value) ? { ok: true } : Allow.fits(it, inp.value, Allow.strip) ? { ok: false, accent: true } : { ok: false };
         const art = it.bare && norm(inp.value) === norm(it.bare);
         if (!j.ok && (j.accent || art) && !warned && !o.quiet) { warned = true; hint.textContent = j.accent ? 'Almost. Check the accents.' : 'Right word. Now add the article.'; inp.focus(); return; }
         inp.disabled = true; row.remove(); hint.textContent = ''; result(inp.value.trim(), j.ok || (o.quiet && !!j.accent));
@@ -457,17 +505,17 @@ function run(list, o) {
     card.append(...s.above(), h('p', { class: 'prompt', text: q.prompt, lang: q.itq ? 'it' : null }), gap ? h('p', { class: 'gapline', lang: 'it', text: q.gap }) : '', q.keys ? h('p', { class: 'meta', text: 'Answer in Italian. A few words are enough.' }) : '');
     const inp = gap ? field('The missing word') : h('textarea', { class: 'in', rows: '2', lang: 'it', autocomplete: 'off', autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'done', 'aria-label': 'Your answer in Italian' }), hint = h('p', { class: 'hint', role: 'status' });
     function end(given, ok) {
-      over = true; Speech.stop(); inp.disabled = true; row.remove(); accs.remove(); hint.textContent = ''; done(s, ok);
+      over = true; Speech.stop(); inp.disabled = true; row.remove(); accs.remove(); hint.textContent = ''; hold(s, ok);
       const it = t => h('span', { class: 'it', lang: 'it', text: t }), same = clean(given) === clean(q.ans[0]), box = h('div', { class: 'verdict ' + (ok ? 'good' : 'bad') }, h('strong', { text: ok ? 'Right.' : given ? 'Not quite.' : 'The answer is:' }));
       if (!ok && given && !gap && !q.keys) { const c = compare(given, q.ans); box.append(h('p', {}, h('span', { class: 'who', text: 'You' }), c.node), h('p', {}, h('span', { class: 'who', text: 'Answer' }), it(c.best))); }
       else if (!ok || (q.keys && !same)) box.append(h('p', {}, q.keys ? h('span', { class: 'who', text: 'Model answer' }) : null, it(q.ans[0])));
       const others = q.keys ? [] : q.ans.filter(a => clean(a) !== clean(ok ? given : q.ans[0])), nx = btn('Continue', advance);
-      fb.replaceChildren(box, !gap && others.length ? h('p', { class: 'meta' }, 'Also right: ', h('span', { lang: 'it', text: others.join(' ') })) : '', h('p', { class: 'explain', text: q.note }), s.below() || '', h('div', { class: 'acts foot' }, nx), phoneRule(s), keysLine(s));
+      fb.replaceChildren(box, !gap && others.length ? h('p', { class: 'meta' }, 'Also right: ', h('span', { lang: 'it', text: others.join(' ') })) : '', h('p', { class: 'explain', text: q.note }), s.below() || '', h('div', { class: 'acts foot' }, nx), helps(s, !ok && given ? box : null), keysLine(s));
       KEYS = { enter: advance }; nx.focus({ preventScroll: true }); nx.scrollIntoView({ block: 'nearest' });
     }
     function check() {
       if (over) return; const given = inp.value.trim(); if (!given) { inp.focus(); return; }
-      const m = Comp.mark(q, given, spoken); if (m === 'ok') return end(given, true);
+      const m = gap && Allow.gap(q.gap, q.ans, given) ? 'ok' : Comp.mark(q, given, spoken); if (m === 'ok') return end(given, true);
       if (!tried) { tried = true; hint.textContent = m === 'near' ? 'Almost. Check the accents.' : q.keys ? 'The key point is not there yet. Look again, or check your spelling.' : 'Not yet. Try once more.'; inp.focus(); return; }
       end(given, false);
     }
@@ -485,11 +533,11 @@ function run(list, o) {
       if (over) return; over = true;
       let given = inp.value.trim(); const acc = s.ans.map(clean), fit = !aloud && spoken && given ? Heard.fits(given, s.ans) : '';
       if (spoken && given && !fit && !aloud) { given = Heard.words(given)[0]; const first = !heard; heard = given; if (first) { over = false; hint.textContent = 'That does not match yet. If your device misheard you, change it or say it again. If it is what you meant, press Check.'; return; } }
-      const g = clean(given), ok = !aloud && (acc.includes(g) || !!fit), near = !aloud && !ok && given && acc.some(a => strip(a) === strip(g));
+      const g = clean(given), ok = !aloud && (acc.includes(g) || !!fit || (!!given && Allow.sentence(given, s.ans))), near = !aloud && !ok && given && acc.some(a => strip(a) === strip(g));
       if (near && !warned) { over = false; warned = true; hint.textContent = 'Almost. Check the accents.'; inp.focus(); return; }
       const w = given && !ok && !near ? Why.sentence(given, s.ans) : null, wrong = near || !!(w && w.sure);   // the app marks what it can be sure of
       hint.textContent = ''; inp.disabled = true; row.remove(); accs.remove(); if (aloud) inp.remove();
-      const box = h('div', { class: 'verdict ' + (ok ? 'good' : wrong ? 'bad' : 'plain') }, h('strong', { text: ok ? (fit && !acc.includes(g) ? 'Right.' : 'Exactly right.') : aloud ? 'A model answer:' : wrong ? 'Not quite.' : given ? 'Compare it with a model answer.' : 'A model answer:' }));
+      const box = h('div', { class: 'verdict ' + (ok ? 'good' : wrong ? 'bad' : 'plain') }, h('strong', { text: ok ? (acc.includes(g) ? 'Exactly right.' : 'Right.') : aloud ? 'A model answer:' : wrong ? 'Not quite.' : given ? 'Compare it with a model answer.' : 'A model answer:' }));
       if (given && !ok && !aloud) { const c = compare(given, s.ans); box.append(h('p', {}, h('span', { class: 'who', text: 'You' }), c.node), h('p', {}, h('span', { class: 'who', text: 'Model' }), h('span', { class: 'it', lang: 'it', text: c.best })), Why.show(near ? 'The letters are right: check the [accents].' : w.note)); }
       else if (ok && fit && !acc.includes(g)) box.append(h('p', {}, h('span', { class: 'who', text: 'Written' }), h('span', { class: 'it', lang: 'it', text: fit })));
       else if (!ok) box.append(h('p', {}, h('span', { class: 'it', lang: 'it', text: s.ans[0] })));
@@ -498,11 +546,11 @@ function run(list, o) {
       Speech.say(s.ans[0], { v: s.v });
       if (Mic.can() && Speech.ready(s.ans[0])) fb.append(sayIt(s.ans[0], s.v));
       let main;
-      if (ok) { main = btn('Continue', () => settle(true)); fb.append(h('div', { class: 'acts foot' }, main, hear(s.ans[0], s.v))); KEYS = { enter: () => settle(true) }; }
-      else if (wrong || (!given && !aloud)) { main = btn('Continue', () => settle(false)); fb.append(h('div', { class: 'acts foot' }, main, hear(s.ans[0], s.v))); KEYS = { enter: () => settle(false) }; }
+      if (ok) { hold(s, true); main = btn('Continue', advance); fb.append(h('div', { class: 'acts foot' }, main, hear(s.ans[0], s.v))); KEYS = { enter: advance }; }
+      else if (wrong || (!given && !aloud)) { hold(s, false); main = btn('Continue', advance); fb.append(h('div', { class: 'acts foot' }, main, hear(s.ans[0], s.v))); KEYS = { enter: advance }; }
       else if (aloud) { main = btn('Continue', () => settle(null)); fb.append(h('p', { class: 'meta', text: 'This one is not counted, because the app did not hear it. ' + (s.cue ? '' : 'You will be asked again another day.') }), h('div', { class: 'acts foot' }, main, hear(s.ans[0], s.v))); KEYS = { enter: () => settle(null) }; }
-      else { main = btn('I was right', () => settle(true)); fb.append(h('p', { class: 'meta', text: 'Different wording can still be correct. Be honest with yourself.' }), h('div', { class: 'acts foot' }, main, btn('Not quite', () => settle(false), 'ghost'), hear(s.ans[0], s.v))); }
-      drawRule(s, true); fb.append(phoneRule(s), keysLine(s, s.ans[0])); main.focus({ preventScroll: true }); main.scrollIntoView({ block: 'nearest' });
+      else { main = btn('Mark as correct', () => settle(true)); fb.append(h('p', { class: 'meta', text: 'Different wording can still be correct. The app cannot tell with this one, so you decide.' }), h('div', { class: 'acts foot' }, main, btn('Mark as wrong', () => settle(false), 'ghost'), hear(s.ans[0], s.v))); }
+      drawRule(s, true); fb.append(helps(s, wrong && given ? box : null) || '', keysLine(s, s.ans[0])); main.focus({ preventScroll: true }); main.scrollIntoView({ block: 'nearest' });
     }
     const accs = accents(inp), row = h('div', { class: 'acts' }, btn('Check', () => { if (inp.value.trim()) reveal(false); else inp.focus(); }), speakB(inp, hint, () => { spoken = true; heard = ''; }), btn('I said it aloud', () => { inp.value = ''; reveal(true); }, 'ghost'), btn('Show me', () => { inp.value = ''; reveal(false); }, 'ghost'));
     enter(inp, () => { if (inp.value.trim()) reveal(false); });
@@ -512,7 +560,6 @@ function run(list, o) {
     const l = s.l, fb = h('div', { role: 'status', 'aria-live': 'polite' }), card = h('div', { class: 'q' }); let over = false;
     const inp = h('textarea', { class: 'in', rows: '2', lang: 'it', autocomplete: 'off', autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'done', 'aria-label': 'What you hear' });
     const listenB = btn('Listen', () => { listen(l.text, l.v); if (!over) inp.focus({ preventScroll: true }); }), slowB = btn('Slowly', () => { listen(l.text, l.v, true); if (!over) inp.focus({ preventScroll: true }); }, 'ghost'); listenB.prepend(I.sound());
-    function settle(ok) { done(s, ok); advance(); }
     function reveal() {
       if (over) return; over = true; Speech.stop();
       const given = inp.value.trim(), g = clean(given), a = clean(l.text), ok = g === a, near = !ok && given && strip(g) === strip(a);
@@ -522,7 +569,7 @@ function run(list, o) {
       box.append(h('p', {}, h('span', { class: 'it', lang: 'it', text: l.text })), h('p', { class: 'meta', text: l.en }));
       fb.replaceChildren(box);
       if (Mic.can()) fb.append(sayIt(l.text, l.v));
-      const main = btn('Continue', () => settle(ok)); fb.append(h('div', { class: 'acts foot' }, main, near ? btn('Count it as right', () => settle(true), 'ghost') : null)); KEYS = { enter: () => settle(ok) };
+      hold(s, ok); const main = btn('Continue', advance); fb.append(h('div', { class: 'acts foot' }, main), helps(s, !ok && given ? box : null) || ''); KEYS = { enter: advance };
       main.focus({ preventScroll: true }); main.scrollIntoView({ block: 'nearest' });
     }
     const accs = accents(inp), row = h('div', { class: 'acts' }, btn('Check', () => { if (inp.value.trim()) reveal(); else inp.focus(); }), btn('Show me', () => { inp.value = ''; reveal(); }, 'ghost'));
@@ -530,6 +577,7 @@ function run(list, o) {
     card.append(h('p', { class: 'lab', text: 'Dictation' }), h('p', { class: 'prompt', text: 'Write what you hear.' }), h('div', { class: 'acts' }, listenB, slowB), inp, accs, row);
     body.append(card, fb); inp.focus({ preventScroll: true }); Speech.say(l.text, { v: l.v });
   }
+  window.onpagehide = flush;
   if (!list.length) { finish(true); toast('Nothing to practise here just now.'); return; }
   show();
 }

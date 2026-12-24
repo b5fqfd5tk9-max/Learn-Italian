@@ -1,5 +1,5 @@
 /* Offline copy of the app. Change VERSION with every release, or phones will keep the old files. */
-const VERSION = 'italiano-21';
+const VERSION = 'italiano-22';
 const FILES = [
   "./",
   "css/theme.css",
@@ -35,10 +35,13 @@ const FILES = [
   "content/topics/subjuse.js",
   "content/topics/tenses.js",
   "content/situations.js",
+  "content/lexicon.js",
   "content/audio.js",
   "js/course.js",
   "js/store.js",
   "js/why.js",
+  "js/explain.js",
+  "js/allow.js",
   "js/remind.js",
   "js/heard.js",
   "js/comp.js",

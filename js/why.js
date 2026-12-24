@@ -230,5 +230,5 @@ const Why = (function () {
     s.split(/(\{[^}]*\}|\[[^\]]*\])/).forEach(x => { if (x) p.append(/^[{[]/.test(x) ? QE.h('b', { class: 'term', lang: x[0] === '{' ? 'it' : null, text: x.slice(1, -1) }) : x); });
     return p;
   }
-  return { note, sentence, show, data };
+  return { note, sentence, show, data, NAME, asked: (t, it) => wanted(t, it, it.answers.flatMap(a => readings(a.replace(/[.!?]+$/, "")))), readings };
 })();

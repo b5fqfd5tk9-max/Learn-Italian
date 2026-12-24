@@ -64,3 +64,8 @@ The Today page shows `img/portofino.jpg` (Portofino 02 by Wiki rkit, Wikimedia C
 - `content/comprehension.js` (the conversations) and `content/stories.js` (eight longer texts) hold the questions; the formats are explained at the top of the first. `js/comp.js` finds and marks them. `ear` is GCSE style, heard without the text; `close` is A Level style, with the text open. Card key `c:<text>:<list><row>`: add rows at the END only.
 - The app marks everything: short Italian answers by key points, as a mark scheme does. Never ask the learner to judge them.
 - The longer texts are recorded like the conversations; `v` is the narrator's voice.
+
+## Marking and explanations (js/allow.js, js/explain.js, content/lexicon.js)
+- `Allow` accepts a fuller answer that is just as good: a subject pronoun that fits, the words around the gap, the whole phrase, un for il. The wrong person or a wrong word stays wrong. The content test tries every wrong choice in the course: none may pass.
+- After an answer: Explain rule (on a computer the rule is already at the side), Explain sentence, Explain grammar, Mark as correct. `Explain.parse` reads a sentence from the app's own tables and word lists; nothing is sent anywhere. The content test fails if a word in any sentence has no meaning: add it to `content/lexicon.js`.
+- An answer is held (`held` in `run`) and counted once, when the learner goes on or stops, so that Mark as correct can change it. It is offered only for an answer that was given and marked wrong: not after Show me, on the repeat, or for the first meaning test of a new word tapped from choices.

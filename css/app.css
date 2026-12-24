@@ -41,6 +41,11 @@ mark { background:none; color:var(--acc-d); }
 .hint { min-height:1.5rem; margin:.5rem 0 0; color:var(--acc-d); font-weight:600; }
 .verdict p { margin:.2rem 0 0; font-size:1.12rem; } .verdict.plain { background:var(--card); border:1px solid var(--rule); } .verdict p.why-note { margin:.45rem 0 0; font-size:1rem; font-weight:400; color:var(--ink); } .term { color:var(--term); font-weight:600; }
 .explain { margin:.7rem 0 0; }
+.helpwrap { margin-top:1.3rem; } .helps { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.5rem; }
+.help { font:inherit; min-height:46px; padding:.4rem .6rem; border-radius:var(--radius-s); border:1px solid var(--rule); background:var(--card); color:var(--acc-d); cursor:pointer; } .help[aria-expanded=true] { background:var(--acc-tint); border-color:var(--acc); font-weight:600; } .markit { border-color:var(--good); color:var(--good); }
+.helpbox { margin-top:.7rem; padding:1rem 1.1rem; border:1px solid var(--rule); border-radius:var(--radius-s); background:var(--card); } .helpbox > :first-child { margin-top:0; } .helpbox > .lab { margin:1.1rem 0 .3rem; } .helpbox > .meta { margin:.1rem 0 .6rem; } .helpbox .latin { margin-top:1rem; } .helpbox .fold { margin:.3rem 0; } .helpbox .fold > summary { padding:.6rem .8rem; }
+.glossed { display:grid; grid-template-columns:minmax(5rem,max-content) minmax(0,1fr); margin:.3rem 0 .4rem; } .glossed dt, .glossed dd { margin:0; padding:.45rem 0; border-top:1px solid var(--rule); } .glossed dt { font-weight:600; padding-right:1rem; max-width:11rem; overflow-wrap:anywhere; } .glossed dd p.why-note { margin:0; }
+.six { list-style:none; margin:.3rem 0 0; padding:0; display:grid; grid-template-rows:repeat(3,auto); grid-auto-flow:column; grid-template-columns:1fr 1fr; gap:.15rem .6rem; } .six li { padding:.4rem .6rem; border-radius:10px; } .six span { display:block; font-size:.85rem; color:var(--soft); } .six .on { background:var(--acc-tint); } .six b { font-weight:600; overflow-wrap:anywhere; }
 .off { color:var(--bad); text-decoration:underline wavy; text-decoration-thickness:1px; text-underline-offset:4px; }
 .who { display:block; font-size:.8rem; color:var(--soft); }
 .acts.foot { margin-top:1.3rem; } .acts.foot .btn:first-child { min-width:9rem; } .acts.two .btn { flex:1; }
