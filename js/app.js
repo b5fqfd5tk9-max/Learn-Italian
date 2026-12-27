@@ -611,7 +611,7 @@ const pic = n => h('div', { class: 'cpic' }, photo(n)), banner = n => h('div', {
 /* On a computer: the picture card at the top of a page. */
 const topCard = (n, ...c) => h('section', { class: 'card csum wide' }, pic(n), h('div', { class: 'ctx' }, ...c)), parts = (n, of) => h('div', { class: 'lrow' }, ring(100 * n / of), h('span', { class: 'meta', text: n + ' of ' + of + ' parts done' }));
 const dayNo = () => { const d = new Date(); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); }, dayPic = () => DAY_PIC[dayNo() % DAY_PIC.length];
-const talkPic = id => { const n = SITUATIONS.findIndex(x => x.id === id); return n < 0 ? STORY_PIC[STORIES.findIndex(x => x.id === id) % STORY_PIC.length] : TALK_PIC[n % TALK_PIC.length]; };
+const talkPic = id => TALK_PIC[id] || STORY_PIC[id] || COURSE_PIC;
 /* The first of these that is not on the page yet. */
 const fresh = (n, ...used) => used.includes(n) ? Object.keys(PICTURES).find(x => !used.includes(x)) : n;
 const num = t => h('span', { class: 'mono', text: t });
@@ -710,7 +710,7 @@ const pages = {
       return;
     }
     head('Conversazione', 'Talk.'); const m = view(), cur = SITUATIONS.find(x => !sitDone(x));
-    m.append(topCard('naples', h('h2', { text: 'Speak and listen' }), h('p', { class: 'meta', text: 'Real situations, each in four parts: listen, learn the phrases, play your part, then look closer.' }), h('div', { class: 'lrow' }, ring(100 * SITUATIONS.filter(sitDone).length / SITUATIONS.length), h('span', { class: 'meta', text: SITUATIONS.filter(sitDone).length + ' of ' + SITUATIONS.length + ' conversations done' })), cur ? h('div', { class: 'acts' }, btn('Next: ' + cur.title, () => go('talk/' + cur.id))) : null), h('p', { class: 'narrow', text: 'Real situations, each in four parts: listen, learn the phrases, play your part, then look closer.' }), h('ol', { class: 'steps card' }, SITUATIONS.map(x => { const st = S().sits[x.id] || {}, n = (st.listen ? 1 : 0) + (st.phrases >= x.phrases.length ? 1 : 0) + (st.role ? 1 : 0) + (st.close ? 1 : 0); return steprow({ t: x.title, meta: x.goal, pc: 25 * n, done: n === 4, cur: x === cur, go: () => go('talk/' + x.id) }); })));
+    m.append(topCard(PAGE_PIC.talk, h('h2', { text: 'Speak and listen' }), h('p', { class: 'meta', text: 'Real situations, each in four parts: listen, learn the phrases, play your part, then look closer.' }), h('div', { class: 'lrow' }, ring(100 * SITUATIONS.filter(sitDone).length / SITUATIONS.length), h('span', { class: 'meta', text: SITUATIONS.filter(sitDone).length + ' of ' + SITUATIONS.length + ' conversations done' })), cur ? h('div', { class: 'acts' }, btn('Next: ' + cur.title, () => go('talk/' + cur.id))) : null), h('p', { class: 'narrow', text: 'Real situations, each in four parts: listen, learn the phrases, play your part, then look closer.' }), h('ol', { class: 'steps card' }, SITUATIONS.map(x => { const st = S().sits[x.id] || {}, n = (st.listen ? 1 : 0) + (st.phrases >= x.phrases.length ? 1 : 0) + (st.role ? 1 : 0) + (st.close ? 1 : 0); return steprow({ t: x.title, meta: x.goal, pc: 25 * n, done: n === 4, cur: x === cur, go: () => go('talk/' + x.id) }); })));
     m.append(h('h2', { class: 'sect', text: 'Longer texts' }), h('p', { class: 'meta', text: 'Stories, messages and an interview, from easier to harder. All of them are open.' }), h('ol', { class: 'steps card' }, STORIES.map(x => { const st = storyState(x.id), n = (st.listen ? 1 : 0) + (st.close ? 1 : 0); return steprow({ t: x.title, note: x.level + ' style', meta: x.goal, pc: 50 * n, done: n === 2, go: () => go('story/' + x.id) }); })));
     m.append(h('h2', { class: 'sect', text: 'Listening and speaking' }), h('ol', { class: 'steps card' },
       steprow({ t: 'Dictation', meta: 'Eight sentences from what you have met so far', go: () => { const q = newDicts(8); run(q.length < 8 ? q.concat(shuffle(Store.keys('d:')).slice(0, 8 - q.length).map(k => dictQ(k)).filter(Boolean)) : q, { end: summary }); } }),
@@ -734,14 +734,14 @@ const pages = {
       return;
     }
     head('Parole', 'Words.'); const m = view(), known = v.ENTRIES.filter(e => state(e) === 'Known').length, lr = v.ENTRIES.filter(e => state(e) === 'Learning').length;
-    m.append(h('section', { class: 'card pcard' }, h('div', { class: 'cpic wide' }, photo('pantheon')), h('div', { class: 'whead' }, stat('Known', known), stat('Learning', lr), stat('In the list', v.ENTRIES.length)), h('div', { class: 'acts' }, btn('Learn new words', () => run(wordScreens(newWords(16), 8), { end: summary })))),
+    m.append(h('section', { class: 'card pcard' }, h('div', { class: 'cpic wide' }, photo(PAGE_PIC.words)), h('div', { class: 'whead' }, stat('Known', known), stat('Learning', lr), stat('In the list', v.ENTRIES.length)), h('div', { class: 'acts' }, btn('Learn new words', () => run(wordScreens(newWords(16), 8), { end: summary })))),
       h('h2', { class: 'sect', text: 'Themes' }), h('ol', { class: 'steps card' }, v.THEMES.map((x, i) => { const l = v.ENTRIES.filter(e => e.theme === i), k = l.filter(e => state(e) === 'Known').length; return steprow({ t: x, meta: k + ' of ' + l.length + ' known' + (S().set.theme === String(i) ? ' \u00b7 your daily theme' : ''), pc: 100 * k / l.length, done: k === l.length, go: () => go('words/' + i) }); })));
   },
   progress() {
     head('Progressi', 'Progress.'); const m = view(), errs = Store.keys('e:');
     const days = Object.keys(S().days).sort().slice(-14).map(k => S().days[k]), n = days.reduce((a, d) => a + d.n, 0), ok = days.reduce((a, d) => a + d.ok, 0);
     const doneN = STEP_ORDER.filter(k => stepState(k).done).length;
-    m.append(week(), h('section', { class: 'card pcard' }, h('div', { class: 'cpic wide' }, photo('athens')), h('div', { class: 'whead' }, stat('Grammar steps', doneN + ' of ' + STEP_ORDER.length), stat('Words known', Store.keys('v:').filter(k => S().cards[k].b >= Store.KNOWN).length), stat('Right lately', n ? Math.round(100 * ok / n) + '%' : 'None yet'))));
+    m.append(week(), h('section', { class: 'card pcard' }, h('div', { class: 'cpic wide' }, photo(PAGE_PIC.progress)), h('div', { class: 'whead' }, stat('Grammar steps', doneN + ' of ' + STEP_ORDER.length), stat('Words known', Store.keys('v:').filter(k => S().cards[k].b >= Store.KNOWN).length), stat('Right lately', n ? Math.round(100 * ok / n) + '%' : 'None yet'))));
     const byT = {}; errs.forEach(k => { const t = k.split(':')[1]; byT[t] = (byT[t] || 0) + 1; });
     m.append(h('section', { class: 'card' }, h('h2', { text: 'Weak spots' }), errs.length ? h('p', { text: plural(errs.length, 'grammar question') + ' you missed and have not yet put right twice, mostly in ' + Object.keys(byT).filter(t => TOPICS[t]).sort((a, b) => byT[b] - byT[a]).slice(0, 3).map(t => topicTitle(t).toLowerCase()).join(', ') + '.' }) : h('p', { text: 'Nothing here yet. Questions you miss are kept here and come back in reviews.' }),
       errs.length ? h('div', { class: 'acts' }, btn('Practise weak spots', () => run(sample(errs, 12).flatMap(reviewQ), { end: summary }))) : null));
@@ -870,7 +870,7 @@ function render() {
   Words.close(); view().replaceChildren(); pages[p](arg); document.title = (p === 'today' ? 'Today' : $('head').querySelector('h1').textContent.replace(/\.$/, '')) + ' | Sì';
 }
 window.addEventListener('hashchange', () => { if (document.body.classList.contains('insession')) { const x = document.querySelector('#session .x'); if (x) x.click(); } render(); window.scrollTo(0, 0); Words.drawn(); });
-Words.setup({ go, toast, hear, line: marked, stepTitle: k => topicTitle(k.split('.')[0]) + ': ' + stepName(k), locked: el => !!el.closest('#session') && asking && !el.closest('.free, #over') });
+Words.setup({ top: (...c) => topCard(PAGE_PIC.grammar, ...c), go, toast, hear, line: marked, stepTitle: k => topicTitle(k.split('.')[0]) + ': ' + stepName(k), locked: el => !!el.closest('#session') && asking && !el.closest('.free, #over') });
 render();
 Sync.listen(changed => {   // progress from another device: show it, but never pull a page from under someone who is typing
   linkLine(); if (!changed) return; const a = document.activeElement;

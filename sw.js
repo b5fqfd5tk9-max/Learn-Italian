@@ -1,5 +1,5 @@
 /* Offline copy of the app. Change VERSION with every release, or phones will keep the old files. */
-const VERSION = 'italiano-26';
+const VERSION = 'italiano-27';
 const FILES = [
   "./",
   "css/theme.css",
@@ -18,6 +18,15 @@ const FILES = [
   "img/colosseum.jpg",
   "img/pantheon.jpg",
   "img/athens.jpg",
+  "img/florence.jpg",
+  "img/siena.jpg",
+  "img/amalfi.jpg",
+  "img/duomo.jpg",
+  "img/fruitseller.jpg",
+  "img/fruit.jpg",
+  "img/cafe.jpg",
+  "img/vesuvius.jpg",
+  "img/dante.jpg",
   "js/engine.js",
   "content/vocab.js",
   "content/topics/articles.js",

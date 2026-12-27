@@ -7,8 +7,19 @@ const PICTURES = {
   tuscany: { note: "The countryside south of Siena was reshaped in the 14th and 15th centuries to look like the ideal of a well governed land. It has been a World Heritage site since 2004.", cap: 'Val d\u2019Orcia, Tuscany', by: 'Val d\u2019Orcia in autumn, photograph by Fabrizio Lunardi', page: 'File:Val_D_Orcia_In_Autumn_(179351679).jpeg', at: '50% 50%', photo: true },
   colosseum: { note: "The Romans called it Amphitheatrum Flavium. Vespasian began it and Titus opened it in AD 80. The later name probably comes from a colossal statue of Nero nearby.", cap: 'Rome, the Colosseum', by: 'The Colosseum, photograph by Mattia.masala', page: 'File:Colosseum_-_Rome.jpg', at: '70% 60%', photo: true },
   pantheon: { cap: 'Rome, the Pantheon, by Panini', by: 'Interior of the Pantheon, by Giovanni Paolo Panini', page: 'File:Giovanni_Paolo_Panini_-_Interior_of_the_Pantheon,_Rome_-_Google_Art_Project.jpg', at: '50% 60%' },
-  athens: { cap: 'The School of Athens, by Raphael', by: 'The School of Athens, by Raphael', page: 'File:The_School_of_Athens_by_Raffaello_Sanzio_da_Urbino.jpg', at: '50% 55%' }
+  athens: { cap: 'The School of Athens, by Raphael', by: 'The School of Athens, by Raphael', page: 'File:The_School_of_Athens_by_Raffaello_Sanzio_da_Urbino.jpg', at: '50% 55%' },
+  florence: { cap: 'Florence, the cathedral', by: 'Florence Cathedral, photograph by Gary Todd', page: 'File:Florence_Cathedral_of_Santa_Maria_del_Fiore_(9809678833).jpg', at: '50% 40%', photo: true },
+  siena: { cap: 'Siena, the cathedral', by: 'Siena Cathedral, photograph by Perituss', page: 'File:Siena_Cathedral_2014_02.jpg', at: '40% 25%', photo: true },
+  amalfi: { cap: 'The Amalfi Coast', by: 'The Amalfi Coast, photograph by Jan Tielens', page: 'File:Amalfi_Coast,_Amalfi,_Italy_(Unsplash_QVU_5fjXWe0).jpg', at: '70% 60%', photo: true },
+  duomo: { cap: 'Amalfi, the cathedral', by: 'Amalfi Cathedral, photograph by Kailash U', page: 'File:Amalfi_(247891473).jpeg', at: '50% 45%', photo: true },
+  fruitseller: { cap: 'The Fruit Seller, by Campi', by: 'The Fruit Seller, by Vincenzo Campi', page: 'File:Vincenzo_Campi_-_The_Fruit_Seller.jpg', at: '40% 30%' },
+  fruit: { cap: 'Basket of Fruit, by Caravaggio', by: 'Basket of Fruit, by Caravaggio', page: 'File:Canestra_di_frutta_(Caravaggio).jpg', at: '50% 80%' },
+  cafe: { cap: 'A caf\u00e9 in Trapani, Sicily', by: 'Cappuccino in a caf\u00e9 in Trapani, photograph by Kned Wiki, cropped', page: 'File:Carolina-cafe-trapani.jpg', at: '50% 38%', photo: true },
+  vesuvius: { cap: 'Vesuvius, by Wright of Derby', by: 'Vesuvius in Eruption, by Joseph Wright of Derby', page: 'File:Joseph_Wright_of_Derby_-_Vesuvius_in_Eruption,_with_a_View_over_the_Islands_in_the_Bay_of_Naples_-_Google_Art_Project.jpg', at: '40% 78%' },
+  dante: { cap: 'Dante\u2019s Hell, by Botticelli', by: 'The map of Hell, by Sandro Botticelli, for Dante\u2019s Divine Comedy', page: "File:Sandro_Botticelli_-_La_Carte_de_l'Enfer.jpg", at: '50% 40%' }
 };
 const DAY_PIC = ['venice', 'tuscany', 'portofino', 'colosseum'];   // Today: one a day, in turn
-const STAGE_PIC = ['', 'venice', 'colosseum', 'naples', 'athens'], COURSE_PIC = 'tuscany';
-const TALK_PIC = ['naples', 'portofino', 'venice', 'pantheon'], STORY_PIC = ['tuscany', 'athens', 'pantheon', 'colosseum'];   // conversations and longer texts, in turn
+const STAGE_PIC = ['', 'florence', 'siena', 'amalfi', 'athens'], COURSE_PIC = 'tuscany';
+const PAGE_PIC = { talk: 'fruitseller', words: 'fruit', progress: 'duomo', grammar: 'dante' };
+const TALK_PIC = { bar: 'cafe', meet: 'venice', hotel: 'portofino', train: 'naples', street: 'siena', weekend: 'amalfi', rest: 'fruit', pharm: 'florence', shop: 'fruitseller', phone: 'duomo', doctor: 'pantheon', film: 'colosseum', flat: 'naples', lost: 'venice' };
+const STORY_PIC = { valigia: 'portofino', mail: 'amalfi', messaggi: 'florence', gatto: 'naples', quaderno: 'fruit', auto: 'colosseum', plinio: 'vesuvius', bronzi: 'athens' };   // conversations and longer texts; without one here they show COURSE_PIC
