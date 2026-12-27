@@ -69,6 +69,10 @@ fieldset.seg { border:0; margin:0 0 .6rem; padding:0; } .seg legend { font-size:
 .tc .inp { font:inherit; width:100%; min-height:40px; border:1px solid var(--rule); border-radius:8px; background:var(--field); color:inherit; padding:.2rem .4rem; } .gmsg:not(:empty) { margin:0 0 .8rem; color:var(--acc-d); font-weight:600; }
 
 @media (max-width:22rem) { .btn { padding:.45rem 1rem; } .tabbar button { font-size:.72rem; } }
+/* the name of the app (nameplate): on a phone in the corner of the picture, on a computer across the top of the menu */
+.brand { overflow:hidden; } .scene > .brand { position:absolute; z-index:2; left:0; top:0; border-radius:0 0 16px 0; box-shadow:0 2px 8px rgba(0,0,0,.28); }
+.plate { display:block; background:var(--hero); color:var(--hero-title); padding:calc(.8rem + env(safe-area-inset-top)) 1.1rem .35rem; } .plate b { display:block; font-family:'Josefin Sans',Futura,'Century Gothic',sans-serif; font-weight:700; font-size:min(2.75rem, calc(10rem / var(--n))); line-height:1; letter-spacing:-.02em; } .plate span { display:none; font-weight:600; font-size:13px; letter-spacing:.16em; text-transform:uppercase; margin-top:.15rem; }
+.stripe { display:flex; height:7px; } .stripe i { flex:1; } .stripe i:nth-child(1) { background:var(--flag-green); } .stripe i:nth-child(2) { background:var(--flag-white); } .stripe i:nth-child(3) { background:var(--flag-red); }
 .wide, .rail, .rulebox, .keys { display:none; } @media (max-width:61.99rem) { .tabbar .wide { display:none; } }
 .scene .pic, .rulebox .pic { display:contents; }
 #session .fold.narrow { margin-top:1.2rem; }
@@ -80,7 +84,7 @@ fieldset.seg { border:0; margin:0 0 .6rem; padding:0; } .seg legend { font-size:
   .page-head h1 { font-size:1.9rem; } .prompt, .notes h3, .q h3, .sbody h3, main > h3 { font-weight:700; } .in, .opt, .steprow b, .stx b, .exl .it, .verdict p, .tv { font-size:1.1rem; } .lbody h3 { font-weight:700; font-size:1.4rem; } .csum h2 { font-size:1.65rem; } .wnum { font-size:1.9rem; }
   .wide { display:block; } .narrow { display:none !important; } .page-head > .gear { display:none; }
   .tabbar { right:auto; top:0; width:13rem; border-right:1px solid var(--rule); display:flex; flex-direction:column; gap:.3rem; padding:1.6rem 1rem; }
-  .tabbar .brand { font-family:var(--serif); font-weight:700; font-size:1.65rem; line-height:1.1; color:var(--nav-on); padding:.2rem 1rem 1.1rem; }
+  .tabbar .brand { margin:-1.6rem -1rem 1.2rem; border-radius:0; box-shadow:none; } .brand .plate { padding:1.7rem 1.5rem .9rem; } .brand .plate b { font-size:min(4.8rem, calc(17rem / var(--n))); } .brand .plate span { display:block; }
   .tabbar button { display:flex; flex-direction:row; justify-content:flex-start; gap:.8rem; font-size:14px; color:var(--nav-ink); padding:0 1rem; min-height:44px; border:0; border-radius:999px; }
   .tabbar button:hover { background:color-mix(in srgb, var(--nav-ink) 10%, transparent); } .tabbar button[aria-current="page"] { background:var(--nav-on); color:var(--nav-onink); } .tabbar svg { width:17px; height:17px; } .tabbar button:focus-visible { outline-color:var(--nav-ink); }
   #app { padding-left:13rem; } #toast { bottom:2rem; }

@@ -48,6 +48,7 @@ From 62rem wide the app has its own layout (end of `css/app.css`): a menu on the
 Topics are never locked: the user wants them all open.
 The Today page shows a different picture each day (`DAY_PIC`). `img/portofino.jpg` is Portofino 02 by Wiki rkit, Wikimedia Commons, CC BY-SA 4.0, cropped, and dimmed by CSS in the dark theme: keep the credit in Settings while it is used.
 
+The name of the app (`nameplate` in `js/app.js`) is a banner in Josefin Sans over a line in the colours of the flag: across the top of the menu on a computer, in the corner of the picture on Today on a phone. The two apps share the design, to show that they belong together: change both.
 On a computer Today has a second row (`sentenceOfDay`, `courseCard`, `lookAgain`) and a note about the day's picture (`note` in `PICTURES`: only facts checked against a source); a phone shows neither. `lookAgain` leaves out words that are due, so that it never gives an answer away. From 110rem wide the pages are wider and the text stays small.
 
 ## Notes on wrong answers (js/why.js)
