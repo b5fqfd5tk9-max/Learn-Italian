@@ -2,7 +2,7 @@
 
 The name is Sì, always with the accent. The storage key, the cache names, the `Italiano` test object and the web address keep the old name: changing them would lose saved progress or break installed copies. The icon is a speech bubble on yellow (`tools/icons.js` draws it).
 
-A static web app: no build step, no dependencies. The only request to another site is `js/sync.js`, and only once the owner has linked a device. Plain scripts loaded in order by `index.html`.
+A static web app: no build step, no dependencies. The only request to another site is `shared/link.js`, and only once the owner has linked a device. Plain scripts loaded in order by `index.html`.
 
 ## Files
 - `content/topics/*.js`: 20 grammar topics (`TOPICS.<id>`): notes in `sections`, a `latin` comparison, and `run(QE, document)`, which declares the exercises, model sentences, reading and writing.
@@ -11,7 +11,8 @@ A static web app: no build step, no dependencies. The only request to another si
 - `js/course.js`: stages, topic order, and the steps of each topic (which notes and which questions).
 - `js/store.js`: saved progress (`localStorage` key `italiano-v1`), the review schedule, backup merging.
 - Pace (`PACE`, `pace` in `js/app.js`): what is waiting decides how much is new that day, so reviews never pile up. In a day, `parts[x]` is 1 when done and 2 when left out. After changing waits or sizes, run `node tests/pace.js`: it simulates nine months.
-- `js/sync.js`: linked devices. Keeps `progress.json` in the owner's private GitHub repository through the GitHub API: fetch, `Store.merge`, send, and start again if GitHub refuses the save (409 or 422). Never during practice. The access key is in `localStorage` (`italiano-sync`) and must never be put in the progress, a backup, a message or this repository.
+- `shared/link.js` and `shared/remind.js`: device linking and reminders, the same files in all the owner's learning apps. Never change them for this app alone: what is particular to Sì stays in `js/sync.js` and `js/remind.js`. After a change, copy them to the other apps that use them and run their tests.
+- `js/sync.js`: linked devices, through `shared/link.js`. Keeps `progress.json` in the owner's private GitHub repository through the GitHub API: fetch, `Store.merge`, send, and start again if GitHub refuses the save (409 or 422). Never during practice. The access key is in `localStorage` (`italiano-sync`) and must never be put in the progress, a backup, a message or this repository.
 - `js/speech.js`: plays a recording from `audio/` if the line has one, otherwise a device voice. `content/audio.js` lists the recordings (written by `tools/record.js`, never by hand). Recordings are fetched when first heard and kept in their own cache, `audio-italiano`, which releases do not clear; they are not in `FILES`.
 - `tools/record.js`: `list` counts lines without a recording (free), `make` records them with ElevenLabs.
 - `js/app.js`: sessions, placement tests and pages. `sw.js`: offline copy.
@@ -52,7 +53,7 @@ The Today page shows `img/portofino.jpg` (Portofino 02 by Wiki rkit, Wikimedia C
 ## Morning reminders
 - `js/remind.js` registers a device in `reminders.json` in the owner's private repository; a timer there (the workflow text is `TIMER` in that file) downloads and runs `reminders/send.mjs` from this repository's `main`. A change to `send.mjs` is therefore live at once; a change to `TIMER` has to be added again by hand.
 - The signing key lives only in that private file, never here. `node tests/reminders.mjs` checks the sending side.
-- The Greek review app (private repository `kcs-classics`, `public/review/greek-app.js`) adds itself to `reminders.json` with `app: 'greek'` and the shared key; its progress is `greek-progress.json` beside this app's.
+- The Greek review app (a private project of its own, whose address must not be written here) adds itself to `reminders.json` with `app: 'greek'` and the shared key; its progress is `greek-progress.json` beside this app's.
 - Practice room (repository `practice-room`, `js/remind.js` there) makes its own key and a code, which is pasted into Settings here (`Remind.add`); its entry in `reminders.json` has `app: 'practice'` and its own `keys`. When that app is linked to the same repository it adds itself with no code, and `send.mjs` stays quiet once `practice-progress.json` has a session for the day; otherwise its messages come every morning. A device that answers 404 or 410 is skipped until its address changes.
 - 6 in the morning, UK time, winter and summer: several runs, the first good one sends, `reminders-sent.json` keeps the others quiet.
 
