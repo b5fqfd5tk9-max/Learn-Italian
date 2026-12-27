@@ -1,22 +1,25 @@
-/* Riviera theme: sea blue, lemon and white, with a night version. Colours, fonts and the shared parts. */
+/* Red, white and green, with a night version. Colours, fonts and the shared parts. */
 @font-face { font-family:'Josefin Sans'; src:url(fonts/josefin-600.woff2) format('woff2'); font-weight:500 600; font-display:swap; }
 @font-face { font-family:'Josefin Sans'; src:url(fonts/josefin-700.woff2) format('woff2'); font-weight:700; font-display:swap; }
 :root { color-scheme:light;
-  --bg:#ffffff; --card:#ffffff; --ink:#0c2a43; --soft:#48617a; --rule:#c6dcea; --edge:#7391a8;
-  --hero:#0b4f8a; --hero-ink:#ffffff; --hero-soft:#d6eaf8; --nav:#0b4f8a; --nav-ink:#ffffff; --nav-soft:#cfe6f7;
-  --sun:#ffd02e; --onsun:#0c2a43;
-  --acc:#0b4f8a; --acc-d:#0b4f8a; --onacc:#ffffff; --acc-tint:#e0f2fb; --term:#0b4f8a;
-  --good:#1f6b3a; --good-bg:#e1f3e2; --bad:#a32a1a; --bad-bg:#fde8e3; --field:#ffffff;
-  --sky:#8fd3f0; --disc:#ffd02e; --far:#4f9fcb; --hill:#2f7a63; --hill2:#3f9674; --h1:#ffb59b; --h2:#ffffff; --h3:#ffd97a; --h4:#f2806a; --roof:#c9503c; --win:#0b4f8a; --sea1:#0b6fb0; --sea2:#0b5c9b; --sea3:#0b4f8a; --sail:#ffffff; --stars:0; --shadow:0 1px 2px rgba(12,42,67,.06), 0 8px 24px rgba(12,42,67,.08);
+  --bg:#ffffff; --card:#ffffff; --ink:#17231c; --soft:#51604f; --rule:#d8e2da; --edge:#718572;
+  --hero:#ffffff; --hero-ink:#17231c; --hero-title:#0a6b3c; --go:#c4202f; --ongo:#ffffff; --toast:#17231c;
+  --nav:#0a6b3c; --nav-ink:#ffffff; --nav-soft:#d9efe2; --nav-on:#ffffff; --nav-onink:#0a5a33;
+  --sun:#c4202f; --onsun:#ffffff; --flag-green:#0a8a4b; --flag-white:#ffffff; --flag-red:#ce2b37;
+  --acc:#0a6b3c; --acc-d:#0a6b3c; --onacc:#ffffff; --acc-tint:#eef6f0; --term:#0a5a33;
+  --good:#1f6b3a; --good-bg:#e1f3e2; --bad:#714a00; --bad-bg:#fdf5e3; --bad-edge:#b9862b; --field:#ffffff;
+  --shadow:0 1px 2px rgba(18,42,28,.05), 0 5px 16px rgba(18,42,28,.06);
   --body:'Gill Sans','Gill Sans MT','Gill Sans Nova',Calibri,'Segoe UI',sans-serif;
   --serif:'Josefin Sans',Futura,'Century Gothic',sans-serif;
-  --radius:20px; --radius-s:12px; }
+  --radius:18px; --radius-s:12px; }
 :root[data-theme="dark"] { color-scheme:dark;
-  --bg:#071a2b; --card:#0e2740; --ink:#eaf4fb; --soft:#a6c0d5; --rule:#254765; --edge:#5f86a6;
-  --hero:#0a3157; --hero-ink:#ffffff; --hero-soft:#c3dcef; --nav:#0a2238; --nav-ink:#eaf4fb; --nav-soft:#a6c0d5;
-  --acc:#7cc4f0; --acc-d:#93d0f5; --onacc:#071a2b; --acc-tint:#123553; --term:#7cc4f0;
-  --good:#b5e6bf; --good-bg:#143a28; --bad:#ffc4b8; --bad-bg:#46201c; --field:#0a1f33;
-  --sky:#0d2b4c; --disc:#fff0b8; --far:#17406a; --hill:#123f3f; --hill2:#185250; --h1:#8f5f5c; --h2:#7f93a8; --h3:#8f7a4c; --h4:#84474a; --roof:#5f2f30; --win:#ffd65c; --sea1:#0d3d68; --sea2:#0b3660; --sea3:#0a3157; --sail:#dbe9f5; --stars:1; --shadow:0 1px 2px rgba(0,0,0,.35), 0 8px 24px rgba(0,0,0,.28); }
+  --bg:#0d1511; --card:#17221c; --ink:#ecf5ef; --soft:#adc2b4; --rule:#2e4036; --edge:#6f8a7a;
+  --hero:#17221c; --hero-ink:#ecf5ef; --hero-title:#8fdcae; --go:#cb2c3b; --ongo:#ffffff; --toast:#ecf5ef;
+  --nav:#0b3a23; --nav-ink:#ffffff; --nav-soft:#c4dfcf; --nav-on:#e6f3ea; --nav-onink:#0a4a2b;
+  --sun:#cb2c3b; --onsun:#ffffff; --flag-green:#0a7a43; --flag-white:#dfe9e2; --flag-red:#b52631;
+  --acc:#86d3a6; --acc-d:#93dcb1; --onacc:#0d1511; --acc-tint:#1b3526; --term:#93dcb1;
+  --good:#b5e6bf; --good-bg:#143a28; --bad:#ffd590; --bad-bg:#42300c; --bad-edge:#b9862b; --field:#101a15;
+  --shadow:0 1px 2px rgba(0,0,0,.35), 0 6px 18px rgba(0,0,0,.25); }
 * { box-sizing:border-box; min-width:0; }
 html { -webkit-text-size-adjust:100%; }
 body { margin:0; background:var(--bg); color:var(--ink); font-family:var(--body); font-size:17px; line-height:1.5; overflow-x:clip; }
@@ -48,12 +51,12 @@ label.row { display:flex; gap:.6rem; align-items:center; min-height:44px; } labe
 .bar { height:5px; background:var(--rule); border-radius:3px; overflow:hidden; } .bar i { display:block; height:100%; background:var(--acc); }
 .tabbar { position:fixed; left:0; right:0; bottom:0; z-index:5; display:grid; grid-auto-flow:column; grid-auto-columns:1fr;
   background:var(--nav); padding:.35rem max(.4rem, env(safe-area-inset-left)) calc(.35rem + env(safe-area-inset-bottom)); }
-.tabbar button { font:inherit; font-size:.78rem; background:none; border:0; color:var(--nav-soft); display:flex; flex-direction:column; align-items:center; gap:.15rem; padding:.3rem 0; min-height:48px; cursor:pointer; }
+.tabbar button { font:inherit; font-size:.78rem; background:none; border:0 solid transparent; color:var(--nav-soft); display:flex; flex-direction:column; align-items:center; gap:.15rem; padding:.3rem 0; min-height:48px; cursor:pointer; }
 .tabbar svg { width:26px; height:26px; }
-.tabbar button[aria-current="page"] { color:var(--sun); font-weight:600; }
-.scene { background:var(--sky); position:relative; } .scene .sea { background:var(--hero); color:var(--hero-ink); padding:1.1rem 1.25rem 1.4rem; display:flex; flex-direction:column; gap:.7rem; }
-.scene svg { display:block; width:100%; height:13rem; } .scene h1 { font-family:var(--serif); font-weight:700; font-size:2.5rem; line-height:1.05; margin:0; } .scene p { margin:0; font-size:1.06rem; }
-.scene .acts { margin:.2rem 0 0; } .scene .btn.ghost { border-color:currentColor; } .scene .go { flex:1 1 auto; min-height:54px; font-size:1.12rem; } .scene .gear { position:absolute; top:calc(.5rem + env(safe-area-inset-top)); right:.6rem; background:#0b4f8a; color:#fff; border-radius:50%; }
+.tabbar button { border-top:3px solid transparent; } .tabbar button[aria-current="page"] { color:var(--nav-ink); font-weight:600; border-top-color:var(--nav-on); }
+.scene { background:var(--hero); position:relative; } .scene .sea { background:var(--hero); color:var(--hero-ink); padding:1.1rem 1.25rem 1.4rem; display:flex; flex-direction:column; gap:.7rem; }
+.scene h1 { color:var(--hero-title); font-family:var(--serif); font-weight:700; font-size:2.5rem; line-height:1.05; margin:0; } .scene p { margin:0; font-size:1.06rem; }
+.scene .acts { margin:.2rem 0 0; } .scene .btn.ghost { border-color:currentColor; } .scene .go { background:var(--go); border-color:var(--go); color:var(--ongo); flex:1 1 auto; min-height:54px; font-size:1.12rem; } .scene .gear { position:absolute; top:calc(.5rem + env(safe-area-inset-top)); right:.6rem; background:rgba(20,10,12,.62); color:#fff; border-radius:50%; }
 .nhead { display:flex; justify-content:space-between; align-items:baseline; gap:.6rem; flex-wrap:wrap; }
 .stats { list-style:none; margin:.6rem 0 0; padding:0; } .stats li { display:flex; justify-content:space-between; gap:1rem; padding:.5rem 0; border-top:1px solid var(--rule); } .stats span:last-child { color:var(--soft); } .stats .ok { color:var(--good) !important; }
 .card.col { display:flex; flex-direction:column; } .card.col > .acts { margin-top:auto; padding-top:.9rem; }
@@ -89,19 +92,22 @@ label.row { display:flex; gap:.6rem; align-items:center; min-height:44px; } labe
 /* ---------- picture cards, rings and finishing touches, shared with the Greek review app ---------- */
 .card, .lbody { box-shadow:var(--shadow); } .mono { font-size:.92rem !important; font-variant-numeric:tabular-nums; }
 body:not([data-page="today"]):not(.insession)::before { content:''; position:fixed; z-index:4; left:0; right:0; top:0; height:calc(env(safe-area-inset-top) + 1.4rem); pointer-events:none; background:linear-gradient(var(--bg) 35%, transparent); }
-.cpic { position:absolute; top:0; right:0; bottom:0; width:42%; overflow:hidden; border-radius:0 calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0; -webkit-mask-image:linear-gradient(to right, transparent, #000 45%); mask-image:linear-gradient(to right, transparent, #000 45%); } .cpic svg { display:block; width:100%; height:100%; }
+.cpic { position:absolute; top:0; right:0; bottom:0; width:42%; overflow:hidden; border-radius:0 calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0; } .cpic img { -webkit-mask-image:linear-gradient(to right, transparent, #000 45%); mask-image:linear-gradient(to right, transparent, #000 45%); display:block; width:100%; height:100%; object-fit:cover; }
 .feat, .has, .csum, .lhead { position:relative; } .feat > :not(.cpic):not(.ctab), .has > :not(.cpic), .csum > .ctx, .lhead > :not(.cpic) { position:relative; z-index:1; }
-.feat { border:2px solid var(--sun); background:linear-gradient(110deg, color-mix(in srgb, var(--sun) 16%, var(--card)), var(--card) 65%); padding-top:1.5rem; margin-top:1.6rem; } .feat > .lab, .feat > h2, .feat > .meta, .feat > .mini { max-width:58%; } .has > .cpic, .feat > .cpic { bottom:auto; height:8.2rem; border-radius:0 calc(var(--radius) - 2px) 0 0; } .feat > .cpic { -webkit-mask-image:linear-gradient(to right, transparent, #000 45%), linear-gradient(#000 70%, transparent); -webkit-mask-composite:source-in; mask-image:linear-gradient(to right, transparent, #000 45%), linear-gradient(#000 70%, transparent); mask-composite:intersect; } .csum .bar { display:block; } .has > .lab, .has > h2, .has > .meta { max-width:60%; }
+.feat { border-color:var(--sun); padding-top:1.5rem; margin-top:1.6rem; } .feat > .lab, .feat > h2, .feat > .meta, .feat > .mini { max-width:58%; } .has > .cpic, .feat > .cpic { bottom:auto; height:8.2rem; border-radius:0 calc(var(--radius) - 1px) 0 0; } .csum .bar { display:block; } .has > .lab, .has > h2, .has > .meta { max-width:60%; }
 .has > .stats { margin-top:auto; padding-top:.8rem; }
 .ctab { position:absolute; top:-.95rem; left:1.1rem; z-index:2; display:inline-flex; align-items:center; gap:.3rem; font-size:.9rem; font-weight:600; padding:.12rem .75rem .12rem .55rem; border-radius:999px; background:var(--sun); color:var(--onsun); } .ctab svg { width:.95rem; height:.95rem; }
 .csum { min-height:12rem; } .csum .ctx { max-width:64%; } .csum h2 { font-size:1.8rem; margin:0 0 .3rem; } .cprog { align-items:baseline; display:flex; justify-content:space-between; flex-wrap:wrap; gap:.2rem .8rem; margin:.8rem 0 .4rem; }
 .lhead { min-height:7.6rem; margin:-1rem -1.1rem .7rem; padding:1rem 1.1rem .2rem; } .lhead h3, .lhead > .lab { max-width:62%; } .lhead .cpic { width:38%; border-radius:0 calc(var(--radius) - 1px) 0 0; }
 .lrow { display:flex; align-items:center; gap:.6rem; margin-top:.4rem; } .ring { position:relative; width:42px; height:42px; flex:none; } .ring svg { width:42px; height:42px; display:block; } .ring b { position:absolute; inset:0; display:grid; place-items:center; font-size:.7rem; font-weight:600; }
 .note { display:block; font-size:.92rem; margin:.1rem 0; }
-@media (max-width:30rem) { .csum .ctx { max-width:none; padding-top:8.2rem; } .csum .cpic { left:0; bottom:auto; width:100%; height:9.2rem; border-radius:calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0; -webkit-mask-image:linear-gradient(#000 60%, transparent); mask-image:linear-gradient(#000 60%, transparent); } }
+@media (max-width:30rem) { .csum .ctx { max-width:none; padding-top:8.2rem; } .csum .cpic { left:0; bottom:auto; width:100%; height:9.2rem; border-radius:calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0 0; } .csum .cpic img { -webkit-mask-image:none; mask-image:none; } }
 
-/* Today: a photograph of Portofino, dimmed in the dark theme */
-.scene .day { display:block; width:100%; height:13rem; object-fit:cover; object-position:50% 45%; -webkit-mask-image:linear-gradient(#000 78%, transparent); mask-image:linear-gradient(#000 78%, transparent); } .scene { background:var(--hero); }
-[data-theme="dark"] .scene .day { filter:brightness(.58) saturate(.8); }
+/* Pictures: each has a small caption. On Today the picture stands beside the greeting; the list of pictures is in js/pictures.js. */
+.cap { position:absolute; right:0; bottom:0; max-width:100%; background:rgba(255,255,255,.92); color:#2b2b2b; font-size:.75rem; line-height:1.3; padding:.15rem .5rem; border-top-left-radius:8px; }
+.scene .day { position:relative; height:13rem; } .scene .day img { display:block; width:100%; height:100%; object-fit:cover; }
+.banner { position:relative; height:8.5rem; margin:.2rem 0 1.1rem; border-radius:var(--radius); overflow:hidden; box-shadow:var(--shadow); } .banner img { display:block; width:100%; height:100%; object-fit:cover; }
+[data-theme="dark"] :is(.cpic, .day, .banner, .rulebox .pic) img { filter:brightness(.72) saturate(.9); }
+.flag { display:flex; height:7px; } .flag i { flex:1; background:var(--flag-white); } .flag i:first-child { background:var(--flag-green); } .flag i:last-child { background:var(--flag-red); }
 .fld { display:block; margin:.8rem 0; } .fld span { display:block; margin-bottom:.3rem; font-weight:600; }
 .wl span.chip { display:inline-flex; align-items:center; justify-content:center; align-self:center; justify-self:end; min-width:0; min-height:0; padding:.15rem .7rem; font-size:.9rem; cursor:default; } .wl span.chip.new { background:none; border-color:transparent; color:var(--soft); }

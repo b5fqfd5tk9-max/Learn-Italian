@@ -1,6 +1,6 @@
 # Sì (called Italiano until version 9)
 
-The name is Sì, always with the accent. The storage key, the cache names, the `Italiano` test object and the web address keep the old name: changing them would lose saved progress or break installed copies. The icon is a speech bubble on yellow (`tools/icons.js` draws it).
+The name is Sì, always with the accent. The storage key, the cache names, the `Italiano` test object and the web address keep the old name: changing them would lose saved progress or break installed copies. The icon is a green speech bubble on white (`tools/icons.js` draws it).
 
 A static web app: no build step, no dependencies. The only request to another site is `shared/link.js`, and only once the owner has linked a device. Plain scripts loaded in order by `index.html`.
 
@@ -14,6 +14,8 @@ A static web app: no build step, no dependencies. The only request to another si
 - `shared/link.js` and `shared/remind.js`: device linking and reminders, the same files in all the owner's learning apps. Never change them for this app alone: what is particular to Sì stays in `js/sync.js` and `js/remind.js`. After a change, copy them to the other apps that use them and run their tests.
 - `js/sync.js`: linked devices, through `shared/link.js`. Keeps `progress.json` in the owner's private GitHub repository through the GitHub API: fetch, `Store.merge`, send, and start again if GitHub refuses the save (409 or 422). Never during practice. The access key is in `localStorage` (`italiano-sync`) and must never be put in the progress, a backup, a message or this repository.
 - `js/speech.js`: plays a recording from `audio/` if the line has one, otherwise a device voice. `content/audio.js` lists the recordings (written by `tools/record.js`, never by hand). Recordings are fetched when first heard and kept in their own cache, `audio-italiano`, which releases do not clear; they are not in `FILES`.
+- `js/words.js`: click any word for its meaning, its form and a table, and the grammar pages (`#/grammar/<id>`) written in `content/terms.js`. `Explain.detail(row)` says what a form is and why; `[term]` in what it returns becomes a link, and every term needs a page (the content test checks). `js/words.js` is the same file in both apps: change both together.
+- `js/pictures.js`: the photographs and paintings in `img/`, with their credits and where each is used.
 - `tools/record.js`: `list` counts lines without a recording (free), `make` records them with ElevenLabs.
 - `js/app.js`: sessions, placement tests and pages. `sw.js`: offline copy.
 
@@ -41,9 +43,10 @@ A static web app: no build step, no dependencies. The only request to another si
 - Version 3, first part done: restaurant, pharmacy, clothes shop, telephone. Second part done in version 20: doctor, opinions on a film, viewing a flat, lost property, two more texts, and `VOCAB_C` (words outside the Edexcel themes; its first theme is number `EDEXCEL`). All recorded.
 
 ## Look
-Riviera scheme: sea blue, lemon, white; the dark theme is the same harbour at night. All colours are variables in `css/theme.css`; the harbour is `js/scene.js`. From 62rem wide the app has its own layout (end of `css/app.css`): a menu on the left, and in a session three columns (centred on wide screens; `.rail`, the question, `.rulebox`). The rule must never show before the question is answered; on a phone it is a "Show the rule" fold after the answer.
-Cards carry small drawn pictures (`PIC` in `js/scene.js`, one per stage in `STAGE_PIC`), progress rings and soft shadows, in step with the Greek review app. Topics are never locked: the user wants them all open.
-The Today page shows `img/portofino.jpg` (Portofino 02 by Wiki rkit, Wikimedia Commons, CC BY-SA 4.0, cropped), dimmed by CSS in the dark theme: keep the credit in Settings while it is used. It is a stand-in and may be replaced by a travel poster picture. The drawn harbour is still used on the cards and beside the questions.
+Red, white and green, with real pictures of Italy (public domain, CC0 or credited in Settings: read the licence on the picture's own page before adding one). All colours are variables in `css/theme.css`. Red is the button colour, so a wrong answer is amber. Rounded cards and progress rings stay.
+From 62rem wide the app has its own layout (end of `css/app.css`): a menu on the left, small and formal text (84% of the usual size, Gill Sans headings), and in a session three columns (centred on wide screens; `.rail`, the question, `.rulebox`). With a mouse only, buttons are smaller; phones and tablets keep the large targets. The rule must never show before the question is answered; on a phone it is a "Show the rule" fold after the answer. For the same reason words cannot be looked up while a question is open.
+Topics are never locked: the user wants them all open.
+The Today page shows a different picture each day (`DAY_PIC`). `img/portofino.jpg` is Portofino 02 by Wiki rkit, Wikimedia Commons, CC BY-SA 4.0, cropped, and dimmed by CSS in the dark theme: keep the credit in Settings while it is used.
 
 ## Notes on wrong answers (js/why.js)
 - The line under a wrong answer names what the answer was, using only the forms that the topic files return at the end of `run` ("for js/why.js"). When it is not sure it says nothing. Never guess.

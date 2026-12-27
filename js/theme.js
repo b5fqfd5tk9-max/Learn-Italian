@@ -8,7 +8,7 @@
     var dark = pref === 'dark' || (pref === 'auto' && mq && mq.matches);
     document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
     var m = document.querySelector('meta[name="theme-color"]');
-    if (m) m.setAttribute('content', dark ? '#071a2b' : '#ffffff');
+    if (m) m.setAttribute('content', dark ? '#0d1511' : '#ffffff');
   }
   window.AppTheme = {
     get: function () { return pref; },

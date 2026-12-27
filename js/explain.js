@@ -78,7 +78,7 @@ const Explain = (function () {
     const s = SUBJ[norm(T[j] || '')], excl = /!/.test(T.src || ''), that = T.slice(0, i).some(x => /^(che|se|prima|bench\u00e9|sebbene|purch\u00e9|affinch\u00e9)$/.test(norm(x)));
     if (s && norm(T[j - 1] || '') !== 'e') keep(r => s.includes(r.p)); if (/^si$/.test(norm(T[i - 1] || ''))) keep(r => r.p == null || r.p === 2 || r.p === 5); keep(r => r.T !== 'imp' || (!s && (excl || (r.p === 2 && !that)))); if (!that) keep(r => r.T !== 'cj' && r.T !== 'ci'); else if (!T.slice(0, i).some(x => /^(che|prima|bench\u00e9|sebbene|purch\u00e9|affinch\u00e9)$/.test(norm(x)))) keep(r => r.T !== 'cj');
     if (j < i - 1 && norm(T[i - 1]) !== 'non') keep(r => r.T !== 'imp' || r.p === 2);   // a command to tu, noi or voi takes its pronoun at the end
-    keep(r => r.T !== 'imp' || !/^(essere|avere)$/.test(r.inf));
+    keep(r => r.T !== 'imp' || !/^(essere|avere)$/.test(r.inf)); if (/\?/.test(T.src || '')) keep(r => r.T !== 'imp');
     if (excl && !s && !that && k.some(r => r.T === 'imp' && r.p !== 2)) keep(r => r.T === 'imp');
     const b = (data().word.get(norm(T[j] || '')) || []).find(r => r.k === 'n'); if (b && !s) keep(r => r.p === (b.g[1] === 'p' ? 5 : 2)); return k;
   }
@@ -129,6 +129,21 @@ const Explain = (function () {
     else f = d.par[inf + ':' + T];
     return f && [0, 1, 2, 3, 4, 5].every(p => f[p]) ? { title: inf + ', ' + NAME()[T === 'x' ? 'x:' + r.T : T], forms: f.slice(0, 6), at: r.p } : null;
   }
+  /* For the panel of js/words.js: what kind of word it is, which form it is here, why, and all its forms with the grammar page of each. */
+  const TYPE = { n: '[noun]', a: '[adjective]', v: '[verb]', j: '[verb] with a [pronoun] joined to it', s: '[adjective]' }, NUMB = [['singular', ''], ['plural', 'plural']];
+  function detail(row) {
+    const type = TYPE[row.k] || '', here = row.gr.replace(/^\[(noun|adjective)\],? ?/, '').replace(/^([^:+]*) of \{[^}]*\}$/, row.lem ? '$1' : '$&').replace(/ \((singular|plural) \{[^}]*\}\)/, ''), w = norm(row.it), d = data(); let why = '', t = table(row); if (t) t = { title: t.title, forms: t.forms.map((f, p) => [P[p], f]), at: t.at };
+    if (row.T === 'x') why = row.refl ? 'Reflexive verbs go with {essere}, so the participle agrees with the subject.' : row.aux === 'essere' ? '{' + row.lem + '} goes with {essere}, so the participle agrees with the subject.' : '{' + row.lem + '} goes with {avere} here.';
+    else if (row.r && row.r.p != null && row.r.T !== 'imp') why = /^(cj|ci)$/.test(row.r.T) ? '' : 'The ending shows the person, so the pronoun is often left out.';
+    else if (row.k === 'art' && Why.ART[w]) why = '{' + w + '} is the form ' + (Why.ART[w][1].replace('singular, ', '') || 'for every feminine plural noun') + '.';
+    if (!t && /^[na]$/.test(row.k) && row.lem) {   // the singular and plural, or the four forms of an adjective
+      if (!d.set) { d.set = new Map(); d.word.forEach((l, f) => l.forEach(r => { if (!/^[na]$/.test(r.k)) return; const k = r.k + r.b, m = d.set.get(k) || {}; m[r.g] = f; d.set.set(k, m); })); }
+      const m = d.set.get(row.k + row.lem) || {}, keys = Object.keys(m), four = K4.filter(g => m[g]), one = keys.find(g => /s$/.test(g)), two = keys.find(g => /p$/.test(g));
+      const L = row.k === 'a' && four.length === 4 ? four.map(g => [GN[g], m[g], g[1] === 'p' ? 'plural' : 'gender']) : one && two ? [[NUMB[0][0], m[one]], [NUMB[1][0], m[two], 'plural']] : null;
+      if (L) t = { title: row.lem, forms: L, at: L.findIndex(x => x[1] === w) };
+    }
+    return { type, here, why, table: t };
+  }
   /* The steps of the course whose rule a sentence shows, the most telling first. */
   function rules(text) {
     const rows = parse(text), out = [], add = k => { if (k && !out.includes(k)) out.push(k); }, irr = data().w.x('present').V.filter(v => v.irr).map(v => v.inf);
@@ -145,5 +160,5 @@ const Explain = (function () {
     /* The form itself is nowhere in the course: another form of the same verb. */
     const F = data().forms, v = F.get(w.trim()); if (!v) return null; return book.find(b => long(b) && parse(b[0]).some(r => r.k === 'v' && r.lem === v[0].inf)) || null;
   }
-  return { parse, table, rules, example, tokens, look: w => look([w], 0), data, SUBJ };
+  return { parse, detail, table, rules, example, tokens, look: w => look([w], 0), data, SUBJ };
 })();
