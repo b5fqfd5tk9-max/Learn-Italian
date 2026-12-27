@@ -48,6 +48,8 @@ From 62rem wide the app has its own layout (end of `css/app.css`): a menu on the
 Topics are never locked: the user wants them all open.
 The Today page shows a different picture each day (`DAY_PIC`). `img/portofino.jpg` is Portofino 02 by Wiki rkit, Wikimedia Commons, CC BY-SA 4.0, cropped, and dimmed by CSS in the dark theme: keep the credit in Settings while it is used.
 
+On a computer Today has a second row (`sentenceOfDay`, `courseCard`, `lookAgain`) and a note about the day's picture (`note` in `PICTURES`: only facts checked against a source); a phone shows neither. `lookAgain` leaves out words that are due, so that it never gives an answer away. From 110rem wide the pages are wider and the text stays small.
+
 ## Notes on wrong answers (js/why.js)
 - The line under a wrong answer names what the answer was, using only the forms that the topic files return at the end of `run` ("for js/why.js"). When it is not sure it says nothing. Never guess.
 - `{word}` marks Italian and `[term]` marks grammar or a meaning; both are shown in `--term`, which must stay at least 4.5:1 on every answer box.

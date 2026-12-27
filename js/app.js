@@ -608,7 +608,7 @@ function head(eyebrow, title, back) {
 /* A picture with its caption (js/pictures.js): in the corner of a card, or across the top of a page. */
 const photo = n => [h('img', { src: 'img/' + n + '.jpg', alt: '', style: 'object-position:' + PICTURES[n].at }), h('span', { class: 'cap', text: PICTURES[n].cap })];
 const pic = n => h('div', { class: 'cpic' }, photo(n)), banner = n => h('div', { class: 'banner' }, photo(n));
-const dayPic = () => { const d = new Date(); return DAY_PIC[Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5) % DAY_PIC.length]; };
+const dayNo = () => { const d = new Date(); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); }, dayPic = () => DAY_PIC[dayNo() % DAY_PIC.length];
 const talkPic = id => { const n = SITUATIONS.findIndex(x => x.id === id); return n < 0 ? STORY_PIC[STORIES.findIndex(x => x.id === id) % STORY_PIC.length] : TALK_PIC[n % TALK_PIC.length]; };
 /* The first of these that is not on the page yet. */
 const fresh = (n, ...used) => used.includes(n) ? Object.keys(PICTURES).find(x => !used.includes(x)) : n;
@@ -616,6 +616,21 @@ const num = t => h('span', { class: 'mono', text: t });
 const ring = pc => { const c = 2 * Math.PI * 17, r = Math.round(pc), a = { cx: 21, cy: 21, r: 17, fill: 'none', 'stroke-width': 4 }, el = html('span', 'ring', `<svg viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="21" r="17" fill="none" stroke="var(--rule)" stroke-width="4"/><circle cx="21" cy="21" r="17" fill="none" stroke="var(--acc)" stroke-width="4" stroke-linecap="round" stroke-dasharray="${c * r / 100} ${c}" transform="rotate(-90 21 21)" opacity="${r ? 1 : 0}"/></svg><b>${r}%</b>`); return el; };
 const steprow = (o) => h('li', { class: 'step' + (o.done ? ' done' : o.cur ? ' cur' : '') }, h('button', { type: 'button', class: 'steprow', onclick: o.go }, h('span', { class: 'dot' }, o.done ? I.tick() : null), h('span', { class: 'stx' }, o.cur ? h('span', { class: 'nowchip' }, I.play(), 'Up next') : null, h('b', { text: o.t }), o.note ? h('span', { class: 'note', text: o.note }) : null, h('span', { class: 'meta' + (o.mono ? ' mono' : ''), text: o.meta }), o.pc != null ? h('span', { class: 'mini' }, h('i', { style: 'width:' + Math.round(o.pc) + '%' })) : null), h('span', { class: 'chev', 'aria-hidden': 'true' }, '\u203a')));
 
+/* The second row of Today on a wide screen: a sentence to take apart, the course, and words or grammar to look up. A phone does not show it. */
+const sentenceOfDay = () => {
+  const seen = TOPIC_ORDER.filter(t => STEPS[t].some(s => stepState(t + '.' + s.k).done)), l = (seen.length ? seen : TOPIC_ORDER.slice(0, 1)).flatMap(t => QE.topic(t).models.map(m => [m, t])), [m, t] = l[dayNo() * 5 % l.length];
+  return h('section', { class: 'card col wide' }, h('p', { class: 'lab acc', text: 'Sentence of the day' }), h('div', { class: 'exl daysay' }, marked(m[0]), hear(m[0])), h('p', { text: m[1] }), m[2] ? h('p', { class: 'meta', text: m[2] }) : null, h('p', { class: 'meta low' }, 'Click any word for its meaning. From ', h('a', { href: '#/learn/' + t, text: topicTitle(t) }), '.'));
+};
+const courseCard = () => {
+  const one = COURSE.length === 1, all = l => l.flatMap(x => STEPS[x].map(s => x + '.' + s.k)), L = one ? COURSE[0].topics.map(x => [topicTitle(x), all([x]), 'learn/' + x]) : COURSE.map(l => [l.t, all(l.topics), 'learn']);
+  return h('section', { class: 'card col wide' }, h('p', { class: 'lab acc', text: one ? 'Stage 1: ' + COURSE[0].t : 'Your course' }), h('div', { class: 'rings' }, L.map(([t, ks, to]) => { const n = ks.filter(k => stepState(k).done).length; return h('a', { href: '#/' + to }, ring(100 * n / ks.length), h('span', {}, h('b', { text: t }), h('span', { class: 'meta', text: n + ' of ' + plural(ks.length, 'step') }))); })));
+};
+/* Only words that are not asked today: seeing them here would give those away. */
+const lookAgain = () => {
+  const t = Store.today(), E = vocab().ENTRIES.filter(e => { const c = Store.card(e.key); return c && c.due > t && c.b < Store.KNOWN; }).sort((a, b) => Store.card(a.key).b - Store.card(b.key).b || (Store.card(b.key).t || 0) - (Store.card(a.key).t || 0)).slice(0, 8);
+  if (E.length > 3) return h('section', { class: 'card col wide' }, h('p', { class: 'lab acc', text: 'Words to look at again' }), h('ul', { class: 'again' }, E.map(e => h('li', {}, marked(e.it), hear(e.it)))), h('p', { class: 'meta low', text: 'Try to remember each one, then click it to check.' }));
+  return h('section', { class: 'card col wide' }, h('p', { class: 'lab acc', text: 'Grammar to look up' }), h('div', { class: 'chips' }, TERM_GROUPS.slice(0, 2).flatMap(g => g[1]).slice(0, 12).map(id => h('button', { type: 'button', class: 'chip', onclick: () => go('grammar/' + id) }, TERMS[id].name))), h('p', { class: 'meta low', text: 'What each term means, with examples and forms.' }));
+};
 const termCard = () => h('section', { class: 'card' }, h('h2', { text: 'Grammar terms' }), h('p', { class: 'meta', text: 'What each word for grammar means, with examples and forms.' }), TERM_GROUPS.map(([t, l]) => [h('h3', { text: t }), h('div', { class: 'chips' }, l.map(id => h('button', { type: 'button', class: 'chip', onclick: () => go('grammar/' + id) }, TERMS[id].name)))]).flat());
 const pages = {
   today() {
@@ -626,7 +641,7 @@ const pages = {
     const H = $('head'); H.className = 'scene hero';
     H.replaceChildren(h('div', { class: 'day' }, photo(dayPic())), h('div', { class: 'flag', 'aria-hidden': 'true' }, h('i'), h('i'), h('i')), h('div', { class: 'sea' }, h('h1', { text: (hr < 13 ? 'Buongiorno' : hr < 18 ? 'Buon pomeriggio' : 'Buonasera') + '.' }),
       h('p', { text: all ? 'Today is done. Anything more is extra.' : (dueN ? plural(dueN, 'review') + ', then ' : started ? 'Still to come: ' : 'Today: ') + (started ? left.filter(p => !dueN || p[0] !== 'review').map(p => p[1].toLowerCase()).join(', ') || 'you are done' : pc === 2 ? 'a conversation' : 'a grammar step, ' + (pc ? 'a few ' : '') + 'new words and a conversation') + '. About ' + mins + ' minutes.' }),
-      h('div', { class: 'acts' }, h('button', { type: 'button', class: 'btn go', onclick: startDay }, all ? 'A little more' : started ? 'Carry on' : 'Start practice'), dueN && !all && left.length > 1 ? btn('Only reviews', () => startDay(['review']), 'ghost') : null)),
+      h('div', { class: 'acts' }, h('button', { type: 'button', class: 'btn go', onclick: startDay }, all ? 'A little more' : started ? 'Carry on' : 'Start practice'), dueN && !all && left.length > 1 ? btn('Only reviews', () => startDay(['review']), 'ghost') : null), PICTURES[dayPic()].note ? h('p', { class: 'pnote wide', text: PICTURES[dayPic()].note }) : null),
       h('a', { class: 'gear narrow', href: '#/settings', 'aria-label': 'Settings' }, I.gear()));
     if (started ? rested.length : pc) m.append(h('p', { class: 'meta span', text: (rested.length > 2 || (!started && pc === 2) ? 'A catch-up day: many reviews are waiting, so nothing new is added.' : 'Several reviews are waiting, so there is less that is new today.') + ' Every topic is still open in Learn.' }));
     if (!Store.canSave) m.append(h('p', { class: 'verdict bad', text: 'This browser is not letting the app save, so progress will be lost when you close it. Private browsing is the usual cause.' }));
@@ -647,7 +662,7 @@ const pages = {
     const w = week(), days = Object.keys(S().days).sort().slice(-14).map(k => S().days[k]), N = days.reduce((a, x) => a + x.n, 0), ok = days.reduce((a, x) => a + (x.ok || 0), 0), byT = {}; Store.keys('e:').forEach(k => { const t = k.split(':')[1]; byT[t] = (byT[t] || 0) + 1; });
     const weak = Object.keys(byT).filter(t => TOPICS[t]).sort((a, b) => byT[b] - byT[a])[0], li = (a, b) => h('li', {}, h('span', { text: a }), h('span', { text: b }));
     w.append(h('ul', { class: 'stats wide' }, li('Words known', Store.keys('v:').filter(k => S().cards[k].b >= Store.KNOWN).length), li('Right lately', N ? Math.round(100 * ok / N) + '%' : 'None yet'), li('Weak spot', weak ? topicTitle(weak) : 'None yet')));
-    m.append(w);
+    m.append(w, sentenceOfDay(), courseCard(), lookAgain());
   },
   learn(t) {
     if (t && STEPS[t]) return topicPage(t);

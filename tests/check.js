@@ -101,6 +101,12 @@ let fails = 0, release = 0; const ok = (c, m) => { if (!c) { fails++; console.lo
     throw new Error('session did not end');
   };
 
+  if (doing('layout')) for (const w of [390, 1366, 2036]) {   // the second row of Today: shown on a computer only, and never a word that is asked today
+    const q = await open({ viewport: { width: w, height: 1003 } }); const E = await q.evaluate(() => { const E = Italiano.vocab().ENTRIES.slice(0, 30), t = Store.today(); E.forEach((e, i) => Store.setCard(e.key, i % 3, i % 2 ? 0 : 3)); dispatchEvent(new Event('hashchange')); return E.filter((e, i) => i % 2).map(e => e.it || e.pl); }); await q.waitForTimeout(80);
+    const row = q.locator('#main .card.wide'), n = await row.evaluateAll(l => l.filter(x => x.offsetWidth).length); ok(n === (w < 992 ? 0 : 3), 'second row of Today at ' + w + ': ' + n);
+    if (n) { const l = await q.locator('.again .words').allInnerTexts(); ok(l.length > 3 && !l.some(x => E.includes(x)), 'words to look at again leave out what is due: ' + l.join(', ')); ok(await q.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'nothing runs off the side at ' + w); }
+    await q.context().close();
+  }
   if (doing('layout')) {
   await shot('today-new');
   for (const r of ['today', 'learn', 'learn/pp', 'step/pp.c', 'notes/pp', 'tables/present', 'talk', 'talk/bar', 'story/plinio', 'words', 'words/6', 'progress', 'settings']) {

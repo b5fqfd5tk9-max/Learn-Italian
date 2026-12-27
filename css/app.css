@@ -113,6 +113,15 @@ fieldset.seg { border:0; margin:0 0 .6rem; padding:0; } .seg legend { font-size:
 @media (min-width:62rem) and (hover:hover) { .keys { display:flex; flex-wrap:wrap; gap:.5rem 1.2rem; margin:1.8rem 0 0; color:var(--soft); font-size:.95rem; } .keys span { display:inline-flex; align-items:center; gap:.45rem; } kbd { font:600 .85rem var(--body); border:1px solid currentColor; border-radius:5px; padding:.1rem .45rem; } }
 @media (min-width:84rem) { [data-page="today"] main { grid-template-columns:repeat(3,minmax(0,1fr)); } }
 @media (min-width:100rem) { .scene { min-height:22rem; } }
+/* A large window: wider pages, the text stays small */
+@media (min-width:110rem) { :is([data-page="today"], [data-page="learn"], [data-page="talk"], [data-page="words"], [data-page="words-one"], [data-page="progress"], [data-page="settings"], [data-page="tables-one"]) :is(.page-head, main), .scene { max-width:128rem; } .scene .sea { padding-inline:3rem; } .scene p { max-width:34em; } }
+/* Today, second row: not on a phone */
+@media (max-width:61.99rem) { .card.wide { display:none; } }
+.scene .pnote { font-size:1rem; line-height:1.5; max-width:36em; margin:.5rem 0 0; padding-top:.9rem; border-top:1px solid color-mix(in srgb, currentColor 30%, transparent); }
+[data-page="today"] .card.wide { flex-direction:column; } [data-page="today"] .low { margin-top:auto; padding-top:.8rem; }
+.daysay { margin:.5rem 0 .2rem; } .daysay .words { font-size:1.65rem; line-height:1.5; font-weight:600; }
+.rings { display:grid; grid-template-columns:1fr 1fr; gap:.9rem 1.2rem; margin-top:.8rem; } .rings a { display:flex; align-items:center; gap:.8rem; color:inherit; text-decoration:none; min-height:44px; } .rings a:hover b { text-decoration:underline; text-underline-offset:4px; } .rings .ring, .rings .ring svg { flex:none; width:56px; height:56px; } .rings .ring b { font-size:13px; } .rings .meta { display:block; margin:0; } .rings a > span:last-child b { font-weight:600; }
+.again { list-style:none; margin:.6rem 0 0; padding:0; display:grid; grid-template-columns:1fr 1fr; column-gap:1.4rem; } .again li { display:flex; justify-content:space-between; align-items:center; gap:.5rem; border-top:1px solid var(--rule); padding:.2rem 0; } .again li:nth-child(-n+2) { border-top:0; } .again .words { font-weight:600; }
 /* With a mouse, buttons and rows can be smaller too; a tablet of the same width keeps the larger ones. */
 @media (min-width:62rem) and (pointer:fine) {
   .btn, .scene .go, .help, .opt, select, .chip, .seg label { min-height:36px; } .btn, .help, .chip { padding-block:.25rem; } .tabbar button { min-height:36px; } .rail li { min-height:34px; } label.row { min-height:34px; } .hear, .accents button { min-height:0; } .hear { width:34px; height:34px; } .accents button { height:34px; } .fold > summary, .tiny > summary { min-height:36px; } .steprow { padding:.6rem 0; }
