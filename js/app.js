@@ -607,7 +607,9 @@ function head(eyebrow, title, back) {
 }
 /* A picture with its caption (js/pictures.js): in the corner of a card, or across the top of a page. */
 const photo = n => [h('img', { src: 'img/' + n + '.jpg', alt: '', style: 'object-position:' + PICTURES[n].at }), h('span', { class: 'cap', text: PICTURES[n].cap })];
-const pic = n => h('div', { class: 'cpic' }, photo(n)), banner = n => h('div', { class: 'banner' }, photo(n));
+const pic = n => h('div', { class: 'cpic' }, photo(n)), banner = n => h('div', { class: 'banner narrow' }, photo(n));
+/* On a computer: the picture card at the top of a page. */
+const topCard = (n, ...c) => h('section', { class: 'card csum wide' }, pic(n), h('div', { class: 'ctx' }, ...c)), parts = (n, of) => h('div', { class: 'lrow' }, ring(100 * n / of), h('span', { class: 'meta', text: n + ' of ' + of + ' parts done' }));
 const dayNo = () => { const d = new Date(); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); }, dayPic = () => DAY_PIC[dayNo() % DAY_PIC.length];
 const talkPic = id => { const n = SITUATIONS.findIndex(x => x.id === id); return n < 0 ? STORY_PIC[STORIES.findIndex(x => x.id === id) % STORY_PIC.length] : TALK_PIC[n % TALK_PIC.length]; };
 /* The first of these that is not on the page yet. */
@@ -683,7 +685,7 @@ const pages = {
     const [t] = key.split('.'); head('', stepName(key) + '.', ['learn/' + t, topicTitle(t)]);
     const st = stepState(key), m = view();
     m.append(h('div', { class: 'acts top' }, btn('Practise this step', () => run(stepQs(key, 10, !st.seen), { end: summary })), h('span', { class: 'meta', text: st.done ? 'Done. It comes back in reviews.' : st.n ? plural(st.n, 'answer') + ' so far' : 'New' })));
-    m.append(noteSections(t, stepOf(key).s), h('h3', { text: 'See it in use' }), modelList(t, 0));
+    m.append(h('div', { class: 'cols' }, h('div', {}, noteSections(t, stepOf(key).s)), h('div', {}, h('h3', { text: 'See it in use' }), h('div', { class: 'models' }, modelList(t, 0)))));
   },
   /* The page of one grammar term (content/terms.js). */
   grammar(id) {
@@ -703,12 +705,12 @@ const pages = {
     const s = SITUATIONS.find(x => x.id === id);
     if (s) {
       head('', s.title + '.', ['talk', 'Conversations']); const st = sitState(s.id), n = s.phrases.length;
-      view().append(banner(talkPic(s.id)), h('p', { text: s.goal }), h('ol', { class: 'steps card' }, steprow({ t: 'Listen', meta: 'Hear the conversation, then ' + plural(Comp.keys(s.id).length, 'exam question'), done: !!st.listen, go: () => run(sitScreens(s, 'listen'), { end: summary }) }), steprow({ t: 'Useful phrases', meta: Math.min(st.phrases, n) + ' of ' + n + ' met', pc: 100 * st.phrases / n, done: st.phrases >= n, go: () => run(sitScreens(s, 'phrases'), { end: summary }) }), steprow({ t: 'Say it like this', meta: 'Repeat each phrase, record yourself and compare', go: () => run(s.phrases.map(p => speakScreen('Speaking', p[0], p[1]))) }), steprow({ t: 'Play your part', meta: 'Speak or type your side of it', done: !!st.role, go: () => run(sitScreens(s, 'role')) }), steprow({ t: 'Look closer', meta: plural(Comp.keys(s.id, true).length, 'question') + ' on meaning and grammar, with the text open', done: !!st.close, go: () => run(sitScreens(s, 'close'), { end: summary }) })),
+      view().append(topCard(talkPic(s.id), h('p', { class: 'lab acc', text: 'Conversation' }), h('p', { class: 'goal', text: s.goal }), parts((st.listen ? 1 : 0) + (st.phrases >= n ? 1 : 0) + (st.role ? 1 : 0) + (st.close ? 1 : 0), 4)), banner(talkPic(s.id)), h('p', { class: 'narrow', text: s.goal }), h('div', { class: 'cols' }, h('div', {}, h('h2', { class: 'sect', text: 'The parts' }), h('ol', { class: 'steps card' }, steprow({ t: 'Listen', meta: 'Hear the conversation, then ' + plural(Comp.keys(s.id).length, 'exam question'), done: !!st.listen, go: () => run(sitScreens(s, 'listen'), { end: summary }) }), steprow({ t: 'Useful phrases', meta: Math.min(st.phrases, n) + ' of ' + n + ' met', pc: 100 * st.phrases / n, done: st.phrases >= n, go: () => run(sitScreens(s, 'phrases'), { end: summary }) }), steprow({ t: 'Say it like this', meta: 'Repeat each phrase, record yourself and compare', go: () => run(s.phrases.map(p => speakScreen('Speaking', p[0], p[1]))) }), steprow({ t: 'Play your part', meta: 'Speak or type your side of it', done: !!st.role, go: () => run(sitScreens(s, 'role')) }), steprow({ t: 'Look closer', meta: plural(Comp.keys(s.id, true).length, 'question') + ' on meaning and grammar, with the text open', done: !!st.close, go: () => run(sitScreens(s, 'close'), { end: summary }) }))), nextTexts('More conversations', SITUATIONS, s)),
         h('p', { class: 'meta' }, 'Goes well with ', h('a', { href: '#/learn/' + s.pair }, topicTitle(s.pair)), '.'));
       return;
     }
     head('Conversazione', 'Talk.'); const m = view(), cur = SITUATIONS.find(x => !sitDone(x));
-    m.append(h('p', { text: 'Real situations, each in four parts: listen, learn the phrases, play your part, then look closer.' }), h('ol', { class: 'steps card' }, SITUATIONS.map(x => { const st = S().sits[x.id] || {}, n = (st.listen ? 1 : 0) + (st.phrases >= x.phrases.length ? 1 : 0) + (st.role ? 1 : 0) + (st.close ? 1 : 0); return steprow({ t: x.title, meta: x.goal, pc: 25 * n, done: n === 4, cur: x === cur, go: () => go('talk/' + x.id) }); })));
+    m.append(topCard('naples', h('h2', { text: 'Speak and listen' }), h('p', { class: 'meta', text: 'Real situations, each in four parts: listen, learn the phrases, play your part, then look closer.' }), h('div', { class: 'lrow' }, ring(100 * SITUATIONS.filter(sitDone).length / SITUATIONS.length), h('span', { class: 'meta', text: SITUATIONS.filter(sitDone).length + ' of ' + SITUATIONS.length + ' conversations done' })), cur ? h('div', { class: 'acts' }, btn('Next: ' + cur.title, () => go('talk/' + cur.id))) : null), h('p', { class: 'narrow', text: 'Real situations, each in four parts: listen, learn the phrases, play your part, then look closer.' }), h('ol', { class: 'steps card' }, SITUATIONS.map(x => { const st = S().sits[x.id] || {}, n = (st.listen ? 1 : 0) + (st.phrases >= x.phrases.length ? 1 : 0) + (st.role ? 1 : 0) + (st.close ? 1 : 0); return steprow({ t: x.title, meta: x.goal, pc: 25 * n, done: n === 4, cur: x === cur, go: () => go('talk/' + x.id) }); })));
     m.append(h('h2', { class: 'sect', text: 'Longer texts' }), h('p', { class: 'meta', text: 'Stories, messages and an interview, from easier to harder. All of them are open.' }), h('ol', { class: 'steps card' }, STORIES.map(x => { const st = storyState(x.id), n = (st.listen ? 1 : 0) + (st.close ? 1 : 0); return steprow({ t: x.title, note: x.level + ' style', meta: x.goal, pc: 50 * n, done: n === 2, go: () => go('story/' + x.id) }); })));
     m.append(h('h2', { class: 'sect', text: 'Listening and speaking' }), h('ol', { class: 'steps card' },
       steprow({ t: 'Dictation', meta: 'Eight sentences from what you have met so far', go: () => { const q = newDicts(8); run(q.length < 8 ? q.concat(shuffle(Store.keys('d:')).slice(0, 8 - q.length).map(k => dictQ(k)).filter(Boolean)) : q, { end: summary }); } }),
@@ -717,7 +719,7 @@ const pages = {
   },
   story(id) {
     const s = STORIES.find(x => x.id === id); if (!s) return go('talk'); head('', s.title + '.', ['talk', 'Conversations']); const st = storyState(s.id);
-    view().append(banner(talkPic(s.id)), h('p', { text: s.goal }), h('ol', { class: 'steps card' }, steprow({ t: 'Listen', meta: 'Hear it without the text, then ' + plural(Comp.keys(s.id).length, 'exam question'), done: !!st.listen, go: () => run(storyScreens(s, 'listen'), { end: summary }) }), steprow({ t: 'Look closer', meta: plural(Comp.keys(s.id, true).length, 'question') + ' on meaning and grammar, with the text open', done: !!st.close, go: () => run(storyScreens(s, 'close'), { end: summary }) })),
+    view().append(topCard(talkPic(s.id), h('p', { class: 'lab acc', text: 'A longer text' }), h('p', { class: 'goal', text: s.goal }), parts((st.listen ? 1 : 0) + (st.close ? 1 : 0), 2)), banner(talkPic(s.id)), h('p', { class: 'narrow', text: s.goal }), h('div', { class: 'cols' }, h('div', {}, h('h2', { class: 'sect', text: 'The parts' }), h('ol', { class: 'steps card' }, steprow({ t: 'Listen', meta: 'Hear it without the text, then ' + plural(Comp.keys(s.id).length, 'exam question'), done: !!st.listen, go: () => run(storyScreens(s, 'listen'), { end: summary }) }), steprow({ t: 'Look closer', meta: plural(Comp.keys(s.id, true).length, 'question') + ' on meaning and grammar, with the text open', done: !!st.close, go: () => run(storyScreens(s, 'close'), { end: summary }) }))), nextTexts('More longer texts', STORIES, s)),
       h('p', { class: 'meta', text: 'Read by the same two recorded voices as the conversations.' }));
   },
   words(t) {
@@ -732,14 +734,14 @@ const pages = {
       return;
     }
     head('Parole', 'Words.'); const m = view(), known = v.ENTRIES.filter(e => state(e) === 'Known').length, lr = v.ENTRIES.filter(e => state(e) === 'Learning').length;
-    m.append(h('section', { class: 'card' }, h('div', { class: 'whead' }, stat('Known', known), stat('Learning', lr), stat('In the list', v.ENTRIES.length)), h('div', { class: 'acts' }, btn('Learn new words', () => run(wordScreens(newWords(16), 8), { end: summary })))),
+    m.append(h('section', { class: 'card pcard' }, h('div', { class: 'cpic wide' }, photo('pantheon')), h('div', { class: 'whead' }, stat('Known', known), stat('Learning', lr), stat('In the list', v.ENTRIES.length)), h('div', { class: 'acts' }, btn('Learn new words', () => run(wordScreens(newWords(16), 8), { end: summary })))),
       h('h2', { class: 'sect', text: 'Themes' }), h('ol', { class: 'steps card' }, v.THEMES.map((x, i) => { const l = v.ENTRIES.filter(e => e.theme === i), k = l.filter(e => state(e) === 'Known').length; return steprow({ t: x, meta: k + ' of ' + l.length + ' known' + (S().set.theme === String(i) ? ' \u00b7 your daily theme' : ''), pc: 100 * k / l.length, done: k === l.length, go: () => go('words/' + i) }); })));
   },
   progress() {
     head('Progressi', 'Progress.'); const m = view(), errs = Store.keys('e:');
     const days = Object.keys(S().days).sort().slice(-14).map(k => S().days[k]), n = days.reduce((a, d) => a + d.n, 0), ok = days.reduce((a, d) => a + d.ok, 0);
     const doneN = STEP_ORDER.filter(k => stepState(k).done).length;
-    m.append(week(), h('section', { class: 'card' }, h('div', { class: 'whead' }, stat('Grammar steps', doneN + ' of ' + STEP_ORDER.length), stat('Words known', Store.keys('v:').filter(k => S().cards[k].b >= Store.KNOWN).length), stat('Right lately', n ? Math.round(100 * ok / n) + '%' : 'None yet'))));
+    m.append(week(), h('section', { class: 'card pcard' }, h('div', { class: 'cpic wide' }, photo('athens')), h('div', { class: 'whead' }, stat('Grammar steps', doneN + ' of ' + STEP_ORDER.length), stat('Words known', Store.keys('v:').filter(k => S().cards[k].b >= Store.KNOWN).length), stat('Right lately', n ? Math.round(100 * ok / n) + '%' : 'None yet'))));
     const byT = {}; errs.forEach(k => { const t = k.split(':')[1]; byT[t] = (byT[t] || 0) + 1; });
     m.append(h('section', { class: 'card' }, h('h2', { text: 'Weak spots' }), errs.length ? h('p', { text: plural(errs.length, 'grammar question') + ' you missed and have not yet put right twice, mostly in ' + Object.keys(byT).filter(t => TOPICS[t]).sort((a, b) => byT[b] - byT[a]).slice(0, 3).map(t => topicTitle(t).toLowerCase()).join(', ') + '.' }) : h('p', { text: 'Nothing here yet. Questions you miss are kept here and come back in reviews.' }),
       errs.length ? h('div', { class: 'acts' }, btn('Practise weak spots', () => run(sample(errs, 12).flatMap(reviewQ), { end: summary }))) : null));
@@ -817,9 +819,13 @@ function othersCard() {
   const add = btn('Add it', async () => { if (!inp.value.trim()) return inp.focus(); add.disabled = true; say.textContent = 'One moment...'; try { const t = await Remind.add(inp.value); inp.value = ''; await draw(); say.textContent = t + ' is added.'; } catch (e) { say.textContent = e.message; } add.disabled = false; });
   draw(); return h('section', { class: 'card', id: 'others' }, h('h2', { text: 'Reminders for my other apps' }), h('p', { text: 'In Practice room, open Settings, switch on Morning reminder and copy the code. Paste it here. The Greek app needs no code: switch it on in its own Settings.' }), list, h('label', { class: 'fld' }, h('span', { text: 'Reminder code' }), inp), h('div', { class: 'acts' }, add), say);
 }
+/* Beside a conversation or a text on a computer: the ones that follow it. */
+const nextTexts = (title, list, s) => { const i = list.indexOf(s), l = list.slice(i + 1).concat(list.slice(0, i), list === STORIES ? SITUATIONS : STORIES).slice(0, 5); return h('div', { class: 'wide' }, h('h2', { class: 'sect', text: title }), h('ol', { class: 'steps card' }, l.map(x => steprow({ t: x.title, meta: x.goal, go: () => go((STORIES.includes(x) ? 'story/' : 'talk/') + x.id) })))); };
 function topicPage(t) {
   head('', topicTitle(t) + '.', ['learn', 'The course']); const m = view(), cur = nextStep(), T = QE.topic(t);
-  m.append(html('p', '', TOPICS[t].desc), h('ol', { class: 'steps card' }, STEPS[t].map(s => { const k = t + '.' + s.k, st = stepState(k); return steprow({ t: s.t, meta: st.done ? 'Done' : st.n ? plural(st.n, 'answer') + ' so far' : 'New', done: !!st.done, cur: k === cur, go: () => go('step/' + k) }); })),
+  const ks = STEPS[t].map(s => t + '.' + s.k), got = ks.filter(k => stepState(k).done).length, nx = ks.find(k => !stepState(k).done);
+  m.append(h('section', { class: 'card csum wide' }, pic(STAGE_PIC[COURSE.find(l => l.topics.includes(t)).n]), h('div', { class: 'ctx' }, h('p', { class: 'lab acc', text: 'Stage ' + COURSE.find(l => l.topics.includes(t)).n }), html('p', '', TOPICS[t].desc), h('div', { class: 'lrow' }, ring(100 * got / ks.length), h('span', { class: 'meta', text: got + ' of ' + plural(ks.length, 'step') })), nx ? h('div', { class: 'acts' }, btn('Next: ' + stepName(nx), () => go('step/' + nx))) : null)),
+    html('p', 'narrow', TOPICS[t].desc), h('div', { class: 'cols' }, h('div', {}, h('h2', { class: 'sect', text: 'Steps' }), h('ol', { class: 'steps card' }, STEPS[t].map(s => { const k = t + '.' + s.k, st = stepState(k); return steprow({ t: s.t, meta: st.done ? 'Done' : st.n ? plural(st.n, 'answer') + ' so far' : 'New', done: !!st.done, cur: k === cur, go: () => go('step/' + k) }); }))), h('div', {},
     h('h2', { class: 'sect', text: 'More on this topic' }), h('ol', { class: 'steps card' },
       steprow({ t: 'Mixed practice', meta: 'Everything in the topic, with the less common forms', go: () => run(shuffle(STEPS[t].flatMap(s => stepIds(t + '.' + s.k, 5, true).map(q => [t + '.' + s.k, q]))).slice(0, 12).map(([k, q]) => grammarQ(t, q, true)), { end: summary }) }),
       T.cfg.modes.some(x => x.id === 'tables') ? steprow({ t: 'Tables', meta: 'See the forms, then hide them and fill them in', go: () => go('tables/' + t) }) : null,
@@ -827,7 +833,7 @@ function topicPage(t) {
       steprow({ t: 'Write it yourself', meta: plural(T.writing.length, 'sentence') + ' to put into Italian', go: () => run(T.writing.map((_, n) => writeQ(t, n)), { end: summary }) }),
       steprow({ t: 'Dictation', meta: 'The example sentences, by ear', go: () => run(shuffle(QE.topic(t).models.map((_, i) => 'd:' + t + ':m' + i)).filter(k => Speech.ready(dictLine(k).text)).map(k => dictQ(k)), { end: summary }) }),
       steprow({ t: 'Read a short text', meta: T.reading.title.replace(/^Read it: /, ''), go: () => run(readScreens(t), { end: summary }) }),
-      steprow({ t: 'All the notes', meta: 'Every rule on one page, with the Latin comparison', go: () => go('notes/' + t) })));
+      steprow({ t: 'All the notes', meta: 'Every rule on one page, with the Latin comparison', go: () => go('notes/' + t) }))), h('div', { class: 'wide' }, h('h2', { class: 'sect', text: 'See it in use' }), h('div', { class: 'models' }, modelList(t, 0, 5)))));
 }
 const stat = (l, n) => h('div', {}, h('span', { class: 'lab', text: l }), h('b', { class: 'wnum', text: n }));
 const nice = d => { const [y, m, x] = d.split('-').map(Number); return new Date(y, m - 1, x).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }); };
@@ -864,7 +870,7 @@ function render() {
   Words.close(); view().replaceChildren(); pages[p](arg); document.title = (p === 'today' ? 'Today' : $('head').querySelector('h1').textContent.replace(/\.$/, '')) + ' | Sì';
 }
 window.addEventListener('hashchange', () => { if (document.body.classList.contains('insession')) { const x = document.querySelector('#session .x'); if (x) x.click(); } render(); window.scrollTo(0, 0); Words.drawn(); });
-Words.setup({ go, toast, hear, stepTitle: k => topicTitle(k.split('.')[0]) + ': ' + stepName(k), locked: el => !!el.closest('#session') && asking && !el.closest('.free, #over') });
+Words.setup({ go, toast, hear, line: marked, stepTitle: k => topicTitle(k.split('.')[0]) + ': ' + stepName(k), locked: el => !!el.closest('#session') && asking && !el.closest('.free, #over') });
 render();
 Sync.listen(changed => {   // progress from another device: show it, but never pull a page from under someone who is typing
   linkLine(); if (!changed) return; const a = document.activeElement;

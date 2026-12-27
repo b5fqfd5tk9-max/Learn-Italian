@@ -97,14 +97,22 @@ const Words = (function () {
   }
   /* An ending such as -a stays on one line. */
   const whole = s => String(s).replace(/(^|[\s(])-(?=\S)/g, '$1\u2011');
+  /* Sentences of the course with this form, at most four, each from another topic. Not during practice, which may ask for them. */
+  function examples(T) {
+    const out = [], used = T.uses.map(u => QE.norm(u[1])); if (!T.has) return out;
+    for (const t of TOPIC_ORDER) { for (const m of QE.topic(t).models) { const l = A.line(m[0].replace(/[{}]/g, ''), 'it'), hit = rows(l).filter(x => T.has(x) && !/ or /.test(Explain.detail(x).here || '')); if (!hit.length || (/question/i.test(T.name) && !l.phrase.includes('?')) || used.includes(QE.norm(l.phrase))) continue; const b = l.querySelectorAll('.w'); hit.forEach(x => { for (let i = x.from; i < x.to; i++) b[i].classList.add('hot'); }); out.push([l, m[1]]); break; } if (out.length === 4) break; }
+    return out;
+  }
   /* What a grammar page says. */
   function body(id) {
     const T = TERMS[id], cell = (t, ...c) => h('section', { class: 'card' }, h('h2', { text: t }), ...c), same = TERM_GROUPS.find(g => g[1].includes(id)), seen = [], table = T.rows && T.rows();
     if (from && T.has) from.around.forEach((p, s) => rows(p).forEach((r, i) => { if (T.has(r) && !seen.some(x => x.it === r.it)) seen.push({ it: r.it, en: r.en, s, i }); }));
+    const more = document.body.classList.contains('insession') ? [] : examples(T);
     return [T.local && T.local.toLowerCase() !== T.name.toLowerCase() ? h('p', { class: 'meta', lang: LANG, text: T.local }) : null, h('nav', { class: 'chips', 'aria-label': same[0] }, same[1].map(x => h('button', { type: 'button', class: 'chip', 'aria-pressed': String(x === id), onclick: () => { if (x !== id) page(x); } }, TERMS[x].name))), h('p', { class: 'tjob', text: whole(T.job) }),
       h('div', { class: 'tgrid' }, cell('When it is used', h('ul', { class: 'plainlist' }, T.uses.map(u => h('li', { class: 'ex' }, h('span', { class: 'meta', text: u[0] }), h('div', { class: 'exl' }, line(u[1], 'it'), Speech.ready(u[1]) ? A.hear(u[1]) : null), h('span', { text: u[2] }))))),
         table ? cell('The forms', h('div', { class: 'nt' }, h('table', {}, h('thead', {}, h('tr', {}, table[0].map(x => h('th', { scope: 'col', text: x })))), h('tbody', {}, table.slice(1).map(r => h('tr', {}, r.map((x, k) => h('td', k ? { lang: LANG, class: k === r.length - 1 ? 'hot' : null } : {}, whole(x)))))))), T.note ? h('p', { text: whole(T.note) }) : null) : T.note ? cell('Good to know', h('p', { text: whole(T.note) })) : null,
         seen.length ? cell('In this text', h('div', { class: 'chips' }, seen.slice(0, 12).map(x => h('button', { type: 'button', class: 'chip', onclick: () => { from.s = x.s; from.i = x.i; back(); } }, h('b', { lang: LANG, text: x.it }), ' ' + x.en)))) : null,
+        more.length ? cell('More examples', h('ul', { class: 'plainlist' }, more.map(m => h('li', { class: 'ex' }, h('div', { class: 'exl' }, m[0], Speech.ready(m[0].phrase) ? A.hear(m[0].phrase) : null), h('span', { text: m[1] }))))) : null,
         T.latin ? h('section', { class: 'card latincell' }, h('h2', { text: 'Latin comparison' }), h('p', { text: whole(T.latin) })) : null),
       T.step ? h('p', { class: 'meta' }, 'Taught in the course: ', document.body.classList.contains('insession') ? A.stepTitle(T.step) : h('a', { href: '#/step/' + T.step, text: A.stepTitle(T.step) }), '.') : T.later ? h('p', { class: 'meta', text: T.later }) : null].filter(Boolean);
   }

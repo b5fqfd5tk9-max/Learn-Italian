@@ -77,7 +77,7 @@ const QE = (function () {
     const cells = spec.rows.flatMap(r => r.cells);
     const state = {}; cells.forEach(c => state[c.id] = 'show');
     const inputs = {}; const msg = h('div', { role: 'status', 'aria-live': 'polite', class: 'muted gmsg' });
-    const body = h('div');
+    const body = h('div', { class: 'tg' });
     function draw() {
       body.replaceChildren();
       spec.rows.forEach(r => {

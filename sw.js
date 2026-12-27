@@ -1,5 +1,5 @@
 /* Offline copy of the app. Change VERSION with every release, or phones will keep the old files. */
-const VERSION = 'italiano-25';
+const VERSION = 'italiano-26';
 const FILES = [
   "./",
   "css/theme.css",

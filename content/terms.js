@@ -116,7 +116,7 @@ const TERMS = (function () {
       note: 'Unlike "that" in English, che can never be left out. Il cui, la cui is "whose".', latin: 'They go back to the relative and question words qui, quem, quid and cui, but che does not change for gender or case.', step: 'rel.a', has: says('relative pronoun') },
     ci: { name: 'Ci', also: ['ci'], local: 'ci', job: 'A small word with two jobs: "us" or "to us", and "there" or "to it".',
       uses: [['Us', 'Ci vede.', 'He sees us.'], ['There', 'Ci vado domani.', 'I am going there tomorrow.'], ['There is, there are', 'C\'è un problema.', 'There is a problem.']],
-      note: 'It stands before the verb like the other short pronouns. Ne is its partner for "of it" and "some": ne voglio due, "I want two of them".', latin: 'In the sense of "there" it is usually traced to ecce hic, "here".', step: 'pronouns.b', has: r => /^(ci|c')/i.test(r.it) },
+      note: 'It stands before the verb like the other short pronouns. Ne is its partner for "of it" and "some": ne voglio due, "I want two of them".', latin: 'In the sense of "there" it is usually traced to ecce hic, "here".', step: 'pronouns.b', has: r => /^(ci(?![a-z])|c')/i.test(r.it) },
 
     preposition: { name: 'Preposition', local: 'preposizione', job: 'A small word before a noun: of, to, from, in, with. Many verbs and phrases want a particular one.',
       uses: [['Going to a city: a', 'Vado a Roma.', 'I am going to Rome.'], ['Going to a country: in', 'Vado in Italia.', 'I am going to Italy.'], ['To or at someone\'s: da', 'Vado da Maria.', 'I am going to Maria\'s.']],

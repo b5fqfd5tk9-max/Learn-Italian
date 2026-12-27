@@ -101,6 +101,12 @@ let fails = 0, release = 0; const ok = (c, m) => { if (!c) { fails++; console.lo
     throw new Error('session did not end');
   };
 
+  if (doing('layout')) for (const w of [1366, 2036]) {   // on a computer every page fills the window, and nothing runs off the side
+    const q = await open({ viewport: { width: w, height: 1003 } }), bad = []; for (const x of await q.evaluate(() => ['today','learn','learn/pp','step/pp.b','notes/pp','talk','talk/'+SITUATIONS[0].id,'story/'+STORIES[0].id,'words','progress','grammar/pp','settings'])) {
+      await q.evaluate(x => { location.hash = '#/' + x; }, x); await q.waitForTimeout(60); const z = await q.evaluate(() => { const m = document.querySelector('main'), l = [...m.children].filter(e => e.offsetWidth).map(e => e.getBoundingClientRect()); return [(Math.max(...l.map(r => r.right)) - Math.min(...l.map(r => r.left))) / (innerWidth - document.querySelector('.tabbar').offsetWidth), document.documentElement.scrollWidth - innerWidth]; }); if (z[0] < .85 || z[1] > 0) bad.push(x + ' ' + z[0].toFixed(2) + ' ' + z[1]);
+    }
+    ok(!bad.length, 'pages fill the window at ' + w + (bad.length ? ': not ' + bad.join(', ') : '')); await q.context().close();
+  }
   if (doing('layout')) for (const w of [390, 1366, 2036]) {   // the second row of Today: shown on a computer only, and never a word that is asked today
     const q = await open({ viewport: { width: w, height: 1003 } }); const E = await q.evaluate(() => { const E = Italiano.vocab().ENTRIES.slice(0, 30), t = Store.today(); E.forEach((e, i) => Store.setCard(e.key, i % 3, i % 2 ? 0 : 3)); dispatchEvent(new Event('hashchange')); return E.filter((e, i) => i % 2).map(e => e.it || e.pl); }); await q.waitForTimeout(80);
     const row = q.locator('#main .card.wide'), n = await row.evaluateAll(l => l.filter(x => x.offsetWidth).length); ok(n === (w < 992 ? 0 : 3), 'second row of Today at ' + w + ': ' + n);
@@ -317,7 +323,7 @@ let fails = 0, release = 0; const ok = (c, m) => { if (!c) { fails++; console.lo
       L.forEach(x => { const s = Words.line(x), R = Words.rows(s); if (s.textContent !== Speech.plain(x) || R[R.length - 1].to !== s.querySelectorAll('.w').length) out.push('words do not line up: ' + x); R.forEach(r => { if (!r.en && !/^\d+$/.test(r.it)) out.push('no meaning: ' + r.it); const d = Explain.detail(r); [d.type, d.here, d.why].forEach(z => (z || '').replace(/\[([^\]]*)\]/g, (m, a) => { if (!Words.find(a) && !/^(io|tu|lui \/ lei|Lei|noi|voi|loro|exclamation)$/.test(a)) out.push('no page for ' + a); })); if (d.table && d.table.at >= 0 && !d.table.forms[d.table.at][1].split(' ').some(x => QE.norm(r.it).includes(QE.norm(x)))) out.push('table of ' + r.it); }); });
       const listed = TERM_GROUPS.flatMap(g => g[1]); Object.keys(TERMS).forEach(id => { const t = TERMS[id]; if (!listed.includes(id)) out.push(id + ' is not listed'); if (t.step && !STEP_ORDER.includes(t.step)) out.push(id + ' step'); if (!t.step && !t.later) out.push(id + ' has no place'); if (t.has && !t.uses.some(u => Explain.parse(u[1]).some(t.has))) out.push(id + ' is in none of its examples'); if (t.rows && t.rows().some((r, i, a) => r.length !== a[0].length || r.some(c => c == null))) out.push(id + ' table'); });
       const g = (x, n) => { const r = Explain.parse(x)[n], d = Explain.detail(r); return r.en + ' | ' + d.here + ' | ' + d.why; }, is = (x, n, w) => { if (!g(x, n).includes(w)) out.push(x + ': ' + g(x, n)); };
-is('Cosa mangi?', 1, '[tu] form of the [present]'); is('Maria è andata a casa.', 1, 'goes with {essere}'); is('Leggo un libro.', 0, '[io] form of the [present]'); is('Gli scrivo.', 0, '[indirect object]'); return out;
+is('Cosa mangi?', 1, '[tu] form of the [present]'); is('Maria è andata a casa.', 1, 'goes with {essere}'); is('Leggo un libro.', 0, '[io] form of the [present]'); is('Gli scrivo.', 0, '[indirect object]'); is("L'Italia \u00e8 bella.", 0, '[definite article]'); is("L'ho visto.", 0, '[direct object]'); is('Anna \u00e8 la pi\u00f9 alta.', 2, '[definite article]'); is('Le lettere verranno spedite domani.', 2, '[passive]'); return out;
     });
     ok(!w.length, 'every word can be opened, and leads to its grammar page ' + w.slice(0, 12).join(' | '));
   }

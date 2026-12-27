@@ -155,6 +155,21 @@ a.btn { text-decoration:none; }
 @media (min-width:62rem) {
   #word { left:auto; top:0; width:22rem; max-height:none; border-top:0; border-left:1px solid var(--rule); box-shadow:none; padding:2rem 1.6rem; display:flex; flex-direction:column; } #word[hidden] { display:none; } #word > .acts { margin-top:auto; padding-top:1.4rem; } .whead h2 { font-size:1.8rem; } .wforms { grid-template-columns:1fr 1fr; } .wforms :is(.tlink, span) { font-size:13px !important; }
   .wordopen:not(.insession) #app { padding-right:22rem; } .wordopen .sbody { padding-bottom:2.5rem; } .wordopen main { padding-bottom:3rem; } .overin { max-width:64rem; padding-top:2rem; } .overin h1 { font-size:1.9rem; } .tback { min-height:36px; }
-  .tgrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(18rem,1fr)); gap:1.2rem; align-items:start; } .tgrid .card { margin:0; } .tgrid + .meta { margin-top:1.2rem; } [data-page="grammar-one"] :is(.page-head, main) { max-width:64rem; }
+  .tgrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(18rem,1fr)); gap:1.2rem; align-items:start; } .tgrid .card { margin:0; } .tgrid + .meta { margin-top:1.2rem; }
 }
 @media (min-width:62rem) and (pointer:fine) { #word .acts .btn { min-height:34px; } #word .x { width:36px; height:36px; } }
+/* Pages in columns on a computer: a topic, a step, a conversation, a text, a grammar term, the notes and the tables fill the window like Today. */
+.cols > div > .sect { margin-top:1.6rem; } .cols > div:first-child > .sect { display:none; }
+@media (min-width:62rem) {
+  :is([data-page="learn-one"], [data-page="step-one"], [data-page="talk-one"], [data-page="story-one"], [data-page="grammar-one"], [data-page="notes-one"]) :is(.page-head, main) { max-width:84rem; }
+  .cols { display:grid; grid-template-columns:repeat(auto-fit,minmax(21rem,1fr)); gap:1.4rem 1.8rem; align-items:start; margin-top:1.2rem; } .cols > div > .sect, .cols > div:first-child > .sect { display:block; font-size:1.35rem; margin:0 0 .7rem; } .cols .steps.card { margin:0; } .cols .notes > h3:first-child, .cols > div > h3:first-child { margin-top:0; }
+  [data-page="talk-one"] .steps.card, [data-page="story-one"] .steps.card { display:block; } .goal { font-size:1.35rem; line-height:1.4; margin:.2rem 0 .8rem; }
+  .pcard { position:relative; min-height:9rem; } .pcard > .whead, .pcard > .acts { position:relative; max-width:52%; }
+  [data-page="notes-one"] main { columns:2; column-gap:2.4rem; } [data-page="notes-one"] .notes > div, [data-page="notes-one"] .latin { break-inside:avoid; } [data-page="notes-one"] .notes h3 { break-after:avoid; } [data-page="notes-one"] .notes > h3:first-child { margin-top:0; }
+  .tg { display:grid; grid-template-columns:repeat(auto-fill,minmax(24rem,1fr)); gap:.6rem 2rem; align-items:start; }
+  .cols .models { background:var(--card); border:1px solid var(--rule); border-radius:var(--radius); box-shadow:var(--shadow); padding:.4rem 1.25rem; } .cols .models .ex:first-child { border-top:0; }
+}
+@media (min-width:110rem) {
+  :is([data-page="learn-one"], [data-page="step-one"], [data-page="talk-one"], [data-page="story-one"], [data-page="grammar-one"], [data-page="notes-one"]) :is(.page-head, main) { max-width:128rem; } .csum { min-height:15rem; } .csum.wide .cpic, .pcard .cpic { width:46%; }
+  #session:not([hidden]) { grid-template-columns:18rem minmax(0,1fr) 30rem; } .norule #session:not([hidden]), .plainrun #session:not([hidden]) { grid-template-columns:18rem minmax(0,1fr); } .shead, .sbody { max-width:72rem; } .rulebox { padding-inline:2.2rem; } .rulebox.empty { padding:0; } .rulebox.empty .pic { height:22rem; } #session .q { padding:2.4rem 2.8rem; } .overin { max-width:110rem; }
+}

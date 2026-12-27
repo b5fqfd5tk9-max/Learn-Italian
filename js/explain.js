@@ -69,7 +69,7 @@ const Explain = (function () {
     if (d.gl.has(w) && !v.length && !o.length) return [{ k: 'x', en: d.gl.get(w) }];
     return det && o.length ? o.concat(v) : v.length && o.length && (v.every(r => r.T === 'ptc') || SUBJ[next]) ? o.concat(v) : v.length ? v.concat(o) : o;
   }
-  const isArt = (T, i) => { const w = norm(T[i]); if (w === 'il' || w === 'i' || norm(T[i + 1] || '') === 'una') return true; const r = look(T, i + 1)[0]; return !!r && r.k !== 'v' && r.k !== 'f' && r.k !== 'j' || /^(mio|mia|miei|mie|tuo|tua|tuoi|tue|suo|sua|suoi|sue|nostr[oaie]|vostr[oaie]|loro|quale|cui|due|tre|quattro|cinque|sei|sette|otto|nove|dieci|undici|dodici|altr[oaie])$/.test(norm(T[i + 1] || '')); };
+  const isArt = (T, i) => { const w = norm(T[i]); if (w === 'il' || w === 'i' || norm(T[i + 1] || '') === 'una') return true; const r = look(T, i + 1)[0]; return (r ? r.k !== 'v' && r.k !== 'f' && r.k !== 'j' : /^[A-Z\u00c0-\u00dd]/.test(T[i + 1] || '')) || /^(mio|mia|miei|mie|tuo|tua|tuoi|tue|suo|sua|suoi|sue|nostr[oaie]|vostr[oaie]|loro|quale|cui|due|tre|quattro|cinque|sei|sette|otto|nove|dieci|undici|dodici|altr[oaie]|pi\u00f9|meno)$/.test(norm(T[i + 1] || '')); };
   /* One verb form: the readings that fit the words around it. */
   function fits(T, i, l, asked) {
     const v = l.filter(r => r.k === 'v'); if (asked) { const k = v.filter(r => asked.some(a => a.inf === r.inf && a.T === r.T && a.p === r.p && (!a.g || a.g === r.g))); if (k.length) return k; }
@@ -95,6 +95,9 @@ const Explain = (function () {
     for (let i = 0; i < T.length; i++) {
       const w = norm(T[i]), l = look(T, i), r = l[0];
       if (w === 'fa' && /^(anni|anno|mesi|mese|giorni|giorno|settimane|settimana|ore|ora|minuti|tempo)$/.test(norm(T[i - 1] || ''))) { out.push({ it: T[i], en: 'ago', gr: 'after a length of time', k: 'f' }); continue; }
+      if (r && r.k === 'v' && r.inf === 'venire' && r.T !== 'ptc' && !SUBJ[norm(T[i + 1] || '')]) {   // verranno spedite: the passive with venire
+        const a = (d.forms.get(norm(T[i + 1] || '')) || []).find(x => x.T === 'ptc'); if (a && a.inf !== 'essere') { out.push({ it: T[i] + ' ' + T[i + 1], lem: a.inf, en: mean(a.inf), gr: '[passive]: {' + T[i] + '} + past participle of {' + a.inf + '}', k: 'v', T: 'pas' }); i++; continue; }
+      }
       if (/^(essere|avere)$/.test(r && r.inf) && r.k === 'v' && r.T !== 'ptc') {   // ho gi\u00e0 preso, siamo stati visti
         let j = i + 1; while (/^(gi\u00e0|mai|appena|sempre|ancora|anche|pi\u00f9|sicuramente|probabilmente|non|tutti|tutto)$/.test(norm(T[j] || ''))) j++;
         const pt = (d.forms.get(norm(T[j] || '')) || []).filter(x => x.T === 'ptc'), a = pt[0];
@@ -115,6 +118,7 @@ const Explain = (function () {
       if (r.k === 'v') { const v = fits(T, i, l, asked), infs = [...new Set(v.map(x => x.inf))], one = v.filter(x => x.inf === infs[0]); out.push({ it: T[i], lem: infs[0], en: mean(infs[0]), gr: one[0].T === 'inf' ? '[infinitive]' : verbName(one) + ' of {' + infs[0] + '}', k: 'v', T: one[0].T, r: one[0] }); }
       else if (r.k === 'j') out.push({ it: T[i], lem: r.r.inf, en: mean(r.r.inf) + ' + ' + pro(r.c), gr: verbName([r.r]) + (r.r.T === 'inf' ? '' : ' of {' + r.r.inf + '}') + ' + pronoun {' + r.c + '}', k: 'j', T: r.r.T });
       else if (r.k === 'n') out.push({ it: T[i], lem: r.b, en: r.en, gr: '[noun], ' + GN[r.g] + (norm(r.b) !== w ? ' (singular {' + r.b + '})' : ''), k: 'n' });
+      else if (r.k === 'a' && /s$/.test(r.g || '') && /^(italiano|inglese|francese|spagnolo|tedesco|giapponese|russo|cinese|polacco|portoghese|arabo|greco|latino)$/.test(w) && /^(parl|studi|impar|insegn|cap|il$|l'$|lo$)/.test(norm(T[i - 1] || '')) && !((look(T, i + 1)[0] || {}).k === 'n')) out.push({ it: T[i], lem: r.b, en: r.en, gr: '[noun], masculine singular', k: 'n' });   // parlo italiano: the language
       else if (r.k === 'a') out.push({ it: T[i], lem: r.b, en: r.en, gr: '[adjective], ' + (GN[r.g] || (r.g === 'p' ? 'plural' : 'singular')) + (norm(r.b) !== w ? ' of {' + r.b + '}' : ''), k: 'a' });
       else if (r.k === 's') out.push({ it: T[i], lem: r.b, en: 'very ' + r.en, gr: '[absolute superlative] of {' + r.b + '}, ' + GN[r.g], k: 's' });
       else out.push({ it: T[i], en: r.en, gr: r.gr || d.kind.get(w) || '', k: r.k });
