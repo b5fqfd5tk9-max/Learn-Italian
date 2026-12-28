@@ -14,6 +14,15 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
+<script>
+/* an iPhone keeps the icon it is offered when the app is added, and blackens a white one in dark mode: a dark phone is offered the dark icon */
+(function (l, m) {
+  if (!m || !(/iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1))) return;
+  var light = l.getAttribute('href');
+  function set() { l.setAttribute('href', m.matches ? 'icons/icon-180-dark.png' : light); }
+  set(); if (m.addEventListener) m.addEventListener('change', set);
+})(document.querySelector('link[rel="apple-touch-icon"]'), window.matchMedia && matchMedia('(prefers-color-scheme: dark)'));
+</script>
 </head>
 <body>
 <div id="app">

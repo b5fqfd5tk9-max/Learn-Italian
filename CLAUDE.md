@@ -82,3 +82,7 @@ On a computer Today has a second row (`sentenceOfDay`, `courseCard`, `lookAgain`
 
 ## Update ready
 `shared/update.js` looks for a new version on opening, on coming back to the window and every ten minutes, and shows an "Update ready" button; nothing reloads without a press. It is the same file in all the owner's learning apps: never change it for this app alone. `busy` in `js/app.js` keeps the button away during practice and while a word is looked up: add anything new that a reload would spoil. Test: `node tests/update.js`, also the same file everywhere.
+
+## Dark icon
+
+An iPhone keeps one icon, the one offered when the app is added, and blackens a white background in dark mode. So a script beside the `apple-touch-icon` link in `index.html` offers `icons/icon-180-dark.png` to an iPhone or iPad in dark mode; everything else keeps the light icon. It cannot change after the app is added.
