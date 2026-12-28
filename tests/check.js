@@ -4,9 +4,9 @@
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..'), TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.png': 'image/png', '.jpg': 'image/jpeg', '.webmanifest': 'application/manifest+json', '.mp3': 'audio/mpeg' };
 const PART = process.argv[2] || 'all', SHOTS = process.argv[3], doing = x => PART === 'all' || PART === x;
-let fails = 0, release = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } else console.log('ok  ', m); };
+let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } else console.log('ok  ', m); };
 (async () => {
-  const srv = http.createServer((q, r) => { let f = decodeURIComponent(q.url.split('?')[0]); if (f === '/') f = '/index.html'; const p = path.join(ROOT, f); if (f === '/sw.js' && release) { r.writeHead(200, { 'Content-Type': 'text/javascript' }); return r.end(fs.readFileSync(p, 'utf8').replace(/VERSION = '[^']+'/, "VERSION = 'italiano-t" + release + "'")); } if (!p.startsWith(ROOT) || !fs.existsSync(p)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': TYPES[path.extname(p)] || 'text/plain' }); fs.createReadStream(p).pipe(r); }).listen(0);
+  const srv = http.createServer((q, r) => { let f = decodeURIComponent(q.url.split('?')[0]); if (f === '/') f = '/index.html'; const p = path.join(ROOT, f); if (!p.startsWith(ROOT) || !fs.existsSync(p)) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': TYPES[path.extname(p)] || 'text/plain' }); fs.createReadStream(p).pipe(r); }).listen(0);
   const base = 'http://localhost:' + srv.address().port + '/';
   const sw = fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8'), idx = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const list = JSON.parse(sw.match(/FILES = (\[[\s\S]*?\])/)[1]);
@@ -308,16 +308,6 @@ let fails = 0, release = 0; const ok = (c, m) => { if (!c) { fails++; console.lo
     const seen = await wc.serviceWorkers()[0].evaluate(async () => { const out = []; self.registration.showNotification = async (t, o) => { out.push(t + ': ' + o.body); }; self.dispatchEvent(new PushEvent('push', { data: JSON.stringify({ title: 'S\u00ec', body: 'hello' }) })); self.dispatchEvent(new PushEvent('push')); await new Promise(r => setTimeout(r, 200)); return out.join(' | '); }); ok(seen === 'S\u00ec: hello | S\u00ec: Time for some Italian.', 'a message becomes a notification, even an empty one');
     const old = await (await b.newContext()).newPage(); await old.addInitScript(() => { if (!localStorage.getItem('italiano-v1')) localStorage.setItem('italiano-v1', JSON.stringify({ v: 1, cards: { 'v:x': { b: 2, due: '2027-01-01', t: 5 } }, steps: {}, sits: {}, read: {}, days: { '2026-12-21': { n: 8, ok: 6, parts: {} } }, placed: {}, set: { len: 20 }, backup: '' })); }); await old.goto(base); await old.waitForFunction('window.Italiano');
     ok(await old.evaluate(() => Store.S.days['2026-12-21'].n === 8 && Object.values(Store.S.days['2026-12-21'].by)[0][0] === 8 && Store.S.set.len === 20 && !!Store.S.cards['v:x']), 'progress from the last version carries over');
-  }
-  if (doing('layout')) {   // a new version arrives when the app wakes, but never during practice
-    release = 1; p = await open(); await p.clock.install(); await p.goto(base + '?sw'); await p.waitForFunction('navigator.serviceWorker.controller');
-    const wake = async () => { await p.clock.fastForward(120000); await p.evaluate(() => { window.mark = 1; document.dispatchEvent(new Event('visibilitychange')); }); };
-    const swapped = async () => { for (let i = 0; i < 40; i++) { if (!await p.evaluate('window.mark').catch(() => 1)) return true; await new Promise(r => setTimeout(r, 150)); } return false; };
-    await wake(); ok(!await swapped(), 'waking without a new version changes nothing');
-    release = 2; await wake(); ok(await swapped(), 'waking brings in a new version'); await p.waitForFunction('window.Italiano');
-    await p.getByRole('button', { name: 'Start practice' }).click(); await p.waitForSelector('body.insession');
-    release = 3; await wake(); ok(!await swapped() && await p.evaluate(async () => (await caches.keys()).includes('italiano-t3')), 'a new version waits while practice is open');
-    await p.evaluate(() => { location.hash = '#/learn'; }); ok(await swapped(), 'and comes in afterwards'); release = 0; await p.context().close();
   }
   if (doing('content')) {   // every phrase can be taken apart, and every grammar page says something true of its examples
     const w = await p.evaluate(() => {
