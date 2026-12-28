@@ -161,6 +161,16 @@ const UND = QE.understand(document.getElementById('understand'), [
    "quel libri"
   ],
   "I libri takes i, so quei libri. Quegli goes with gli (quegli studenti), and quelli is the pronoun used alone."
+ ],
+ [
+  "When may questo and questa be shortened to quest'?",
+  "Before a vowel, in the singular: quest'anno",
+  [
+   "Before any masculine noun",
+   "Before a vowel, in the plural",
+   "Only at the end of a sentence"
+  ],
+  "The full form is also correct: questo anno."
  ]
 ]);
 function makeItem(id) {

@@ -265,7 +265,7 @@ function build(parts) {
     if (p === 'grammar') {
       const key = nextStep(); if (!key) { add(p, sample(STEP_ORDER, 5).flatMap(k => stepQs(k, 2))); return; }
       const st = stepState(key);
-      add(p, st.seen ? [reminder(key), ...stepQs(key, z.gram)] : [teach(key), ...stepQs(key, z.gram, true)]);
+      add(p, st.seen ? recallQs(key, z.gram) : [teach(key), ...stepQs(key, z.gram, true)]);
     }
     if (p === 'words') add(p, wordScreens(newWords(2 * z.words), z.words));
     if (p === 'talk') { const n = nextTalk(); add(p, n.read ? readScreens(n.read) : n.story ? storyScreens(n.story, n.stage) : sitScreens(n.sit, n.stage)); }
@@ -278,10 +278,23 @@ function build(parts) {
   });
   return out;
 }
-function reminder(key) {
+/* Coming back to a step: nothing to read first. One question on the rule itself (RULE_QS) and others that use it, answered from memory.
+   If any was missed, a page puts the right answers beside the rule; if none was, practice goes straight on. */
+function recallQs(key, n) {
+  const [t] = key.split('.'), from = 'What do you remember? ' + stepName(key), missed = [], u = sample(RULE_QS[key] || [], 1).map(i => withRule(grammarQ(t, 'u:' + i, false, ok => noteStep(key, ok)), key)).filter(Boolean);
+  const qs = stepQs(key, n - u.length), first = u.concat(qs.filter(q => q.type), qs.filter(q => !q.type)).slice(0, 3), rest = qs.filter(q => !first.includes(q));
+  first.forEach(q => { const count = q.after; q.from = from; q.after = ok => { count(ok); if (ok === false) missed.push(q.it); }; });
+  return [...first, { part: 'Grammar', later: () => missed.length ? [recap(key, missed, first.length)] : [] }, ...rest];
+}
+function recap(key, missed, n) {
   const [t] = key.split('.');
-  return { part: 'Grammar', view: () => [h('p', { class: 'lab acc', text: topicTitle(t) }), h('h2', { text: stepName(key) }), h('p', { text: 'You met this last time. Try to recall the rule before you look at it.' }),
-    h('details', { class: 'fold' }, h('summary', { text: 'Show the rule' }), noteSections(t, stepOf(key).s)), h('h3', { text: 'Examples' }), modelList(t, 4, 2)], next: 'Practise' };
+  const row = it => {
+    const a = h('b', { lang: it.lang || 'it', text: it.answers[0] }), p = it.prompt.split('___');
+    const line = it.say && it.say.includes(' ') ? h('div', { class: 'exl' }, marked(it.say), hear(it.say)) : p.length === 2 ? h('div', {}, p[0], a, p[1]) : h('div', {}, it.prompt, ' ', a);
+    return h('li', { class: 'ex' }, line, it.gloss ? h('span', { class: 'meta', text: it.gloss }) : null, it.explain ? h('span', { class: 'why', text: it.explain }) : null);
+  };
+  return { part: 'Grammar', view: () => [h('p', { class: 'lab acc', text: topicTitle(t) }), h('h2', { text: stepName(key) }), h('p', { text: 'You remembered ' + (n - missed.length) + ' of ' + n + '. ' + (missed.length > 1 ? 'These are' : 'This is') + ' worth another look before you practise.' }),
+    h('ul', { class: 'plainlist' }, missed.map(row)), h('h3', { text: 'The rule' }), noteSections(t, stepOf(key).s)], next: 'Practise' };
 }
 /* New words are tested, never taken on trust. First the meaning, from four; the ones that are right come back to be typed in Italian,
    and only both together count as known. Anything missed is taught in the answer and practised at the end. `list` may hold spare
@@ -457,6 +470,7 @@ function run(list, o) {
   function ask(s) {
     const it = s.it, choice = !s.type, fb = h('div', { role: 'status', 'aria-live': 'polite' }), card = h('div', { class: 'q' });
     const useChoice = !!it.choices || (choice && typeof it.opts === 'function');
+    if (s.from && !s.again) card.append(h('p', { class: 'lab acc', text: s.from }));
     if (s.above) card.append(...s.above());
     card.append(h('p', { class: 'prompt', text: it.prompt, lang: it.plang }), it.gloss ? h('p', { class: 'meta', text: it.gloss }) : '');
     let over = false;
@@ -886,7 +900,7 @@ try {
   }
 } catch (e) { /* no storage */ }
 Sync.now(); Remind.refresh();
-window.Italiano = { PACE, pace, build, run, stepIds, stepChoiceIds, stepQs, placement, vocab, reviewQ, sitScreens, storyScreens, compScreen, readScreens, wordScreens, newWords, dictKeys, dictQ, speakScreen };   // for the tests
+window.Italiano = { PACE, pace, build, run, stepIds, stepChoiceIds, stepQs, recallQs, placement, vocab, reviewQ, sitScreens, storyScreens, compScreen, readScreens, wordScreens, newWords, dictKeys, dictQ, speakScreen };   // for the tests
 /* New versions: an "Update ready" button (shared/update.js). Never during practice, or while a word is being looked up. */
 if (location.protocol === 'https:' || location.search === '?sw') UpdateReady({ busy: () => /\b(insession|wordopen)\b/.test(document.body.className) || !$('over').hidden });
 })();

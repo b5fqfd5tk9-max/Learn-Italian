@@ -86,3 +86,6 @@ On a computer Today has a second row (`sentenceOfDay`, `courseCard`, `lookAgain`
 ## Dark icon
 
 An iPhone keeps one icon, the one offered when the app is added, and blackens a white background in dark mode. So a script beside the `apple-touch-icon` link in `index.html` offers `icons/icon-180-dark.png` to an iPhone or iPad in dark mode; everything else keeps the light icon. It cannot change after the app is added.
+
+## Coming back to a grammar step
+`recallQs` in `js/app.js`: nothing asks the learner to "try to recall" with no answer to give. A step begun earlier opens with three questions from memory: one on the rule itself (`RULE_QS` in `js/course.js`, rows of `understand`; every step needs one, the content test checks) and two that use it. Only if one is missed does a page follow, with those answers beside the rule.

@@ -87,6 +87,17 @@ const STEPS = {
     { k: 'a', t: 'Principal parts', s: [0, 2], f: ['pp', 'pres'] },
     { k: 'b', t: 'The passato remoto', s: [1], f: ['rem'], id: /^ir:/ }]
 };
+/* The questions on the rule itself (`understand` in the topic file, by row) that belong to each step: asked when the learner comes back to it. */
+const RULE_QS = {
+  'present.a': [0, 1, 2, 3, 4], 'present.b': [5], 'articles.a': [0, 1, 2], 'articles.b': [3, 4], 'articles.c': [5], 'nouns.a': [0, 1, 2, 3, 4], 'nouns.b': [5],
+  'possdem.a': [0, 1, 2, 3], 'possdem.b': [6], 'possdem.c': [4, 5], 'numbers.a': [0, 1, 2], 'numbers.b': [3, 4], 'numbers.c': [5],
+  'pronouns.a': [0], 'pronouns.b': [1, 2, 3, 6], 'pronouns.c': [4, 5], 'pp.a': [4, 5], 'pp.b': [2], 'pp.c': [0, 1], 'pp.d': [3],
+  'impf.a': [0, 1], 'impf.b': [2, 3], 'impf.c': [4], 'tenses.a': [0, 1, 2], 'tenses.b': [3, 4], 'tenses.c': [5], 'tenses.d': [6],
+  'neg.a': [0, 1, 2, 3], 'neg.b': [4, 5], 'comp.a': [0, 1, 2], 'comp.b': [3], 'comp.c': [4, 5], 'si.a': [0, 1], 'si.b': [2, 3, 4, 5],
+  'imper.a': [0, 1, 3], 'imper.b': [2], 'imper.c': [4, 5], 'confused.a': [0, 1], 'confused.b': [2], 'confused.c': [3, 4], 'confused.d': [5],
+  'rel.a': [0, 1, 5], 'rel.b': [2], 'rel.c': [3, 4], 'subj.a': [0, 1, 2], 'subj.b': [3, 4, 5], 'subjuse.a': [0, 1], 'subjuse.b': [2], 'subjuse.c': [3, 4], 'subjuse.d': [5],
+  'cond.a': [2], 'cond.b': [0, 4, 5], 'cond.c': [1, 3], 'passive.a': [3, 5], 'passive.b': [1, 2], 'passive.c': [0, 4], 'irr.a': [6], 'irr.b': [0, 1, 2, 3, 4, 5]
+};
 const TOPIC_ORDER = COURSE.flatMap(l => l.topics);
 const STEP_ORDER = TOPIC_ORDER.flatMap(t => STEPS[t].map(s => t + '.' + s.k));
 const stepOf = key => { const [t, k] = key.split('.'); return STEPS[t].find(s => s.k === k); };
