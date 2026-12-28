@@ -37,7 +37,7 @@ export function words(progress, day) {
 
 /* Other apps of the owner's can join (Remind.add in js/remind.js). Each brings its own signing key. Their progress is known here once they are linked to the same repository; until then theirs come every morning. */
 const LINES = ['Ten minutes now is worth more than an hour on Sunday.', 'Start with one scale, slowly.', 'A few minutes of sight-reading before the day begins?', 'Pick the hardest four bars and play only those.', 'Your instrument is waiting. Five minutes counts.', 'Warm up, one scale, one piece.', 'Something you enjoy playing first, then something new.'];
-const TITLE = { si: 'S\u00ec', practice: 'Da Capo', greek: 'Kleos' };
+const TITLE = { si: 'S\u00ec', practice: 'Da Capo', greek: 'Glaux' };
 /* the Greek app keeps its progress in the same repository: a day is counted from 1 January 1970 */
 export const greek = (g, day) => {
   const n = Math.round(Date.parse(day + 'T00:00:00Z') / 864e5); if (Object.values(g && g.devs || {}).some(d => d && d[n] && d[n].done > 0)) return '';

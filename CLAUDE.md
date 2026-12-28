@@ -59,7 +59,7 @@ On a computer Today has a second row (`sentenceOfDay`, `courseCard`, `lookAgain`
 ## Morning reminders
 - `js/remind.js` registers a device in `reminders.json` in the owner's private repository; a timer there (the workflow text is `TIMER` in that file) downloads and runs `reminders/send.mjs` from this repository's `main`. A change to `send.mjs` is therefore live at once; a change to `TIMER` has to be added again by hand.
 - The signing key lives only in that private file, never here. `node tests/reminders.mjs` checks the sending side.
-- Kleos, once called Greek review (a private project of its own, whose address must not be written here) adds itself to `reminders.json` with `app: 'greek'` and the shared key; its progress is `greek-progress.json` beside this app's.
+- Glaux, once called Greek review and then Kleos (a private project of its own, whose address must not be written here) adds itself to `reminders.json` with `app: 'greek'` and the shared key; its progress is `greek-progress.json` beside this app's.
 - Da Capo, once called Practice room (repository `practice-room`, `js/remind.js` there) makes its own key and a code, which is pasted into Settings here (`Remind.add`); its entry in `reminders.json` has `app: 'practice'` and its own `keys`. When that app is linked to the same repository it adds itself with no code, and `send.mjs` stays quiet once `practice-progress.json` has a session for the day; otherwise its messages come every morning. A device that answers 404 or 410 is skipped until its address changes.
 - 6 in the morning, UK time, winter and summer: several runs, the first good one sends, `reminders-sent.json` keeps the others quiet.
 
