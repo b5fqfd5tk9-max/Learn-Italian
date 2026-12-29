@@ -22,6 +22,11 @@ const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many || one + 's');
 function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => e.classList.remove('on'), 3500); }
 const NOVOICE = 'There is no recording of this one, and no Italian voice was found on this device. See Settings.';
 function listen(text, v, slow) { Speech.say(text, { v, slow }).then(ok => { if (!ok && !Speech.ready(text)) toast(NOVOICE); else if (!ok) toast('That could not be played. Check your connection.'); }); }
+/* "No listening today": kept on this device until midnight. Listening exercises (ear: true) are left out and stay due, and nothing is played unless it is asked for. */
+const silent = () => S().set.silent === Store.today(), setSilent = on => { S().set.silent = on ? Store.today() : ''; Store.save(); };
+const isEar = k => { if (k[0] === 'd') return true; if (k[0] !== 'c') return false; const q = Comp.question(k); return !!q && !q.close; };
+const dueNow = () => silent() ? Store.due().filter(k => !isEar(k)) : Store.due();
+const auto = (text, o) => { if (!silent()) Speech.say(text, o); };
 const hear = (text, v) => h('button', { type: 'button', class: 'hear', 'aria-label': 'Listen: ' + Speech.plain(text), onclick: () => listen(text, v) }, I.sound());
 
 /* ---------- words ---------- */
@@ -194,7 +199,7 @@ function sayIt(text, v) {
 }
 /* A sentence to repeat: hear it, say it, compare. */
 function speakScreen(part, text, en, v) {
-  return { part, view: () => { setTimeout(() => Speech.say(text, { v }), 200); return [h('p', { class: 'lab acc', text: 'Say it' }), h('div', { class: 'exl say' }, marked(text), hear(text, v)), h('p', { class: 'meta', text: en }), h('p', { text: 'Listen, say it with the same rhythm, then compare the two.' }), Mic.can() ? sayIt(text, v) : h('p', { class: 'meta', text: 'This browser cannot record, so say it aloud and listen again.' })]; }, next: 'Continue' };
+  return { part, view: () => { setTimeout(() => auto(text, { v }), 200); return [h('p', { class: 'lab acc', text: 'Say it' }), h('div', { class: 'exl say' }, marked(text), hear(text, v)), h('p', { class: 'meta', text: en }), h('p', { text: 'Listen, say it with the same rhythm, then compare the two.' }), Mic.can() ? sayIt(text, v) : h('p', { class: 'meta', text: 'This browser cannot record, so say it aloud and listen again.' })]; }, next: 'Continue' };
 }
 
 /* ---------- dictation: d:<topic>:m<n> a model sentence, d:<topic>:r<n> a line of its text, d:@<situation>:<n> a line of a conversation ---------- */
@@ -211,7 +216,7 @@ function dictKeys() {
   SITUATIONS.filter(s => (S().sits[s.id] || {}).listen).reverse().forEach(s => s.lines.forEach((_, i) => out.push('d:@' + s.id + ':' + i)));
   return out.filter(k => { const l = dictLine(k), n = l.text.split(' ').length; return n >= 3 && n <= 14 && !/\d/.test(l.text) && Speech.ready(l.text); });
 }
-function dictQ(key, part) { const l = dictLine(key); return l ? { dictation: true, part: part || 'Dictation', l, after: ok => Store.grade(key, ok) } : null; }
+function dictQ(key, part) { const l = dictLine(key); return l ? { dictation: true, ear: true, part: part || 'Dictation', l, after: ok => Store.grade(key, ok) } : null; }
 /* New sentences: half from the latest topic, half from anything earlier. */
 function newDicts(n) {
   const free = dictKeys().filter(k => !Store.card(k)), t = free[0] && free[0].split(':')[1], a = sample(free.filter(k => k.split(':')[1] === t), Math.ceil(n / 2)), b = sample(free.filter(k => !a.includes(k)), n - a.length);
@@ -242,6 +247,11 @@ const sitState = id => S().sits[id] || (S().sits[id] = { listen: '', phrases: 0,
 const sitDone = s => { const st = S().sits[s.id] || {}; return !!(st.listen && st.phrases >= s.phrases.length && st.role && st.close); };
 const storyState = id => S().sits['st-' + id] || {}, storyDone = s => { const st = storyState(s.id); return !!(st.listen && st.close); };
 function nextTalk() {
+  const n = talkNext(); if (!silent() || n.stage !== 'listen') return n;   // otherwise the first part of a conversation that needs no listening
+  for (const s of SITUATIONS) { const st = S().sits[s.id] || {}, stage = (st.phrases || 0) < s.phrases.length ? 'phrases' : !st.role ? 'role' : !st.close ? 'close' : ''; if (stage) return { sit: s, stage, title: s.title + ': ' + STAGE[stage].toLowerCase() }; }
+  return { sit: SITUATIONS[0], stage: 'role', title: SITUATIONS[0].title + ': play your part again' };
+}
+function talkNext() {
   const key = nextStep(), t = key && key.split('.')[0];
   if (t && key === t + '.' + STEPS[t][STEPS[t].length - 1].k && stepState(key).seen && !S().read[t]) return { read: t, title: 'A short text: ' + topicTitle(t).toLowerCase() };
   const s = SITUATIONS.find(x => !sitDone(x)), y = STORIES.find(x => !storyDone(x)), met = SITUATIONS.filter(sitDone).length;
@@ -255,13 +265,13 @@ const PARTS = [['review', 'Review'], ['grammar', 'Grammar'], ['words', 'Words'],
 
 /* Pace: what is waiting decides how much is new. 0 an ordinary day; 1 half the new words and no dictation or sentences; 2 reviews and a conversation only. */
 const PACE = [{ rev: 1, words: 1, rest: [] }, { rev: 1.5, words: .5, rest: ['dict', 'write'] }, { rev: 2.25, words: 0, rest: ['grammar', 'words', 'dict', 'write'] }];
-const pace = () => { const n = Store.due().length / size().rev; return n > 2.5 ? 2 : n > 1.25 ? 1 : 0; };
+const pace = () => { const n = dueNow().length / size().rev; return n > 2.5 ? 2 : n > 1.25 ? 1 : 0; };
 function build(parts) {
   const pc = PACE[parts.includes('review') ? pace() : 0], z = Object.assign({}, size()), out = []; z.rev = Math.round(z.rev * pc.rev); z.words = Math.max(2, Math.round(z.words * pc.words));
   const end = p => { const last = out[out.length - 1]; if (last && last.pid === undefined) last.pid = p; };
   const add = (p, list) => { list = list.filter(Boolean); if (!list.length) { Store.day().parts[p] = 1; return; } out.push(...list); end(p); };
   parts.forEach(p => {
-    if (p === 'review') { const qs = []; for (const k of Store.due()) { if (qs.length >= z.rev) break; qs.push(...reviewQ(k)); } add(p, shuffle(qs)); }
+    if (p === 'review') { const qs = []; for (const k of dueNow()) { if (qs.length >= z.rev) break; qs.push(...reviewQ(k)); } add(p, shuffle(qs)); }
     if (p === 'grammar') {
       const key = nextStep(); if (!key) { add(p, sample(STEP_ORDER, 5).flatMap(k => stepQs(k, 2))); return; }
       const st = stepState(key);
@@ -269,7 +279,7 @@ function build(parts) {
     }
     if (p === 'words') add(p, wordScreens(newWords(z.words)));
     if (p === 'talk') { const n = nextTalk(); add(p, n.read ? readScreens(n.read) : n.story ? storyScreens(n.story, n.stage) : sitScreens(n.sit, n.stage)); }
-    if (p === 'dict') add(p, [{ part: 'Dictation', later: () => newDicts(z.dict) }]);   // chosen when it is reached, so today's lesson counts
+    if (p === 'dict' && !silent()) add(p, [{ part: 'Dictation', ear: true, later: () => newDicts(z.dict) }]);   // chosen when it is reached, so today's lesson counts
     if (p === 'write') {
       const key = nextStep() || sample(STEP_ORDER, 1)[0], topics = TOPIC_ORDER.slice(0, TOPIC_ORDER.indexOf(key.split('.')[0]) + 1).reverse(), qs = [];
       for (const t of topics) for (let n = 0; n < QE.topic(t).writing.length && qs.length < z.write; n++) if (!Store.card('w:' + t + ':' + n)) qs.push(writeQ(t, n));
@@ -301,7 +311,7 @@ function recap(key, missed, n) {
    it counts as known once reviews on later days have gone well. */
 const KIND = { m: 'Masculine noun', f: 'Feminine noun', mpl: 'Masculine noun, plural', fpl: 'Feminine noun, plural', v: 'Verb', a: 'Adjective', d: 'Adverb' };
 const meet = e => ({ part: 'New words', view: () => {
-  const v = vocab(), x = EXAMPLES[e.it], say = v.sayText(e), en = e.en.join(', '), all = v.makeItem('ie:' + e.i).explain, note = /noun|adjective/.test(v.pos(e)) ? all.slice(all.indexOf(en + '.') + en.length + 1).trim() : ''; Speech.say(say);
+  const v = vocab(), x = EXAMPLES[e.it], say = v.sayText(e), en = e.en.join(', '), all = v.makeItem('ie:' + e.i).explain, note = /noun|adjective/.test(v.pos(e)) ? all.slice(all.indexOf(en + '.') + en.length + 1).trim() : ''; auto(say);
   return [h('p', { class: 'lab acc', text: 'A new word' }), h('div', { class: 'exl meet' }, h('h2', { lang: 'it', text: v.display(e) }), hear(say)), h('p', { class: 'meetmean', text: en }), KIND[e.code] ? h('p', { class: 'meta', text: KIND[e.code] + (note ? '. ' + note : '') }) : null,
     h('div', { class: 'meetex' }, h('p', { class: 'lab', text: 'In a sentence' }), h('div', { class: 'exl' }, marked(x.it), hear(x.it)), h('p', { class: 'meta', text: x.en }))];
 } });
@@ -348,23 +358,23 @@ function compScreen(key, part) {
   const above = () => q.close ? [whole ? h('details', { class: 'fold' }, h('summary', { text: 'The text' }), lineBox(q.p, a, b)) : lineBox(q.p, a, b)]
     : [h('p', { class: 'meta', text: q.p.title }), h('div', { class: 'acts' }, playB('Hear it all', q.p, 0, n - 1), b - a < n - 1 ? playB('Hear this part', q.p, a, b) : null), q.kind === 'tf' ? h('p', { class: 'lab', text: 'True, false or not mentioned?' }) : null].filter(Boolean);
   const below = () => whole ? null : q.close ? h('details', { class: 'tiny' }, h('summary', { text: 'The lines in English' }), h('p', { class: 'meta', text: q.p.lines.slice(a, b + 1).map(l => l[2]).join(' ') })) : lineBox(q.p, a, b, true);
-  const s = { q, part, above, below, noRetry: true, after: ok => Store.mistake(key, ok) }; if (q.topic) s.rule = { t: q.topic };
+  const s = { q, part, above, below, noRetry: true, after: ok => Store.mistake(key, ok) }; if (q.topic) s.rule = { t: q.topic }; if (!q.close) s.ear = true;
   if (q.choices) s.it = { prompt: q.prompt, answers: q.ans, choices: q.choices, fixed: q.fixed, explain: q.note, lang: q.lang, plang: q.itq ? 'it' : null }; else s.open = q;
   return s;
 }
 const compScreens = (id, close, part, done) => { const qs = Comp.keys(id, close).map(k => compScreen(k, part)), last = qs[qs.length - 1], was = last.after; last.after = ok => { was(ok); done(); }; return qs; };
 function storyScreens(s, stage) {
-  const head = sub => [h('p', { class: 'lab acc', text: s.title }), h('h2', { text: sub })], st = sitState('st-' + s.id), p = 'Conversation', o = { voice: l => l[0] ? Speech.voiceOf(l[0]) : s.v }, look = { part: p, view: () => [...head('Read it through'), ...dialogue(s.lines, Object.assign({ showEn: true }, o)), h('h3', { text: 'Worth noticing' }), h('ul', { class: 'notice' }, s.notice.map(n => html('li', '', n)))], next: 'Done' };
-  if (stage === 'listen') return [{ part: p, view: () => [...head(s.it), h('p', { text: s.goal + ' Listen first without the text, as many times as you like.' }), ...dialogue(s.lines, Object.assign({ hideIt: true }, o))], next: 'Questions' }, ...compScreens(s.id, false, p, () => { st.listen = Store.today(); }), look];
+  const head = sub => [h('p', { class: 'lab acc', text: s.title }), h('h2', { text: sub })], st = sitState('st-' + s.id), p = 'Conversation', o = { voice: l => l[0] ? Speech.voiceOf(l[0]) : s.v }, look = { part: p, ear: stage === 'listen', view: () => [...head('Read it through'), ...dialogue(s.lines, Object.assign({ showEn: true }, o)), h('h3', { text: 'Worth noticing' }), h('ul', { class: 'notice' }, s.notice.map(n => html('li', '', n)))], next: 'Done' };
+  if (stage === 'listen') return [{ part: p, ear: true, view: () => [...head(s.it), h('p', { text: s.goal + ' Listen first without the text, as many times as you like.' }), ...dialogue(s.lines, Object.assign({ hideIt: true }, o))], next: 'Questions' }, ...compScreens(s.id, false, p, () => { st.listen = Store.today(); }), look];
   return [{ part: p, view: () => [...head('Look closer'), h('p', { text: 'Read the text again. The next questions show the lines that they are about. Click any word for its meaning and its grammar.' }), ...dialogue(s.lines, o)], next: 'Questions' }, ...compScreens(s.id, true, p, () => { st.close = Store.today(); })];
 }
 function sitScreens(s, stage) {
   if (stage === 'close') return [{ part: 'Conversation', view: () => [h('p', { class: 'lab acc', text: s.title }), h('h2', { text: 'Look closer' }), h('p', { text: 'Read the conversation again. The next questions show the lines that they are about.' }), ...dialogue(s.lines, {})], next: 'Questions' }, ...compScreens(s.id, true, 'Conversation', () => { sitState(s.id).close = Store.today(); })];
   const head = sub => [h('p', { class: 'lab acc', text: s.title }), h('h2', { text: sub })];
   if (stage === 'listen') return [
-    { part: 'Conversation', view: () => [...head(s.it), h('p', { text: s.goal + ' Listen first without the text, as many times as you like.' }), ...dialogue(s.lines, { hideIt: true })], next: 'Questions' },
+    { part: 'Conversation', ear: true, view: () => [...head(s.it), h('p', { text: s.goal + ' Listen first without the text, as many times as you like.' }), ...dialogue(s.lines, { hideIt: true })], next: 'Questions' },
     ...compScreens(s.id, false, 'Conversation', () => { sitState(s.id).listen = Store.today(); }),
-    { part: 'Conversation', view: () => [...head('Read it through'), ...dialogue(s.lines, { showEn: true }), h('h3', { text: 'Worth noticing' }), h('ul', { class: 'notice' }, s.notice.map(n => html('li', '', n)))], next: 'Done' }];
+    { part: 'Conversation', ear: true, view: () => [...head('Read it through'), ...dialogue(s.lines, { showEn: true }), h('h3', { text: 'Worth noticing' }), h('ul', { class: 'notice' }, s.notice.map(n => html('li', '', n)))], next: 'Done' }];
   if (stage === 'phrases') {
     const from = sitState(s.id).phrases >= s.phrases.length ? 0 : sitState(s.id).phrases, idx = s.phrases.map((_, i) => i).slice(from, from + 5);
     const qs = shuffle(idx).map(i => phraseQ(s.id, i)), last = qs[qs.length - 1], prev = last.after;
@@ -398,6 +408,17 @@ function run(list, o) {
   root.replaceChildren(h('div', { class: 'shead' }, h('button', { type: 'button', class: 'x', 'aria-label': 'Stop and go back', onclick: () => finish(true) }, '\u00d7'), h('div', { class: 'bar', role: 'progressbar', 'aria-label': 'Progress' }, bar), label), rail, body, side);
   document.body.classList.toggle('plainrun', !!o.quiet);
   $('toast').classList.remove('on'); document.body.classList.add('insession'); root.hidden = false; $('app').hidden = true;
+  if (silent() && list.some(s => s.ear)) { setSilent(false); toast('Listening is on again.'); }   // chosen on purpose: a daily session has none while it is off
+  /* Leave the listening out from here on. What is left out stays due, and its part of the day is not marked as done. */
+  function noListening() {
+    flush(); Speech.stop(); setSilent(true);
+    const left = list.slice(i), keep = left.filter(s => !s.ear), was = left.find(s => s.ear && s.pid === 'review');
+    if (was) { const last = keep.filter(s => s.part === was.part).pop(); if (last) last.pid = 'review'; else Store.day().parts.review = 1; }
+    list.splice(i, list.length, ...keep); Store.save();
+    if (keep.length) show(); else finish(true);
+    toast('No listening until tomorrow. You can turn it on again on Today.');
+  }
+  const earOff = () => body.querySelector('.acts').append(btn('I cannot listen now', noListening, 'ghost earoff'));   // beside the buttons that play
   function finish(early) {
     flush(); Speech.stop(); Mic.stop(); Words.shut(); Words.close(); setAsking(false); KEYS = {}; Store.save(); document.body.classList.remove('insession'); root.hidden = true; $('app').hidden = false;
     if (o.end) o.end(tally, early); render(); window.scrollTo(0, 0);
@@ -416,7 +437,7 @@ function run(list, o) {
   }
   /* An answer is counted when the next screen is asked for, so that Mark as correct can still change it. */
   let held = null;
-  function hold(s, ok) { if (o.quiet) return done(s, ok); drawRule(s, true); held = { s, ok: !!ok }; }
+  function hold(s, ok) { const b = body.querySelector('.earoff'); if (b) b.remove(); if (o.quiet) return done(s, ok); drawRule(s, true); held = { s, ok: !!ok }; }
   function flush() { const x = held; held = null; if (x) done(x.s, x.ok); }
   /* Under an answer: explain the rule, the sentence or the grammar, and mark as correct. box: the verdict, given when the mark may be changed. */
   function helps(s, box) {
@@ -461,13 +482,12 @@ function run(list, o) {
       const next = () => { if (s.after) s.after(); advance(); };
       body.append(...s.view(next).filter(Boolean));
       if (!s.bare) { const b = btn(s.next || 'Continue', next); body.append(h('div', { class: 'acts foot' }, b)); KEYS.enter = next; }
+      if (s.ear) earOff();
       return;
     }
     setAsking(true);
-    if (s.dictation) return askDictation(s);
-    if (s.sentence) return askSentence(s);
-    if (s.open) return askOpen(s);
-    ask(s);
+    if (s.dictation) askDictation(s); else if (s.sentence) askSentence(s); else if (s.open) askOpen(s); else ask(s);
+    if (s.ear) earOff();
   }
   const accents = inp => h('div', { class: 'accents', 'aria-label': 'Accented letters' }, ['à', 'è', 'é', 'ì', 'ò', 'ù', 'È', "'"].map(c => h('button', { type: 'button', tabindex: '-1', 'aria-label': 'Insert ' + c, onmousedown: e => e.preventDefault(), onclick: () => { const a = inp.selectionStart, b = inp.selectionEnd; inp.setRangeText(c, a, b, 'end'); inp.focus(); } }, c)));
   const field = lab => h('input', { class: 'in', type: 'text', lang: 'it', autocomplete: 'off', autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'done', 'aria-label': lab });
@@ -487,7 +507,7 @@ function run(list, o) {
       if (!ok) box.append(h('p', {}, it.lang ? h('span', { class: 'it', lang: it.lang, text: s.full || it.answers[0] }) : marked(s.full || it.answers[0], 'it')), Why.show(given && !s.above && (() => { const c = useChoice ? { word: given } : Allow.core(it, given); return c.wrong && Allow.fits(it, c.word) ? '{' + c.word + '} is right, but {' + c.wrong + '} is the wrong person: the question asks for [' + c.who.join(' / ') + '].' : Why.note(s.rule ? s.rule.t : '', it, c.word, !useChoice); })()));
       const nx = btn('Continue', advance);
       fb.replaceChildren(box, it.explain ? h('p', { class: 'explain', text: it.explain }) : '', s.below && s.below() || '', it.say && canSay(it.say) ? h('div', { class: 'wide' }, sayIt(it.say)) : '', h('div', { class: 'acts foot' }, nx, it.say ? hear(it.say) : null), helps(s, !ok && given ? box : null), keysLine(s, it.say));
-      KEYS = { enter: advance }; if (it.say && (ok || s.met)) Speech.say(it.say); nx.focus({ preventScroll: true }); nx.scrollIntoView({ block: 'nearest' });
+      KEYS = { enter: advance }; if (it.say && (ok || s.met)) auto(it.say); nx.focus({ preventScroll: true }); nx.scrollIntoView({ block: 'nearest' });
     }
     if (useChoice) {
       const good = it.answers.map(norm), opts = it.fixed ? it.choices : arrange([...new Set(it.choices || it.opts())]);
@@ -536,11 +556,11 @@ function run(list, o) {
     }
     const accs = accents(inp), row = h('div', { class: 'acts' }, btn('Check', check), gap ? null : speakB(inp, hint, () => { spoken = true; }), btn('Show me', () => { if (!over) end('', false); }, 'ghost'));
     enter(inp, check); card.append(inp, accs, hint, row); body.append(card, fb); inp.focus({ preventScroll: true });
-    if (gap) { const l = q.p.lines[q.at[0]]; Speech.say(l[1], { v: q.p.voice(l) }); }
+    if (gap) { const l = q.p.lines[q.at[0]]; auto(l[1], { v: q.p.voice(l) }); }
   }
   function askSentence(s) {
     const fb = h('div', { role: 'status', 'aria-live': 'polite' }), card = h('div', { class: 'q' });
-    if (s.lead && s.lead.length) { card.append(h('div', { class: 'dlg en free' }, s.lead.map(l => h('div', { class: 'line' }, h('span', { class: 'who', text: l[0] }), h('div', { class: 'exl' }, marked(l[1]), hear(l[1], 's')), h('details', { class: 'tiny' }, h('summary', { text: 'English' }), l[2]))))); Speech.play(s.lead.map(l => ({ text: l[1], v: 's' })), () => {}); }
+    if (s.lead && s.lead.length) { card.append(h('div', { class: 'dlg en free' }, s.lead.map(l => h('div', { class: 'line' }, h('span', { class: 'who', text: l[0] }), h('div', { class: 'exl' }, marked(l[1]), hear(l[1], 's')), h('details', { class: 'tiny' }, h('summary', { text: 'English' }), l[2]))))); if (!silent()) Speech.play(s.lead.map(l => ({ text: l[1], v: 's' })), () => {}); }
     card.append(h('p', { class: 'lab', text: s.cue ? 'Your turn' : 'In Italian' }), h('p', { class: 'prompt', text: s.en }));
     const inp = h('textarea', { class: 'in', rows: '2', lang: 'it', autocomplete: 'off', autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'done', 'aria-label': 'Your Italian' }), hint = h('p', { class: 'hint', role: 'status' }); let over = false, warned = false, spoken = false, heard = '';
     function settle(ok) { done(s, ok); advance(); }
@@ -558,7 +578,7 @@ function run(list, o) {
       else if (!ok) box.append(h('p', {}, marked(s.ans[0], 'it')));
       const others = s.ans.filter(a => a !== s.ans[0]);
       fb.replaceChildren(box, others.length ? h('details', { class: 'tiny' }, h('summary', { text: 'Other ways to say it' }), h('ul', {}, others.map(a => h('li', { lang: 'it', text: a })))) : '', s.note ? h('p', { class: 'explain', text: s.note }) : '');
-      Speech.say(s.ans[0], { v: s.v });
+      auto(s.ans[0], { v: s.v });
       if (Mic.can() && Speech.ready(s.ans[0])) fb.append(sayIt(s.ans[0], s.v));
       let main;
       if (ok) { hold(s, true); main = btn('Continue', advance); fb.append(h('div', { class: 'acts foot' }, main, hear(s.ans[0], s.v))); KEYS = { enter: advance }; }
@@ -659,13 +679,13 @@ const termCard = () => h('section', { class: 'card' }, h('h2', { text: 'Grammar 
 const pages = {
   today() {
     const now = new Date(), hr = now.getHours(), pc = pace(), d = S().days[Store.today()] || { n: 0, parts: {} };
-    const m = view(), left = PARTS.filter(p => !(d.parts || {})[p[0]] && (Object.keys(d.parts || {}).length || !PACE[pc].rest.includes(p[0]))), rested = PARTS.filter(p => (d.parts || {})[p[0]] === 2), started = Object.keys(d.parts || {}).length > 0, all = !left.length;
-    const isNew = !Object.keys(S().steps).length && !Object.keys(S().placed).length, dueN = Math.min(Math.round(size().rev * PACE[pc].rev), Store.due().length), key = nextStep(), talk = nextTalk();
+    const m = view(), left = PARTS.filter(p => !(silent() && p[0] === 'dict') && !(d.parts || {})[p[0]] && (Object.keys(d.parts || {}).length || !PACE[pc].rest.includes(p[0]))), rested = PARTS.filter(p => (d.parts || {})[p[0]] === 2), started = Object.keys(d.parts || {}).length > 0, all = !left.length;
+    const isNew = !Object.keys(S().steps).length && !Object.keys(S().placed).length, dueN = Math.min(Math.round(size().rev * PACE[pc].rev), dueNow().length), key = nextStep(), talk = nextTalk();
     const mins = Math.max(3, Math.round(S().set.len * left.length / (PARTS.length - (started ? rested : PACE[pc].rest).length)));
     const H = $('head'); H.className = 'scene hero';
     H.replaceChildren(h('div', { class: 'day' }, photo(dayPic())), h('div', { class: 'flag', 'aria-hidden': 'true' }, h('i'), h('i'), h('i')), h('div', { class: 'sea' }, h('h1', { text: (hr < 13 ? 'Buongiorno' : hr < 18 ? 'Buon pomeriggio' : 'Buonasera') + '.' }),
       h('p', { text: all ? 'Today is done. Anything more is extra.' : (dueN ? plural(dueN, 'review') + ', then ' : started ? 'Still to come: ' : 'Today: ') + (started ? left.filter(p => !dueN || p[0] !== 'review').map(p => p[1].toLowerCase()).join(', ') || 'you are done' : pc === 2 ? 'a conversation' : 'a grammar step, ' + (pc ? 'a few ' : '') + 'new words and a conversation') + '. About ' + mins + ' minutes.' }),
-      h('div', { class: 'acts' }, h('button', { type: 'button', class: 'btn go', onclick: startDay }, all ? 'A little more' : started ? 'Carry on' : 'Start practice'), dueN && !all && left.length > 1 ? btn('Only reviews', () => startDay(['review']), 'ghost') : null), PICTURES[dayPic()].note ? h('p', { class: 'pnote wide', text: PICTURES[dayPic()].note }) : null),
+      h('div', { class: 'acts' }, h('button', { type: 'button', class: 'btn go', onclick: startDay }, all ? 'A little more' : started ? 'Carry on' : 'Start practice'), dueN && !all && left.length > 1 ? btn('Only reviews', () => startDay(['review']), 'ghost') : null, btn(silent() ? 'Turn listening on' : 'No listening today', () => { setSilent(!silent()); toast(silent() ? 'No listening until tomorrow. Nothing will play by itself.' : 'Listening is on again.'); render(); }, 'ghost earbtn')), PICTURES[dayPic()].note ? h('p', { class: 'pnote wide', text: PICTURES[dayPic()].note }) : null),
       nameplate('narrow'), h('a', { class: 'gear narrow', href: '#/settings', 'aria-label': 'Settings' }, I.gear()));
     if (started ? rested.length : pc) m.append(h('p', { class: 'meta span', text: (rested.length > 2 || (!started && pc === 2) ? 'A catch-up day: many reviews are waiting, so nothing new is added.' : 'Several reviews are waiting, so there is less that is new today.') + ' Every topic is still open in Learn.' }));
     if (!Store.canSave) m.append(h('p', { class: 'verdict bad', text: 'This browser is not letting the app save, so progress will be lost when you close it. Private browsing is the usual cause.' }));
@@ -780,7 +800,7 @@ const pages = {
     else vbox.append(h('p', { text: 'No Italian voice was found on this device.' }));
     const total = Speech.files().length, off = h('p', { class: 'meta', role: 'status' }), offB = btn('Save them all for offline use', async () => { offB.disabled = true; const bad = await Speech.saveAll((n, of) => { if (n % 10 === 0 || n === of) off.textContent = n + ' of ' + of + ' checked'; }); offB.disabled = false; if (bad) off.textContent = plural(bad, 'recording') + ' could not be saved. Try again with a connection.'; else count(); }, 'ghost');
     const count = () => Speech.saved().then(n => { off.textContent = n + ' of ' + total + ' saved on this device.'; offB.hidden = n >= total; }).catch(() => {}); count();
-    m.append(h('section', { class: 'card' }, h('h2', { text: 'Sound' }), h('p', { text: 'Words, conversations and full sentences are recordings, in two voices made with ElevenLabs. Each is saved on this device once you have heard it. Short grammar forms use the voice on your device.' }), off, h('div', { class: 'acts' }, offB), h('h3', { text: 'Speed' }), radios('rate', [[0.7, 'Slow'], [0.9, 'Clear'], [1, 'Natural speed']], set.rate, v => { set.rate = v; }), h('div', { class: 'acts' }, btn('Hear it', () => listen('Buongiorno. Vorrei un cappuccino e un cornetto, per favore.', 'g'), 'ghost')), h('h3', { text: 'Voice for short forms' }), vbox, h('p', { class: 'meta', text: 'On iPhone, better voices can be downloaded in the Settings app: Accessibility, then Read & Speak (Spoken Content on older versions), then Voices, then Italian. An app like this may not be offered every voice.' })));
+    m.append(h('section', { class: 'card' }, h('h2', { text: 'Sound' }), h('p', { text: 'Words, conversations and full sentences are recordings, in two voices made with ElevenLabs. Each is saved on this device once you have heard it. Short grammar forms use the voice on your device.' }), off, h('div', { class: 'acts' }, offB), h('h3', { text: 'Listening exercises' }), radios('silent', [['', 'On'], [Store.today(), 'Left out until tomorrow, and nothing plays by itself']], silent() ? set.silent : '', v => { set.silent = v; }), h('h3', { text: 'Speed' }), radios('rate', [[0.7, 'Slow'], [0.9, 'Clear'], [1, 'Natural speed']], set.rate, v => { set.rate = v; }), h('div', { class: 'acts' }, btn('Hear it', () => listen('Buongiorno. Vorrei un cappuccino e un cornetto, per favore.', 'g'), 'ghost')), h('h3', { text: 'Voice for short forms' }), vbox, h('p', { class: 'meta', text: 'On iPhone, better voices can be downloaded in the Settings app: Accessibility, then Read & Speak (Spoken Content on older versions), then Voices, then Italian. An app like this may not be offered every voice.' })));
     m.append(h('section', { class: 'card' }, h('h2', { text: 'Appearance' }), radios('look', [['auto', 'Follow the device'], ['light', 'Light'], ['dark', 'Dark']], AppTheme.get(), v => AppTheme.set(v))));
     m.append(...[linkCard(), remindCard(), othersCard()].filter(Boolean));
     const file = h('input', { type: 'file', accept: '.json,application/json', class: 'sr', 'aria-label': 'Backup file', onchange: async e => { const f = e.target.files[0]; if (!f) return; try { Store.merge(JSON.parse(await f.text()), true); toast('Backup added to the progress on this device.'); } catch (x) { toast('That file is not a backup from this app.'); } file.value = ''; } });
@@ -865,7 +885,7 @@ function week() {
 function summary(t) { if (t.n) toast(t.ok + ' of ' + t.n + ' right first time.'); }
 function startDay(only) {
   const d = Store.day(); if (!Array.isArray(only) && !Object.keys(d.parts).length) PACE[pace()].rest.forEach(p => { d.parts[p] = 2; });
-  let left = Array.isArray(only) ? only : PARTS.map(p => p[0]).filter(p => !d.parts[p]); if (!left.length) left = pace() ? ['review'] : ['review', 'grammar', 'words'];
+  let left = Array.isArray(only) ? only : PARTS.map(p => p[0]).filter(p => !d.parts[p] && !(silent() && p === 'dict')); if (!left.length) left = pace() ? ['review'] : ['review', 'grammar', 'words'];
   run(build(left), { end: (t, early) => { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); if (!early) toast('Fatto! ' + t.ok + ' of ' + t.n + ' right first time.'); } });
 }
 async function backup() {

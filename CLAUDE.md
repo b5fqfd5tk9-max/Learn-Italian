@@ -89,3 +89,9 @@ An iPhone keeps one icon, the one offered when the app is added, and blackens a 
 
 ## Coming back to a grammar step
 `recallQs` in `js/app.js`: nothing asks the learner to "try to recall" with no answer to give. A step begun earlier opens with three questions from memory: one on the rule itself (`RULE_QS` in `js/course.js`, rows of `understand`; every step needs one, the content test checks) and two that use it. Only if one is missed does a page follow, with those answers beside the rule.
+
+## No listening today
+"No listening today" on Today, "I cannot listen now" beside the play buttons, and Settings: `silent()` in `js/app.js`, kept in `set.silent` (the date, so it ends at midnight, on this device only). Screens marked `ear: true` (dictation, the Listen part of a conversation or text, `ear` questions) are then left out and stay due, never counted as wrong or done, and nothing plays by itself: use `auto`, not `Speech.say`, for anything that plays without a press. `nextTalk` offers a part that needs no listening. Starting a listening exercise on purpose turns listening on again.
+
+## Slow speech
+Apple's voices often ignore a slower rate after the first thing said, so `speak` in `js/speech.js` says slow speech in pieces (`pieces`): word by word for "Slowly", three words at a time for the Slow setting. The pitch of a device voice is never changed (it blurred the words), and nothing is said within 120 ms of a stop, or its first sound is lost. Recordings are slowed by the player.
