@@ -50,7 +50,7 @@ const Speech = (function () {
   function sound(b, rate) {
     return new Promise(res => {
       hush(); if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(b);
-      player.src = url; player.defaultPlaybackRate = player.playbackRate = rate || 1; player.preservesPitch = true;
+      player.src = url; player.defaultPlaybackRate = player.playbackRate = rate || 1; player.preservesPitch = true; player.onloadedmetadata = () => { player.playbackRate = rate || 1; };   // some browsers forget the speed while loading
       let t = 0; const end = ok => { if (ending !== end) return res(ok); ending = null; clearTimeout(t); res(ok); }; ending = end;
       player.onended = () => { if (ending === end) end(true); }; player.onerror = () => { if (ending === end) end(false); };
       t = setTimeout(() => { if (ending === end) end(true); }, 60000);
@@ -62,15 +62,33 @@ const Speech = (function () {
   async function say(text, o) {
     o = o || {}; if (!o.queue) stop(); const me = run, f = file(text, o.v), rate = (+Store.S.set.rate || 0.9) * (o.slow ? 0.75 : 1);
     if (f) { try { const b = await blob(f); if (me !== run) return true; if (await sound(b, rate / 0.9)) return true; } catch (e) {} if (me !== run) return true; }   // recorded at the "clear" speed
-    return speak(plain(text), o, rate);
+    return speak(plain(text), o, rate, me);
   }
-  function speak(text, o, rate) {
+  /* Devices often ignore a slower rate (Apple's voices keep it for the first thing said only), so slow speech is said in pieces with a silence between them:
+     word by word for "Slowly", three at a time for the Slow setting. A word of one or two letters stays with the next, as it is in speech. */
+  function pieces(text, size) {
+    const out = []; let hold = '', n = 0;
+    text.split(/\s+/).filter(Boolean).forEach(w => { hold += (hold ? ' ' : '') + w; if (w.replace(/[^\p{L}\d]/gu, '').length > 2) n++; if (n && (n >= size || /[.,;:!?]$/.test(w))) { out.push(hold); hold = ''; n = 0; } });
+    if (hold) { if (out.length) out[out.length - 1] += ' ' + hold; else out.push(hold); }
+    return out;
+  }
+  const wait = ms => new Promise(r => setTimeout(r, ms)); let cut = 0, saying = null;   // cut: when speech was last stopped; saying is kept, or some browsers forget what they are saying
+  async function speak(text, o, rate, me) {
+    if (!synth) return false;
+    const slow = o.slow ? 1 : +Store.S.set.rate < 0.8 ? 3 : 0, list = slow ? pieces(text, slow) : [text], since = Date.now() - cut;
+    if (since < 120) await wait(120 - since);   // straight after a stop, the first sound would be lost
+    for (let i = 0; i < list.length; i++) {
+      if (me !== run) return true; if (i) { await wait(o.slow ? 300 : 200); if (me !== run) return true; }
+      if (!await utter(list[i], o, rate)) return me !== run;   // stopped on purpose is not a failure
+    }
+    return true;
+  }
+  function utter(text, o, rate) {
     return new Promise(res => {
-      if (!synth) return res(false);
       const vs = voices(), v = pick(); if (!v) return res(false);
-      const u = new SpeechSynthesisUtterance(text), other = o.v === 's';
-      const second = other && vs.find(x => x.name !== v.name && rank(x) <= 2);
-      u.lang = 'it-IT'; u.voice = second || v; u.rate = rate; if (other && !second) u.pitch = 1.15;
+      /* A second voice for the other speaker only if it is as good as the first. The pitch is never changed: that made the words unclear. */
+      const u = saying = new SpeechSynthesisUtterance(text), second = o.v === 's' && vs.find(x => x.name !== v.name && rank(x) <= rank(v));
+      u.lang = 'it-IT'; u.voice = second || v; u.rate = rate;
       let done = false; const end = r => { if (!done) { done = true; clearTimeout(t); res(r); } };
       const t = setTimeout(() => end(true), 4000 + text.length * 160);   // some browsers never report the end
       u.onend = () => end(true); u.onerror = () => end(false);
@@ -88,6 +106,6 @@ const Speech = (function () {
     }
     if (me === run) onLine(-1);
   }
-  function stop() { run++; hush(); if (synth) synth.cancel(); }
-  return { say, play, stop, sound: b => { stop(); return sound(b); }, voices, plain, id, file, files, voiceOf, saved, saveAll, ready: t => (t ? !!file(t) : HAVE.s.size > 0) || voices().length > 0 };
+  function stop() { run++; hush(); if (synth && (synth.speaking || synth.pending)) { synth.cancel(); cut = Date.now(); } }
+  return { say, play, stop, pieces, sound: b => { stop(); return sound(b); }, voices, plain, id, file, files, voiceOf, saved, saveAll, ready: t => (t ? !!file(t) : HAVE.s.size > 0) || voices().length > 0 };
 })();

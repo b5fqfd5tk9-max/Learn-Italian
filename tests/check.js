@@ -15,7 +15,8 @@ let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m);
   ok([...idx.matchAll(/(?:src|href)="([^"]+)"/g)].every(m => list.includes(m[1])), 'every file the page uses is in the offline list');
   ok(list.every(f => f === './' || fs.existsSync(path.join(ROOT, f))), 'every file in the offline list exists');
   const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=user-gesture-required'] }), errs = [];
-  const open = async o => { const c = await b.newContext(Object.assign({ viewport: { width: 390, height: 844 }, hasTouch: true }, o)); const p = await c.newPage(); p.setDefaultTimeout(10000); p.on('pageerror', e => errs.push(String(e))); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); }); await p.goto(base); await p.waitForFunction('window.Italiano'); return p; };
+  const voice = () => { const v = { name: 'Alice', lang: 'it-IT', voiceURI: 'alice', localService: true }; window.said = []; window.SpeechSynthesisUtterance = function (t) { this.text = t; }; Object.defineProperty(window, 'speechSynthesis', { value: { getVoices: () => [v], speak(u) { window.said.push(u.text); setTimeout(() => u.onend && u.onend(), 5); }, cancel() {}, addEventListener() {} } }); };   // a pretend voice
+  const open = async (o, talks) => { const c = await b.newContext(Object.assign({ viewport: { width: 390, height: 844 }, hasTouch: true }, o)); const p = await c.newPage(); p.setDefaultTimeout(10000); p.on('pageerror', e => errs.push(String(e))); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); }); if (talks) await p.addInitScript(voice); await p.goto(base); await p.waitForFunction('window.Italiano'); return p; };
   let p = await open();
   const shot = async n => { if (SHOTS) await p.screenshot({ path: path.join(SHOTS, n + '.png') }); };
 
@@ -112,6 +113,19 @@ let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m);
       await q.evaluate(x => { location.hash = '#/' + x; }, x); await q.waitForTimeout(60); const z = await q.evaluate(() => { const m = document.querySelector('main'), l = [...m.children].filter(e => e.offsetWidth).map(e => e.getBoundingClientRect()); return [(Math.max(...l.map(r => r.right)) - Math.min(...l.map(r => r.left))) / (innerWidth - document.querySelector('.tabbar').offsetWidth), document.documentElement.scrollWidth - innerWidth]; }); if (z[0] < .85 || z[1] > 0) bad.push(x + ' ' + z[0].toFixed(2) + ' ' + z[1]);
     }
     ok(!bad.length, 'pages fill the window at ' + w + (bad.length ? ': not ' + bad.join(', ') : '')); await q.context().close();
+  }
+  if (doing('walk')) {   // slow speech, and a day without listening
+    const p = await open({}, true); const slow = await p.evaluate(async () => { window.said.length = 0; Store.S.set.rate = .9; await Speech.say('Ho una sorella e un fratello.', { slow: true }); const a = window.said.join('|'); window.said.length = 0; await Speech.say('Ho una sorella e un fratello.'); return [a, window.said.length]; });
+    ok(slow[0] === 'Ho una|sorella|e un fratello.' && slow[1] === 1, 'Slowly says one word at a time: ' + slow);
+    const at = () => p.evaluate(() => ({ ear: !!document.querySelector('#session .earoff'), part: document.querySelector('#session .shead .lab').textContent, open: !document.querySelector('#session').hidden }));
+    await p.evaluate(() => Italiano.run(Italiano.sitScreens(SITUATIONS[1], 'listen'))); ok(await p.evaluate(() => [...document.querySelectorAll('#session .dlg .words')].every(e => getComputedStyle(e).visibility === 'hidden')), 'the text is hidden while it is first heard'); await p.evaluate(() => document.querySelector('#session .x').click());
+    await p.evaluate(() => { const A = Italiano, w = A.vocab().ENTRIES[0].key, d = 'd:@' + SITUATIONS[0].id + ':0'; Store.setCard(w, 1, 0); Store.setCard(d, 1, 0); A.run([A.dictQ(d, 'Review'), ...A.reviewQ(w), ...A.sitScreens(SITUATIONS[0], 'listen')]); });
+    let x = await at(); ok(x.ear, 'a listening exercise can be left out'); await p.evaluate(() => { window.said.length = 0; document.querySelector('#session .earoff').click(); });
+    x = await at(); ok(x.open && !x.ear && x.part === 'Review', 'the next question that needs no listening follows: ' + JSON.stringify(x)); await finish(p, 'yes', 60);
+    const day = await p.evaluate(() => { const A = Italiano, key = 'd:@' + SITUATIONS[0].id + ':0', L = A.build(['review', 'grammar', 'words', 'talk', 'dict', 'write']); return { said: window.said.length, due: Store.due().includes(key), ear: L.filter(s => s.ear).length, talk: L.filter(s => s.part === 'Conversation').length, done: Store.day().parts.dict || 0, listen: SITUATIONS.some(s => (Store.S.sits[s.id] || {}).listen) }; });
+    ok(!day.said && day.due && !day.ear && day.talk && !day.done && !day.listen, 'a day without listening is silent, and what was left out is still due: ' + JSON.stringify(day));
+    await p.evaluate(() => { location.hash = '#/today'; dispatchEvent(new Event('hashchange')); }); await p.locator('.earbtn').click(); ok(await p.evaluate(() => Italiano.build(['dict', 'talk']).some(s => s.ear)), 'listening can be turned on again');
+    await p.context().close();
   }
   if (doing('layout')) for (const w of [390, 1366, 2036]) {   // the second row of Today: shown on a computer only, and never a word that is asked today
     const q = await open({ viewport: { width: w, height: 1003 } }); const E = await q.evaluate(() => { const E = Italiano.vocab().ENTRIES.slice(0, 30), t = Store.today(); E.forEach((e, i) => Store.setCard(e.key, i % 3, i % 2 ? 0 : 3)); dispatchEvent(new Event('hashchange')); return E.filter((e, i) => i % 2).map(e => e.it || e.pl); }); await q.waitForTimeout(80);
