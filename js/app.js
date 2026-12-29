@@ -25,7 +25,8 @@ function listen(text, v, slow) { Speech.say(text, { v, slow }).then(ok => { if (
 /* "No listening today": kept on this device until midnight. Listening exercises (ear: true) are left out and stay due, and nothing is played unless it is asked for. */
 const silent = () => S().set.silent === Store.today(), setSilent = on => { S().set.silent = on ? Store.today() : ''; Store.save(); };
 const isEar = k => { if (k[0] === 'd') return true; if (k[0] !== 'c') return false; const q = Comp.question(k); return !!q && !q.close; };
-const dueNow = () => silent() ? Store.due().filter(k => !isEar(k)) : Store.due();
+const isQuick = k => k.startsWith('q:');   // quick questions come back in their own rounds, never in the daily reviews
+const dueNow = () => Store.due().filter(k => !isQuick(k) && !(silent() && isEar(k)));
 const auto = (text, o) => { if (!silent()) Speech.say(text, o); };
 const hear = (text, v) => h('button', { type: 'button', class: 'hear', 'aria-label': 'Listen: ' + Speech.plain(text), onclick: () => listen(text, v) }, I.sound());
 
@@ -120,7 +121,7 @@ function phraseQ(sid, n) {
 function texts(s) {
   if (s.dictation) return [[s.l.text, s.l.en]]; if (s.sentence) return [[s.ans[0], s.en]];
   const q = s.q; /* while a conversation is still being heard, its text would give away the next questions */ if (q) return q.at[1] - q.at[0] > 4 && !q.close && s.part !== 'Review' ? [] : q.p.lines.slice(q.at[0], q.at[1] + 1).map(l => [Speech.plain(l[1]), l[2]]);
-  const it = s.it; if (!it || it.kind === 'understand') return [];
+  const it = s.it; if (!it || it.kind === 'understand' || it.letters) return [];
   if (it.kind === 'meaning') return [[it.prompt, it.answers[0]]]; if (it.kind === 'word') return [[s.full || it.answers[0], it.prompt]];
   const full = /___/.test(it.prompt); return [[full ? it.prompt.replace(/\s+\([^)]*\)\s*$/, '').replace(/_+/, it.answers[0]).replace(/' (?=\S)/, "'") : it.say || it.answers[0], full || it.kind === 'phrase' ? String(it.gloss || '').replace(/^Write the whole phrase: /, '') : '']];
 }
@@ -223,6 +224,28 @@ function newDicts(n) {
   return a.concat(b).map(k => dictQ(k));
 }
 
+/* ---------- quick questions (js/quick.js) ---------- */
+const quickWords = () => vocab().ENTRIES.filter(e => Store.card(e.key));   // only words that have been met
+const quickKind = id => Quick.KINDS.find(k => k.id === id);
+/* What has been taught: a mixed round asks nothing else. */
+const quickTaught = k => { const x = Quick.step(k); return !x || !!(stepState(x).seen || stepState(x).done); };
+function quickQ(key) {
+  const q = Quick.make(key); if (!q) return null;
+  return { it: q.it, rule: q.rule, part: 'Quick questions', from: quickKind(Quick.kindOf(key)).t, after: ok => Store.grade(key, ok), below: q.eg ? () => h('p', { class: 'meta eg' }, 'As in ', h('i', { lang: 'it', text: q.eg[0] }), ', ' + q.eg[1] + '.') : null };
+}
+/* Ten keys. First what is due, then what is new, then the least well known; from every kind in turn, and no word or sound twice while there are others. */
+function quickKeys(kind, n) {
+  const w = quickWords(), t = Store.today(), out = [], used = new Set(), what = k => k.split(':')[2];
+  const rank = k => { const c = Store.card(k); return !c ? 1 : c.due <= t ? 0 : 2 + c.b; };
+  const pools = (kind ? [kind] : Quick.KINDS.map(k => k.id)).map(id => shuffle(Quick.keys(id, w).filter(k => kind || quickTaught(k))).sort((a, b) => rank(a) - rank(b))).filter(p => p.length);
+  for (const fussy of [true, false]) while (out.length < n && pools.some(p => p.length)) {
+    let got = false; pools.forEach(p => { if (out.length >= n) return; const i = p.findIndex(k => !fussy || !used.has(what(k))); if (i < 0) return; const k = p.splice(i, 1)[0]; got = true; used.add(what(k)); out.push(k); }); if (!got) break;
+  }
+  return kind ? shuffle(out) : out;
+}
+const quickMissed = () => Store.keys('q:').filter(k => Store.card(k).b === 0 && Quick.make(k));
+const quickRun = ks => run(ks.map(quickQ).filter(Boolean), { end: summary });
+
 /* ---------- reviews ---------- */
 function reviewQ(key) {
   const p = key.split(':'), c = Store.card(key);
@@ -232,6 +255,7 @@ function reviewQ(key) {
   if (p[0] === 'p') { const q = phraseQ(p[1], +p[2]); return q ? [Object.assign(q, { part: 'Review' })] : []; }
   if (p[0] === 'd') { const l = dictLine(key), q = l && Speech.ready(l.text) && dictQ(key, 'Review'); return q ? [q] : []; }
   if (p[0] === 'c') { const q = compScreen(key, 'Review'); return q ? [q] : []; }
+  if (p[0] === 'q') { const q = quickQ(key); return q ? [q] : []; }
   if (p[0] === 'g' && STEP_ORDER.includes(p[1])) {
     const t = p[1].split('.')[0], typed = stepIds(p[1], 2, c.b >= 4), ids = typed.length ? typed : stepChoiceIds(p[1], 2); let left = ids.length, good = 0;   // a few steps have only questions to choose from at first
     const qs = ids.map(q => grammarQ(t, q, !!typed.length, ok => { left--; if (ok) good++; if (!left) Store.grade(key, good === ids.length || (good > 0 && c.b < 3)); }, 'Review')).filter(Boolean).map(q => withRule(q, p[1]));
@@ -448,7 +472,7 @@ function run(list, o) {
     const found = s.rule || !txt.length ? [] : Explain.rules(txt.map(x => x[0]).join(' '));
     if (s.rule || found.length) tab('Explain rule', () => s.rule ? [ruleNotes(s.rule), latinBox(s.rule.t)] : found.flatMap(k => [h('p', { class: 'lab acc', text: topicTitle(k.split('.')[0]) + ': ' + stepName(k) }), noteSections(k.split('.')[0], stepOf(k).s)]), s.rule ? ' narrow' : '');
     if (txt.length) { tab('Explain sentence', () => meaningOf(s, txt)); if (txt.some(x => Explain.parse(x[0]).some(r => r.gr))) tab('Explain grammar', () => grammarOf(s, txt)); }
-    if (box && !s.again) {
+    if (box && !s.again && !s.it?.show) {   // a quick question has nothing to argue about
       const st = box.querySelector('strong'), was = [box.className, st.textContent], b = h('button', { type: 'button', class: 'help markit', onclick: () => { if (!held) return; held.ok = !held.ok; box.className = held.ok ? 'verdict good' : was[0]; st.textContent = held.ok ? 'Marked as correct.' : was[1]; b.textContent = held.ok ? 'Undo' : 'Mark as correct'; } }, 'Mark as correct'); row.append(b);
     }
     return row.childNodes.length ? h('div', { class: 'helpwrap' }, row, panel) : '';
@@ -498,7 +522,7 @@ function run(list, o) {
     const useChoice = !!it.choices || (choice && typeof it.opts === 'function');
     if (s.from && !s.again) card.append(h('p', { class: 'lab acc', text: s.from }));
     if (s.above) card.append(...s.above());
-    card.append(h('p', { class: 'prompt', text: it.prompt, lang: it.plang }), it.gloss ? h('p', { class: 'meta', text: it.gloss }) : '');
+    card.append(h('p', { class: 'prompt', text: it.prompt, lang: it.plang }), it.show ? h('p', { class: 'show' + (it.showEn ? ' en' : ''), lang: it.showEn ? null : 'it', text: it.show }) : '', it.gloss ? h('p', { class: 'meta', text: it.gloss }) : '');
     let over = false;
     function result(given, ok) {
       over = true; hold(s, ok);
@@ -676,6 +700,9 @@ const lookAgain = () => {
 /* The name of the app: across the top of the menu, and on the picture of Today on a phone. The same design in both apps. */
 const nameplate = cls => h('span', { class: 'brand ' + cls, 'aria-hidden': 'true' }, h('span', { class: 'plate' }, h('b', { text: 'Sì', style: '--n:' + Math.max(3, [...'Sì'].length) }), h('span', { text: 'Italian' })), h('span', { class: 'stripe' }, h('i'), h('i'), h('i')));
 const termCard = () => h('section', { class: 'card' }, h('h2', { text: 'Grammar terms' }), h('p', { class: 'meta', text: 'What each word for grammar means, with examples and forms.' }), TERM_GROUPS.map(([t, l]) => [h('h3', { text: t }), h('div', { class: 'chips' }, l.map(id => h('button', { type: 'button', class: 'chip', onclick: () => go('grammar/' + id) }, TERMS[id].name)))]).flat());
+const quickCard = () => h('section', { class: 'card' }, h('h2', { text: 'Quick questions' }), h('p', { class: 'meta', text: 'One small fact at a time: the sound of a spelling, the gender of a noun, an article, a plural, a verb ending.' }), h('div', { class: 'acts' }, btn('Open', () => go('quick'), 'ghost')));
+/* How well a set of questions is known, 0 to 100: three right answers, on different days, make one known. */
+const quickPc = ks => ks.length ? 100 * ks.reduce((a, k) => { const c = Store.card(k); return a + Math.min(Store.KNOWN, c ? c.b : 0); }, 0) / (Store.KNOWN * ks.length) : 0;
 const pages = {
   today() {
     const now = new Date(), hr = now.getHours(), pc = pace(), d = S().days[Store.today()] || { n: 0, parts: {} };
@@ -685,7 +712,7 @@ const pages = {
     const H = $('head'); H.className = 'scene hero';
     H.replaceChildren(h('div', { class: 'day' }, photo(dayPic())), h('div', { class: 'flag', 'aria-hidden': 'true' }, h('i'), h('i'), h('i')), h('div', { class: 'sea' }, h('h1', { text: (hr < 13 ? 'Buongiorno' : hr < 18 ? 'Buon pomeriggio' : 'Buonasera') + '.' }),
       h('p', { text: all ? 'Today is done. Anything more is extra.' : (dueN ? plural(dueN, 'review') + ', then ' : started ? 'Still to come: ' : 'Today: ') + (started ? left.filter(p => !dueN || p[0] !== 'review').map(p => p[1].toLowerCase()).join(', ') || 'you are done' : pc === 2 ? 'a conversation' : 'a grammar step, ' + (pc ? 'a few ' : '') + 'new words and a conversation') + '. About ' + mins + ' minutes.' }),
-      h('div', { class: 'acts' }, h('button', { type: 'button', class: 'btn go', onclick: startDay }, all ? 'A little more' : started ? 'Carry on' : 'Start practice'), dueN && !all && left.length > 1 ? btn('Only reviews', () => startDay(['review']), 'ghost') : null, btn(silent() ? 'Turn listening on' : 'No listening today', () => { setSilent(!silent()); toast(silent() ? 'No listening until tomorrow. Nothing will play by itself.' : 'Listening is on again.'); render(); }, 'ghost earbtn')), PICTURES[dayPic()].note ? h('p', { class: 'pnote wide', text: PICTURES[dayPic()].note }) : null),
+      h('div', { class: 'acts' }, h('button', { type: 'button', class: 'btn go', onclick: startDay }, all ? 'A little more' : started ? 'Carry on' : 'Start practice'), dueN && !all && left.length > 1 ? btn('Only reviews', () => startDay(['review']), 'ghost') : null, btn(silent() ? 'Turn listening on' : 'No listening today', () => { setSilent(!silent()); toast(silent() ? 'No listening until tomorrow. Nothing will play by itself.' : 'Listening is on again.'); render(); }, 'ghost earbtn'), btn('Quick questions', () => go('quick'), 'ghost')), PICTURES[dayPic()].note ? h('p', { class: 'pnote wide', text: PICTURES[dayPic()].note }) : null),
       nameplate('narrow'), h('a', { class: 'gear narrow', href: '#/settings', 'aria-label': 'Settings' }, I.gear()));
     if (started ? rested.length : pc) m.append(h('p', { class: 'meta span', text: (rested.length > 2 || (!started && pc === 2) ? 'A catch-up day: many reviews are waiting, so nothing new is added.' : 'Several reviews are waiting, so there is less that is new today.') + ' Every topic is still open in Learn.' }));
     if (!Store.canSave) m.append(h('p', { class: 'verdict bad', text: 'This browser is not letting the app save, so progress will be lost when you close it. Private browsing is the usual cause.' }));
@@ -718,7 +745,19 @@ const pages = {
       m.append(h('section', { class: 'level' }, h('div', { class: 'lnum', text: l.n }), h('div', { class: 'lbody' }, h('div', { class: 'lhead' }, pic(STAGE_PIC[l.n]), h('span', { class: 'lab', text: 'Stage ' + l.n }), h('h3', { text: l.t }), h('div', { class: 'lrow' }, ring(100 * n / all.length), num(n + ' of ' + all.length + ' steps'))), h('p', { class: 'meta', text: l.d }),
         n < all.length ? h('div', { class: 'acts' }, btn(S().placed[l.n] ? 'Take the test again' : 'Test me on this stage', () => placement(l.n), 'ghost')) : null,
         h('ol', { class: 'steps' }, l.topics.map(x => { const ks = STEPS[x].map(s => x + '.' + s.k), dn = ks.filter(k => stepState(k).done).length; return steprow({ t: topicTitle(x), mono: 1, note: STEPS[x].map(s => s.t).join('; '), meta: dn + ' of ' + plural(ks.length, 'step'), pc: 100 * dn / ks.length, done: dn === ks.length, cur: cur && ks.includes(cur), go: () => go('learn/' + x) }); })))));
-    });    m.append(termCard());
+    });    m.append(h('div', { class: 'lside' }, quickCard(), termCard()));
+  },
+  quick() {
+    head('', 'Quick questions.', ['learn', 'Learn']); const m = view(), w = quickWords(), missed = quickMissed(), t = Store.today(), all = Store.keys('q:'), due = all.filter(k => Store.card(k).due <= t).length, known = all.filter(k => Store.card(k).b >= Store.KNOWN).length;
+    const go10 = (id) => { const ks = quickKeys(id, 10); if (ks.length < 4) toast('These questions use words that you have met. Learn a few words first.'); else quickRun(ks); };
+    const lead = 'Ten questions at a time, each on one small fact. What you miss comes round again.', acts = () => h('div', { class: 'acts' }, btn('Start ten questions', () => go10('')), missed.length ? btn('The ones I missed (' + missed.length + ')', () => quickRun(shuffle(missed).slice(0, 10)), 'ghost') : null);
+    const state = all.length ? plural(known, 'fact') + ' known, ' + (all.length - known) + ' still being learnt' + (due ? ', ' + due + ' to ask again' : '') + '.' : 'Nothing answered yet.';
+    m.append(topCard(PAGE_PIC.quick, h('h2', { text: 'One small fact at a time' }), h('p', { class: 'meta', text: lead }), h('p', { text: state }), acts()), banner(PAGE_PIC.quick), h('div', { class: 'narrow' }, h('p', { text: lead }), h('p', { class: 'meta', text: state }), acts()));
+    const detail = h('p', { class: 'ldetail', role: 'status', text: 'Press a spelling to see its sound.' }), tiles = SOUNDS.map(l => {
+      const pc = quickPc(['q:so:' + l.k].concat(l.back ? ['q:sp:' + l.k] : [])), b = h('button', { type: 'button', class: 'ltile' + (pc >= 100 ? ' known' : ''), 'aria-pressed': 'false', 'aria-label': l.show + ', ' + Math.round(pc) + '% known', onclick: () => {
+        tiles.forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false')); detail.replaceChildren(h('b', { lang: 'it', text: l.show }), ': ' + l.sound + '. ', h('i', { lang: 'it', text: l.it }), ', ' + l.en + '. ', hear(l.it), h('span', { class: 'meta', text: l.why })); } }, h('span', { lang: 'it' }, l.show), h('span', { class: 'mini' }, h('i', { style: 'width:' + Math.round(pc) + '%' }))); return b; });
+    const row = k => { const ks = Quick.keys(k.id, w), met = ks.filter(x => Store.card(x)).length, words = k.id !== 'letters'; return steprow({ t: k.t, note: k.d, meta: words && ks.length < 4 ? 'Uses words that you have met: learn a few first' : met + ' of ' + ks.length + ' asked' + (words ? ', from the words you have met' : '') + (k.id !== 'letters' && !stepState(k.step).seen && !stepState(k.step).done ? '. Explained in ' + stepName(k.step) : ''), pc: quickPc(ks), go: () => go10(k.id) }); };
+    m.append(h('div', { class: 'cols' }, h('div', {}, h('h2', { class: 'sect', text: 'Choose a kind' }), h('ol', { class: 'steps card' }, Quick.KINDS.map(row))), h('div', {}, h('h2', { class: 'sect', text: 'The sounds' }), h('section', { class: 'card' }, h('p', { class: 'meta', text: 'The bar under each spelling fills as you get it right on different days.' }), detail, h('div', { class: 'ltiles' }, tiles)))));
   },
   step(key) {
     if (!STEP_ORDER.includes(key)) return go('learn');
@@ -800,7 +839,7 @@ const pages = {
     else vbox.append(h('p', { text: 'No Italian voice was found on this device.' }));
     const total = Speech.files().length, off = h('p', { class: 'meta', role: 'status' }), offB = btn('Save them all for offline use', async () => { offB.disabled = true; const bad = await Speech.saveAll((n, of) => { if (n % 10 === 0 || n === of) off.textContent = n + ' of ' + of + ' checked'; }); offB.disabled = false; if (bad) off.textContent = plural(bad, 'recording') + ' could not be saved. Try again with a connection.'; else count(); }, 'ghost');
     const count = () => Speech.saved().then(n => { off.textContent = n + ' of ' + total + ' saved on this device.'; offB.hidden = n >= total; }).catch(() => {}); count();
-    m.append(h('section', { class: 'card' }, h('h2', { text: 'Sound' }), h('p', { text: 'Words, conversations and full sentences are recordings, in two voices made with ElevenLabs. Each is saved on this device once you have heard it. Short grammar forms use the voice on your device.' }), off, h('div', { class: 'acts' }, offB), h('h3', { text: 'Listening exercises' }), radios('silent', [['', 'On'], [Store.today(), 'Left out until tomorrow, and nothing plays by itself']], silent() ? set.silent : '', v => { set.silent = v; }), h('h3', { text: 'Speed' }), radios('rate', [[0.7, 'Slow'], [0.9, 'Clear'], [1, 'Natural speed']], set.rate, v => { set.rate = v; }), h('div', { class: 'acts' }, btn('Hear it', () => listen('Buongiorno. Vorrei un cappuccino e un cornetto, per favore.', 'g'), 'ghost')), h('h3', { text: 'Voice for short forms' }), vbox, h('p', { class: 'meta', text: 'On iPhone, better voices can be downloaded in the Settings app: Accessibility, then Read & Speak (Spoken Content on older versions), then Voices, then Italian. An app like this may not be offered every voice.' })));
+    m.append(h('section', { class: 'card' }, h('h2', { text: 'Sound' }), h('p', { text: 'Words, conversations and full sentences are recordings, in two voices made with ElevenLabs. Each is saved on this device once you have heard it. Short grammar forms use the voice on your device.' }), off, h('div', { class: 'acts' }, offB), h('h3', { text: 'Listening exercises' }), radios('silent', [['', 'On'], [Store.today(), 'Left out until tomorrow']], silent() ? set.silent : '', v => { set.silent = v; }), h('h3', { text: 'Speed' }), radios('rate', [[0.7, 'Slow'], [0.9, 'Clear'], [1, 'Natural speed']], set.rate, v => { set.rate = v; }), h('div', { class: 'acts' }, btn('Hear it', () => listen('Buongiorno. Vorrei un cappuccino e un cornetto, per favore.', 'g'), 'ghost')), h('h3', { text: 'Voice for short forms' }), vbox, h('p', { class: 'meta', text: 'On iPhone, better voices can be downloaded in the Settings app: Accessibility, then Read & Speak (Spoken Content on older versions), then Voices, then Italian. An app like this may not be offered every voice.' })));
     m.append(h('section', { class: 'card' }, h('h2', { text: 'Appearance' }), radios('look', [['auto', 'Follow the device'], ['light', 'Light'], ['dark', 'Dark']], AppTheme.get(), v => AppTheme.set(v))));
     m.append(...[linkCard(), remindCard(), othersCard()].filter(Boolean));
     const file = h('input', { type: 'file', accept: '.json,application/json', class: 'sr', 'aria-label': 'Backup file', onchange: async e => { const f = e.target.files[0]; if (!f) return; try { Store.merge(JSON.parse(await f.text()), true); toast('Backup added to the progress on this device.'); } catch (x) { toast('That file is not a backup from this app.'); } file.value = ''; } });
@@ -897,7 +936,7 @@ async function backup() {
 
 /* ---------- routing ---------- */
 const TABS = [['today', 'Today'], ['learn', 'Learn'], ['talk', 'Talk'], ['words', 'Words'], ['progress', 'Progress']];
-const OWNER = { step: 'learn', grammar: 'learn', notes: 'learn', tables: 'learn', story: 'talk', placed: 'learn', settings: '' };
+const OWNER = { quick: 'learn', step: 'learn', grammar: 'learn', notes: 'learn', tables: 'learn', story: 'talk', placed: 'learn', settings: '' };
 function go(p) { if (location.hash === '#/' + p) render(); else location.hash = '#/' + p; }
 function render() {
   if (document.body.classList.contains('insession')) return;
@@ -926,7 +965,7 @@ try {
   }
 } catch (e) { /* no storage */ }
 Sync.now(); Remind.refresh();
-window.Italiano = { PACE, pace, build, run, stepIds, stepChoiceIds, stepQs, recallQs, placement, vocab, reviewQ, sitScreens, storyScreens, compScreen, readScreens, wordScreens, newWords, dictKeys, dictQ, speakScreen };   // for the tests
+window.Italiano = { PACE, pace, build, run, stepIds, stepChoiceIds, stepQs, recallQs, placement, vocab, reviewQ, sitScreens, storyScreens, compScreen, readScreens, wordScreens, newWords, dictKeys, dictQ, speakScreen, quickQ, quickKeys };   // for the tests
 /* New versions: an "Update ready" button (shared/update.js). Never during practice, or while a word is being looked up. */
 if (location.protocol === 'https:' || location.search === '?sw') UpdateReady({ busy: () => /\b(insession|wordopen)\b/.test(document.body.className) || !$('over').hidden });
 })();

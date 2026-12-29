@@ -1,5 +1,5 @@
 /* Offline copy of the app. Change VERSION with every release, or phones will keep the old files. */
-const VERSION = 'italiano-37';
+const VERSION = 'italiano-38';
 const FILES = [
   "./",
   "css/theme.css",
@@ -75,6 +75,8 @@ const FILES = [
   "shared/remind.js",
   "js/sync.js",
   "js/speech.js",
+  "content/sounds.js",
+  "js/quick.js",
   "js/app.js"
 ];
 self.addEventListener('install', e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));

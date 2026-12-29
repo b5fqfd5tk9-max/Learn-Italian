@@ -22,7 +22,7 @@ A static web app: no build step, no dependencies. The only request to another si
 ## Rules
 - Saved progress uses question ids. Sentence banks number their rows (`m0`, `m1`...), and phrases and writing sentences are numbered too, so add new rows at the END of a list and never reorder.
 - Never ask the learner whether they know a word: test it (`wordScreens` in `js/app.js`). A new word is met before it is asked (`meet`): sound, meaning and a sentence, in groups of three or four, then the meanings, then typing. Never test a word that has not been shown. One session never makes a word known: reviews on later days do.
-- Card keys: `v:` word, `g:` grammar step, `e:` missed question, `w:` writing sentence, `p:` phrase, `d:` dictation.
+- Card keys: `v:` word, `g:` grammar step, `e:` missed question, `w:` writing sentence, `p:` phrase, `d:` dictation, `q:` quick question.
 - With every release, change `VERSION` in `sw.js`, and add any new file to `FILES` there and to `index.html`.
 - British English; no em or en dashes, no emojis; no contractions in English glosses. Gill Sans for text, Josefin Sans for headings.
 - Every Italian sentence and rule must be correct. Flag anything doubtful to the owner. Do not invent facts or sources.
@@ -95,3 +95,7 @@ An iPhone keeps one icon, the one offered when the app is added, and blackens a 
 
 ## Slow speech
 Apple's voices often ignore a slower rate after the first thing said, so `speak` in `js/speech.js` says slow speech in pieces (`pieces`): word by word for "Slowly", three words at a time for the Slow setting. The pitch of a device voice is never changed (it blurred the words), and nothing is said within 120 ms of a stop, or its first sound is lost. Recordings are slowed by the player.
+
+## Quick questions
+`#/quick` (from Today and Learn), as in Tak: ten at a time, each on one small fact, with answers to choose from. The sounds are in `content/sounds.js`; gender, articles, plurals, verb endings and past participles are made by `js/quick.js` from the word list and the topics' tables, and only for words that have been met. A key (`q:so:ch`, `q:pl:mare|m`, listed at the top of `js/quick.js`) must keep its meaning. They have the same waits as other cards but come back only in their own rounds: `dueNow` leaves them out, so that they never add to the daily reviews. A mixed round asks only what has been taught (`Quick.step`). The wording of the right answer must not give it away, and a wrong choice must never be right as well.
+A new noun gets its plural from a rule (`many` in `js/explain.js`): read it, and correct it in the topic `nouns` or in `data` of `js/quick.js`. Nouns that are not usually counted belong in `MASS`, those with two plurals in `TWO`, those for a man or a woman alike in `EITHER`. Verbs in -ere and -ire are asked about in the present only if the topic `present` has their forms.

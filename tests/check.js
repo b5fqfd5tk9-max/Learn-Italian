@@ -51,7 +51,7 @@ let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m);
   const WAITING = 0;   // raise it only while new lines wait to be recorded
   ok(quiet.length <= WAITING, 'every word, line and example has its recording, but for ' + quiet.length + ' still to be made ' + (quiet.length > WAITING ? quiet.slice(0, 8).join(' | ') : ''));
   const files = await p.evaluate(() => Speech.files()), gone = files.filter(f => !fs.existsSync(path.join(ROOT, f)) || fs.statSync(path.join(ROOT, f)).size < 2000); ok(files.length > 1000 && !gone.length, files.length + ' recordings are all there ' + gone.slice(0, 5));
-  const dash = fs.readdirSync(path.join(ROOT, 'content/topics')).map(f => 'content/topics/' + f).concat(['content/vocab.js', 'content/examples.js', 'content/situations.js', 'js/app.js', 'js/why.js', 'js/explain.js', 'js/allow.js', 'content/lexicon.js']).filter(f => /[\u2013\u2014]/.test(fs.readFileSync(path.join(ROOT, f), 'utf8')));
+  const dash = fs.readdirSync(path.join(ROOT, 'content/topics')).map(f => 'content/topics/' + f).concat(['content/vocab.js', 'content/examples.js', 'content/situations.js', 'js/app.js', 'js/why.js', 'js/explain.js', 'js/allow.js', 'content/lexicon.js', 'content/sounds.js', 'js/quick.js']).filter(f => /[\u2013\u2014]/.test(fs.readFileSync(path.join(ROOT, f), 'utf8')));
   ok(!dash.length, 'no long dashes ' + dash);
 
   /* what a wrong answer was. Braces and square brackets are the two marks for the coloured words. */
@@ -109,7 +109,7 @@ let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m);
   };
 
   if (doing('layout')) for (const w of [1366, 2036]) {   // on a computer every page fills the window, and nothing runs off the side
-    const q = await open({ viewport: { width: w, height: 1003 } }), bad = []; for (const x of await q.evaluate(() => ['today','learn','learn/pp','step/pp.b','notes/pp','talk','talk/'+SITUATIONS[0].id,'story/'+STORIES[0].id,'words','progress','grammar/pp','settings'])) {
+    const q = await open({ viewport: { width: w, height: 1003 } }), bad = []; for (const x of await q.evaluate(() => ['today','learn','quick','learn/pp','step/pp.b','notes/pp','talk','talk/'+SITUATIONS[0].id,'story/'+STORIES[0].id,'words','progress','grammar/pp','settings'])) {
       await q.evaluate(x => { location.hash = '#/' + x; }, x); await q.waitForTimeout(60); const z = await q.evaluate(() => { const m = document.querySelector('main'), l = [...m.children].filter(e => e.offsetWidth).map(e => e.getBoundingClientRect()); return [(Math.max(...l.map(r => r.right)) - Math.min(...l.map(r => r.left))) / (innerWidth - document.querySelector('.tabbar').offsetWidth), document.documentElement.scrollWidth - innerWidth]; }); if (z[0] < .85 || z[1] > 0) bad.push(x + ' ' + z[0].toFixed(2) + ' ' + z[1]);
     }
     ok(!bad.length, 'pages fill the window at ' + w + (bad.length ? ': not ' + bad.join(', ') : '')); await q.context().close();
@@ -391,6 +391,32 @@ is('Cosa mangi?', 1, '[tu] form of the [present]'); is('Maria è andata a casa.'
       const m = (k, a) => Comp.mark(Comp.question(k), a), t = [['c:rest:l0', 'Ordinano un tiramisu', 'ok'], ['c:rest:l0', 'un gelato', 'no'], ['c:train:l0', '40 minuti', 'ok'], ['c:hotel:l0', '1 piano', 'ok'], ['c:hotel:l1', 'alle 11', 'ok'], ['c:hotel:l1', 'alle 10', 'no'], ['c:plinio:l0', 'voleva studiare', 'ok'], ['c:plinio:l0', 'aveva paura', 'no'], ['c:shop:l4', "La provo subito", 'ok'], ['c:quaderno:l7', 'se cucinero per loro, saranno felici', 'near'], ['c:mail:l7', 'Te la portero', 'near'], ['c:hotel:l5', 'L’ho prenotato', 'no'], ['c:phone:l5', 'ha detto che arriverà alle 10', 'ok'], ['c:auto:l0', 'Prende il tram', 'ok'], ['c:auto:l0', 'in bicicletta', 'no']].filter(x => m(x[0], x[1]) !== x[2]).map(x => x.concat(m(x[0], x[1])));
       return { bad, n, kinds, pos, t }; });
     console.log('      comprehension questions:', r.n, JSON.stringify(r.kinds), JSON.stringify(r.pos)); ok(!r.bad.length, 'every question is well formed ' + r.bad.slice(0, 8).join(' | ')); ok(!r.t.length, 'short answers are marked by their key points ' + JSON.stringify(r.t));
+  }
+  if (doing('content')) {   // quick questions: one right answer each, only on words that have been met, and never in the daily reviews
+    const q = await open(), bad = await q.evaluate(() => {
+      const out = [], E = Italiano.vocab().ENTRIES, all = Quick.KINDS.flatMap(k => Quick.keys(k.id, E)), N = QE.norm; if (new Set(all).size !== all.length) out.push('keys clash');
+      all.forEach(k => { for (let i = 0; i < 2; i++) { const q = Italiano.quickQ(k), it = q && q.it; if (!it) return out.push('nothing for ' + k); const o = it.choices.map(N), t = k.split(':')[1], n = t === 'ge' || t === 'ax' ? 2 : 4;
+        if (it.answers.length !== 1 || o.filter(x => x === N(it.answers[0])).length !== 1 || new Set(o).size !== o.length || o.length !== n || !it.explain || !it.say || !it.show || /undefined|NaN|null/.test(JSON.stringify([it.show, it.gloss || '', it.explain, it.say, o, q.from])) || (q.rule && q.rule.s.some(x => !TOPICS[q.rule.t].sections[x]))) out.push('bad ' + k + ' ' + JSON.stringify(it));
+        const st = Quick.step(k); if (st && !STEP_ORDER.includes(st)) out.push(k + ' step'); } });
+      E.forEach(e => { const q = Quick.make('q:ar:' + e.it + '|' + e.code); if (/^[mf]$/.test(e.code) && q.it.say !== Italiano.vocab().display(e)) out.push('article of ' + e.it); });
+      const T = QE.topic('nouns').extra.N; T.forEach(n => { const k = 'q:pl:' + n.sg + '|' + n.g; if (!all.includes(k)) return; const it = Quick.make(k).it; if (it.answers[0] !== n.pl || it.choices.some(c => n.alt.includes(c))) out.push(k); });
+      const say = (k, a) => { const it = Quick.make(k).it; if (it.answers[0] !== a) out.push(k + ' ' + it.answers); }; [['q:pl:doccia|f', 'docce'], ['q:pl:cuoco|m', 'cuochi'], ['q:pl:tempio|m', 'templi'], ['q:pl:re|m', 're'], ['q:ai:amica|f', "un'"], ['q:ai:amico|m', 'un'], ['q:ap:uovo|m', 'le'], ['q:pt:prendere', 'preso'], ['q:vf:alzarsi:3', 'ci alziamo']].forEach(x => say(...x));
+      E.slice(0, 420).forEach(e => Store.setCard(e.key, 1, 5)); STEP_ORDER.forEach(k => { Store.S.steps[k] = { n: 1, h: '', done: '', seen: false }; });
+      if (Italiano.quickKeys('', 10).some(k => Quick.kindOf(k) !== 'letters')) out.push('a mixed round asks what has not been taught'); STEP_ORDER.forEach(k => { Store.S.steps[k].seen = true; });
+      const r = Italiano.quickKeys('', 10); if (r.length !== 10 || new Set(r.map(Quick.kindOf)).size !== 6 || new Set(r.map(k => k.split(':')[2])).size !== 10) out.push('a mixed round: ' + r);
+      Store.setCard(r[3], 0, 0); if (!Italiano.quickKeys('', 10).includes(r[3])) out.push('what is due comes first'); if (Store.due().length !== 1 || Italiano.build(['review']).length) out.push('quick questions are in the daily reviews');
+      Store.S.cards = {}; Store.S.steps = {}; if (Italiano.quickKeys('gender', 10).length) out.push('a word that has not been met is asked'); return out; });
+    ok(!bad.length, 'every quick question has one right answer ' + bad.slice(0, 8).join(' | ')); await q.context().close();
+  }
+  const quickStep = q => q.evaluate(() => { const S = document.querySelector('#session'); if (S.hidden) return 'end'; if (/undefined|NaN|\[object/.test(S.innerText)) return 'BAD ' + S.innerText.slice(0, 200); const o = [...S.querySelectorAll('.opt:not(:disabled)')]; if (o.length) { o[Math.floor(Math.random() * o.length)].click(); return 'pick'; } [...S.querySelectorAll('.help')].forEach(x => x.click()); if (/undefined|NaN|\[object/.test(S.innerText)) return 'BAD ' + S.innerText.slice(0, 400); S.querySelector('.foot .btn').click(); return 'next'; });
+  if (doing('walk')) {   // a long round from start to end
+    const q = await open(); await q.evaluate(() => { const E = Italiano.vocab().ENTRIES; E.forEach(e => Store.setCard(e.key, 1, 5)); Italiano.run(Quick.KINDS.flatMap(k => QE.sample(Quick.keys(k.id, E), 25)).map(Italiano.quickQ)); }); let x = '', n = 0; while (n++ < 900 && !/^(end|BAD)/.test(x)) x = await quickStep(q);
+    ok(x === 'end', 'quick questions run to the end ' + x); ok(await q.evaluate(() => Store.keys('q:').length === 150 && !Store.due().some(k => k.startsWith('q:'))), 'each quick question is saved for another day'); await q.context().close();
+  }
+  if (doing('layout')) for (const [n, w, hh, th, touch] of [['320', 320, 640, 'light', true], ['390', 390, 844, 'dark', true], ['desk', 1280, 860, 'light', false]]) {
+    const q = await open({ viewport: { width: w, height: hh }, hasTouch: touch }); await q.evaluate(t => { AppTheme.set(t); Italiano.vocab().ENTRIES.slice(0, 200).forEach(e => Store.setCard(e.key, 1, 5)); location.hash = '#/quick'; }, th); await q.waitForTimeout(100); await q.locator('.ltile').nth(8).click();
+    const over = [], look = async x => { const r = await q.evaluate(() => [document.documentElement.scrollWidth - innerWidth, [...document.querySelectorAll('.opt, .ltile, .steprow, .btn')].filter(b => b.offsetParent && b.getBoundingClientRect().height < (matchMedia('(min-width:62rem) and (pointer:fine)').matches ? 33 : 40)).length]); if (r[0] > 0 || r[1]) over.push(x + ' ' + r); if (SHOTS) await q.screenshot({ path: path.join(SHOTS, n + '-quick' + x + '.png'), fullPage: !x && n !== 'desk' }); };
+    await look(''); await q.evaluate(() => Italiano.run(['q:so:z', 'q:sp:scia', 'q:ar:studente|m', 'q:pl:supermercato|m', 'q:pe:svegliarsi:3', 'q:pt:conoscere'].map(Italiano.quickQ))); for (let i = 1; i < 11; i++) { await look(i); if (await quickStep(q) === 'end') break; } ok(!over.length, 'quick questions fit at ' + n + ' ' + over.join(', ')); await q.context().close();
   }
   if (doing('content')) {   // the installed app must open without a connection
     p = await open(); await p.evaluate(() => navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready)); await p.reload(); await p.waitForFunction('navigator.serviceWorker.controller');

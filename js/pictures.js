@@ -24,6 +24,6 @@ const PICTURES = {
 };
 const DAY_PIC = ['venice', 'tuscany', 'portofino', 'colosseum'];   // Today: one a day, in turn
 const STAGE_PIC = ['', 'florence', 'siena', 'amalfi', 'dolomites'], COURSE_PIC = 'tuscany';
-const PAGE_PIC = { talk: 'trastevere', words: 'vernazza', progress: 'duomo', grammar: 'trevi' };
+const PAGE_PIC = { talk: 'trastevere', words: 'vernazza', progress: 'duomo', grammar: 'trevi', quick: 'matera' };
 const TALK_PIC = { bar: 'cafe', meet: 'canal', hotel: 'portofino', train: 'station', street: 'florence', weekend: 'amalfi', rest: 'trastevere', pharm: 'siena', shop: 'florence', phone: 'duomo', doctor: 'matera', film: 'colosseum', flat: 'naples', lost: 'canal' };
 const STORY_PIC = { valigia: 'portofino', mail: 'amalfi', messaggi: 'florence', gatto: 'naples', quaderno: 'fruit', auto: 'colosseum', plinio: 'vesuvius', bronzi: 'athens' };   // conversations and longer texts; without one here they show COURSE_PIC
