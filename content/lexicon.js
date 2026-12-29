@@ -91,6 +91,8 @@ const LEXICON = (function () {
     ["immerso", "submerged"], ["straordinario", "extraordinary"], ["pubblico", "public"], ["greco", "Greek"], ["intero", "whole"], ["gran", "great"],
     ["divino", "divine"], ["compreso", "included"], ["interessato", "interested"], ["legato", "tied"]
   ];
+  adjectives.push(["azzurro", "light blue"], ["brutto", "ugly"], ["corto", "short"], ["deluso", "disappointed"], ["fisico", "physical"], ["climatico", "of the climate"], ["scolastico", "of the school"], ["geloso", "jealous"], ["generoso", "generous"], ["imbarazzato", "embarrassed"], ["lento", "slow"], ["orgoglioso", "proud"], ["pericoloso", "dangerous"], ["salato", "salty"], ["sano", "healthy"], ["spaventato", "frightened"], ["sporco", "dirty"], ["testardo", "stubborn"]);
+  nouns.push(["causa", "f", "cause; (a causa di) because of"], ["credito", "m", "credit"], ["esempio", "m", "example", "esempi"], ["compagno", "m", "companion"], ["cambiamento", "m", "change"], ["educazione", "f", "education"], ["succo", "m", "juice"], ["voglia", "f", "wish; (avere voglia di) to feel like"]);
   const verbs = {
     "prenotare": "to book", "iniziare": "to begin", "visitare": "to visit", "mettere": "to put",
     "raccomandare": "to recommend", "preparare": "to prepare", "sposare": "to marry", "sposarsi": "to get married",
@@ -124,7 +126,7 @@ const LEXICON = (function () {
     "giocare": "to play", "affittare": "to rent", "respirare": "to breathe", "riposarsi": "to rest",
     "riposare": "to rest", "cominciare": "to begin"
   };
-  Object.assign(verbs, { nevicare: 'to snow', restare: 'to stay', sedere: 'to sit' });
+  Object.assign(verbs, { nevicare: 'to snow', restare: 'to stay', sedere: 'to sit', vestire: 'to dress', importare: 'to matter; to import' });
   const forms = [
     ["piace", "piacere", "pres", 2], ["piacciono", "piacere", "pres", 5], ["piaciuto", "piacere", "ptc", "g"], ["piacerà", "piacere", "fut", 2], ["piacerebbe", "piacere", "cond", 2], ["dispiace", "dispiacere", "pres", 2],
     ["vedono", "vedere", "pres", 5], ["vede", "vedere", "pres", 2], ["vedete", "vedere", "pres", 4], ["vediamo", "vedere", "pres", 3], ["vedesse", "vedere", "ci", 2], ["mette", "mettere", "pres", 2],
@@ -139,6 +141,7 @@ const LEXICON = (function () {
     ["preoccupi", "preoccuparsi", "imp", 2], ["resti", "restare", "cj", 2], ["esca", "uscire", "cj", 2]
   ];
   'credere creduto salire salito ripetere ripetuto spedire spedito divertire divertito sedere seduto scendere sceso riuscire riuscito restituire restituito crescere cresciuto succedere successo trasferire trasferito raggiungere raggiunto pretendere preteso temere temuto piovere piovuto guarire guarito dipendere dipeso descrivere descritto muovere mosso rivedere rivisto dispiacere dispiaciuto'.split(' ').forEach((w, i, l) => { if (i % 2) forms.push([w, l[i - 1], 'ptc', 'g']); });   // participles that no table has
+  forms.push(['vesto', 'vestire', 'pres', 0], ['accorge', 'accorgersi', 'pres', 2], ['crescono', 'crescere', 'pres', 5], ['decide', 'decidere', 'pres', 2], ['importa', 'importare', 'pres', 2], ['ride', 'ridere', 'pres', 2], ['ridono', 'ridere', 'pres', 5], ['vince', 'vincere', 'pres', 2], ['raggiungo', 'raggiungere', 'pres', 0], ['trasferisco', 'trasferire', 'pres', 0], ['ricevo', 'ricevere', 'pres', 0], ['proteggiamo', 'proteggere', 'pres', 3]);
   forms.push(['nevica', 'nevicare', 'pres', 2], ['aver', 'avere', 'inf', null], ['pulito', 'pulire', 'ptc', 'g'], ['divertiamo', 'divertire', 'pres', 3]);
   add('[adjective], a form of {bello}', { bel: 'beautiful', "bell'": 'beautiful', bei: 'beautiful', begli: 'beautiful' }); add('short for {buono}', { buon: 'good' });
   return { small, nouns, adjectives, verbs, forms, essere: ['rientrare', 'piacere', 'dispiacere', 'succedere', 'durare', 'trasferirsi', 'accorgersi', 'sposarsi', 'dipendere', 'mancare', 'bastare', 'costare', 'sembrare', 'riuscire', 'guarire', 'tornare', 'ritornare', 'scendere', 'salire', 'crescere', 'morire', 'nascere', 'partire', 'arrivare', 'entrare', 'uscire', 'andare', 'venire', 'restare', 'rimanere', 'diventare', 'cadere', 'stare', 'essere'], either: ['ora', 'secondo', 'solo'], swap: {} };

@@ -6,7 +6,7 @@ A static web app: no build step, no dependencies. The only request to another si
 
 ## Files
 - `content/topics/*.js`: 20 grammar topics (`TOPICS.<id>`): notes in `sections`, a `latin` comparison, and `run(QE, document)`, which declares the exercises, model sentences, reading and writing.
-- `content/vocab.js`: the word list. `content/situations.js`: the conversations.
+- `content/vocab.js`: the word list. `content/examples.js`: one sentence for each word, shown when it is first met; a new word needs one (the content test checks). `content/situations.js`: the conversations.
 - `js/engine.js`: runs a topic's `run` and records what it declares. `QE.topic(id)` gives its parts, `QE.draw(id, n, {focus, level, mode, only})` gives question ids, `QE.topic(id).make(qid)` rebuilds a question from its id.
 - `js/course.js`: stages, topic order, and the steps of each topic (which notes and which questions).
 - `js/store.js`: saved progress (`localStorage` key `italiano-v1`), the review schedule, backup merging.
@@ -21,7 +21,7 @@ A static web app: no build step, no dependencies. The only request to another si
 
 ## Rules
 - Saved progress uses question ids. Sentence banks number their rows (`m0`, `m1`...), and phrases and writing sentences are numbered too, so add new rows at the END of a list and never reorder.
-- Never ask the learner whether they know a word: test it (`wordScreens` in `js/app.js`). A new word is known only after its meaning has been picked and the Italian typed.
+- Never ask the learner whether they know a word: test it (`wordScreens` in `js/app.js`). A new word is met before it is asked (`meet`): sound, meaning and a sentence, in groups of three or four, then the meanings, then typing. Never test a word that has not been shown. One session never makes a word known: reviews on later days do.
 - Card keys: `v:` word, `g:` grammar step, `e:` missed question, `w:` writing sentence, `p:` phrase, `d:` dictation.
 - With every release, change `VERSION` in `sw.js`, and add any new file to `FILES` there and to `index.html`.
 - British English; no em or en dashes, no emojis; no contractions in English glosses. Gill Sans for text, Josefin Sans for headings.

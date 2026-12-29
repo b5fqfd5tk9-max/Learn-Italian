@@ -8,7 +8,7 @@ const out=await p.evaluate(([remedy,acc,skip])=>{const I=Italiano,rows=[];Store.
   if(remedy)parts=parts.filter(p=>!I.PACE[I.pace()].rest.includes(p));
   let sec=0,q=0,tested=0,right=0;const list=I.build(parts);
   for(let i=0;i<list.length&&i<500;i++){const s=list[i];if(s.later){list.splice(i,1,...s.later());i--;continue}if(s.view){try{s.after&&s.after()}catch(e){}sec+=s.bare?15:/Conversation/.test(s.part)?75:s.part==='Grammar'?60:20;continue}
-   const ok=Math.random()<(s.probe?.25:acc);q++;sec+=s.sentence||s.dictation?28:s.type||s.open?16:9;if(!s.probe||(s.proof&&ok))Store.count(ok);if(s.after)s.after(ok)}
+   const ok=Math.random()<acc;q++;sec+=s.sentence||s.dictation?28:s.type||s.open?16:9;Store.count(ok);if(s.after)s.after(ok)}
   const C=Store.S.cards,late=Store.due().map(k=>(new Date(Store.today())-new Date(C[k].due))/864e5);rows.push([d,due,q,Math.round(sec/60),Store.keys('v:').length,Store.keys('v:').filter(k=>C[k].b>=3).length,STEP_ORDER.filter(k=>(Store.S.steps[k]||{}).done).length,Math.max(0,...late),Object.keys(C).length,kind()]);__o+=864e5}
  return rows},[remedy,acc,skip]);
  console.log('\n== '+name+'\nday due q min met known steps mostLate cards');out.filter((r,i)=>i%Math.ceil(out.length/11)===0||i===out.length-1).forEach((r,i,a)=>console.log(r.slice(0,9).join(' '),i===a.length-1||r[0]>28&&r[0]<40?JSON.stringify(r[9]):''));const m=out.map(r=>r[3]);const top=Math.max(...out.map(r=>r[1])),late=Math.max(...out.slice(-30).map(r=>r[7]));if(top>140||late>30)process.exitCode=1;console.log(top>140||late>30?'FAIL':'ok','most waiting',top,'latest at the end',late,'days');console.log('mean min',(m.reduce((a,b)=>a+b)/m.length).toFixed(1),'max',Math.max(...m))};

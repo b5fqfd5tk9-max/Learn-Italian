@@ -23,6 +23,7 @@ async function lines() {
     TOPIC_ORDER.forEach(t => { const T = QE.topic(t); T.models.forEach(m => add('model', m[0])); T.writing.forEach(w => add('write', w[1][0], '', w[0])); });
     TOPIC_ORDER.forEach(t => STEPS[t].forEach(s => { const T = QE.topic(t), k = t + '.' + s.k, seen = new Set(); for (let quiet = 0; quiet < 12;) { const n = seen.size; Italiano.stepIds(k, 60, true).concat(Italiano.stepChoiceIds(k, 60)).forEach(q => seen.add(q)); quiet = seen.size === n ? quiet + 1 : 0; }
       seen.forEach(q => { const it = T.make(q); if (it && it.say && /[.!?]$/.test(it.say) && it.say.split(' ').length > 2) add('drill', it.say); }); }));
+    Object.values(EXAMPLES).forEach(x => add('example', x.it, '', x.en));
     const v = Italiano.vocab(); v.ENTRIES.forEach(e => add('word', v.sayText(e), e.code[0] === 'f' ? 's' : e.code[0] === 'm' ? 'g' : ''));
     return out;
   });
