@@ -37,6 +37,9 @@ let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m);
     document.querySelectorAll('x'); return out;
   });
   ok(!bad.length, 'every step, word and conversation is complete ' + bad.slice(0, 12).join(' | '));
+  const met = await p.evaluate(() => { const out = [], E = Italiano.vocab().ENTRIES; E.forEach(e => { const x = EXAMPLES[e.it]; if (!x || !x.it || !x.en) return out.push('none: ' + e.it); const mark = (x.it.match(/\{([^}]*)\}/) || [])[1], R = Explain.parse(Speech.plain(x.it)), base = e.it.toLowerCase().split('/')[0].replace(/si$/, 'e'); if (!mark) out.push('no mark: ' + e.it); R.forEach(r => { if (!r.en) out.push('no meaning: ' + r.it); });
+    if (mark && !mark.toLowerCase().includes(base.slice(0, 3)) && !R.some(r => (r.lem || '').toLowerCase().replace(/si$/, 'e') === base)) out.push('not in its sentence: ' + e.it); }); if (Object.keys(EXAMPLES).length !== E.length) out.push('a sentence for no word'); return out; });
+  ok(!met.length, 'every word has a sentence to meet it in ' + met.slice(0, 10).join(' | '));
   const quiet = await p.evaluate(() => {
     const out = [], need = t => { if (!Speech.file(t)) out.push(t); };
     SITUATIONS.forEach(s => { s.lines.forEach(l => { need(l[1]); const v = Speech.voiceOf(l[0]); if (Speech.file(l[1]) && !Speech.file(l[1], v).startsWith('audio/' + v + '/')) out.push('wrong voice: ' + l[1]); }); s.phrases.forEach(x => need(x[0])); });
@@ -46,7 +49,7 @@ let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m);
   const WAITING = 0;   // raise it only while new lines wait to be recorded
   ok(quiet.length <= WAITING, 'every word, line and example has its recording, but for ' + quiet.length + ' still to be made ' + (quiet.length > WAITING ? quiet.slice(0, 8).join(' | ') : ''));
   const files = await p.evaluate(() => Speech.files()), gone = files.filter(f => !fs.existsSync(path.join(ROOT, f)) || fs.statSync(path.join(ROOT, f)).size < 2000); ok(files.length > 1000 && !gone.length, files.length + ' recordings are all there ' + gone.slice(0, 5));
-  const dash = fs.readdirSync(path.join(ROOT, 'content/topics')).map(f => 'content/topics/' + f).concat(['content/vocab.js', 'content/situations.js', 'js/app.js', 'js/why.js', 'js/explain.js', 'js/allow.js', 'content/lexicon.js']).filter(f => /[\u2013\u2014]/.test(fs.readFileSync(path.join(ROOT, f), 'utf8')));
+  const dash = fs.readdirSync(path.join(ROOT, 'content/topics')).map(f => 'content/topics/' + f).concat(['content/vocab.js', 'content/examples.js', 'content/situations.js', 'js/app.js', 'js/why.js', 'js/explain.js', 'js/allow.js', 'content/lexicon.js']).filter(f => /[\u2013\u2014]/.test(fs.readFileSync(path.join(ROOT, f), 'utf8')));
   ok(!dash.length, 'no long dashes ' + dash);
 
   /* what a wrong answer was. Braces and square brackets are the two marks for the coloured words. */
@@ -202,15 +205,17 @@ let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m);
   const m = await p.evaluate(() => { const a = JSON.parse(JSON.stringify(Store.S)); const n = Object.keys(a.cards).length; Store.reset(); const z = Object.keys(Store.S.cards).length; Store.merge(a, true); let threw = false; try { Store.merge({ hello: 1 }); } catch (e) { threw = true; } return { n, z, k: Object.keys(Store.S.cards).length, threw, steps: Object.keys(Store.S.steps).length }; });
   ok(m.n > 5 && m.z === 0 && m.k === m.n && m.steps && m.threw, 'backup restores, and a wrong file is refused');
 
-  /* new words are tested: a word is known only when its meaning is picked and the Italian typed */
-  const w = await p.evaluate(() => { Store.reset(); const l = Italiano.newWords(6); window.W = l; Italiano.run(Italiano.wordScreens(l, 4)); return l.map(e => ({ key: e.key, en: e.en, it: QE.topic('vocab-tester').extra.display(e) })); });
-  const asked = async () => (await p.locator('.prompt').innerText()), next = () => p.locator('#session .acts.foot .btn').first().click(), stateOf = k => p.evaluate(k => { const c = Store.card(k); return c ? c.b : null; }, k);
-  await shot('word-meaning'); ok(await p.locator('.opt').count() === 4 && await p.getByRole('button', { name: "I don't know" }).isVisible() && !await p.getByRole('button', { name: 'I know it' }).count(), 'a new word is a question with a way to say no');
-  for (let n = 0; n < 4; n++) { const x = w.find(y => y.it === undefined) || w[n]; ok(await asked() === x.it, 'asks ' + x.it); if (n < 2) await p.locator('.opt', { hasText: new RegExp('^' + x.en[0].replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$') }).click(); else if (n === 2) await p.getByRole('button', { name: "I don't know" }).click(); else { const os = await p.locator('.opt').allInnerTexts(); await p.locator('.opt').nth(os.findIndex(o => o !== x.en[0])).click(); } if (n === 2) await shot('word-new'); await next(); }
-  ok(await asked() === w[4].it, 'spare words fill in for familiar ones'); for (const n of [4, 5]) { await p.getByRole('button', { name: "I don't know" }).click(); await next(); }
-  ok(await p.evaluate(() => !(Store.S.days[Store.today()] || { n: 0 }).n) && await stateOf(w[0].key) === null, 'picking the meaning alone proves nothing, and not knowing is no mistake');
-  for (let n = 0; n < 2; n++) { const q = await asked(), x = w.slice(0, 2).find(y => y.en.join(', ') === q); if (n === 0) { await shot('word-type'); await p.locator('.in').fill(x.it); await p.locator('.in').press('Enter'); await next(); ok(await stateOf(x.key) === 4, 'both right: known'); } else { await p.locator('.in').fill('zzz'); await p.locator('.in').press('Enter'); await next(); ok(await stateOf(x.key) === null, 'not typed: not known'); w.slow = x.key; } }
-  await finish(p, 'no'); ok((await Promise.all(w.map(x => stateOf(x.key)))).filter(b => b === null).length === 0 && await stateOf(w.slow) < 3, 'everything missed is practised and stays in the reviews');
+  /* a new word is shown before it is asked, and one meeting does not make it known */
+  { const W = await p.evaluate(() => { Store.reset(); const l = Italiano.newWords(6), v = Italiano.vocab(); Italiano.run(Italiano.build(['words'])); return l.map(e => ({ key: e.key, en: e.en.join(', '), first: e.en[0], it: v.display(e) })); }), S = p.locator('#session'), met = [], early = [], next = () => S.locator('.foot .btn').first().click(); let missed = false, again = false, typed = 0;
+    for (let n = 0; n < 60 && await S.isVisible(); n++) {
+      if (await S.locator('.meet').count()) { const t = await S.locator('.meet h2').innerText(), x = W.find(y => y.it === t); if (!x || !(await S.locator('.sbody').innerText()).includes(x.en) || await S.locator('.meetex mark').count() < 1) early.push('page of ' + t); met.push(t); if (met.length === 1) await shot('word-new'); await next(); continue; }
+      const pr = await S.locator('.prompt').innerText(), x = W.find(y => y.it === pr || y.en === pr); if (!x || !met.includes(x.it)) { early.push('asked first: ' + pr); break; }
+      if (await S.locator('.opt').count()) { if (/again/.test(await S.locator('.shead .lab').textContent())) again = true; if (!missed) { missed = true; await shot('word-meaning'); await S.getByRole('button', { name: 'Show me' }).click(); } else { const o = await S.locator('.opt').allInnerTexts(); await S.locator('.opt').nth(o.indexOf(x.first)).click(); } }
+      else { if (!typed++) await shot('word-type'); await S.locator('.in').fill(x.it); await S.locator('.in').press('Enter'); }
+      await next();
+    }
+    const c = await p.evaluate(W => W.map(w => (Store.card(w.key) || {}).b), W);
+    ok(met.length === 6 && !early.length && typed === 6, 'every new word is met before it is asked: ' + met + ' ' + early); ok(again, 'a meaning that was missed is asked again before the word is typed'); ok(c.every(x => x < 2) && c.filter(x => x === 0).length === 1, 'and none is known after one meeting ' + c); }
   await p.goto(base + '#/words/0'); ok(!await p.locator('.wl button.chip').count(), 'the word list cannot be ticked off by hand');
   const od = await (await b.newContext()).newPage(); await od.addInitScript(() => { if (!localStorage.getItem('italiano-v1')) localStorage.setItem('italiano-v1', JSON.stringify({ v: 1, cards: { 'v:a': { b: 4, due: '2027-01-10', t: 5 }, 'v:b': { b: 1, due: '2027-01-10', t: 5 }, 'g:c': { b: 4, due: '2027-01-10', t: 5 } }, steps: {}, sits: {}, read: {}, days: {}, placed: {}, set: {}, backup: '' })); }); await od.goto(base); await od.waitForFunction('window.Italiano');
   ok(await od.evaluate(() => Store.S.cards['v:a'].b === 2 && Store.due().join() === 'v:a'), 'words once marked known by hand are asked again');

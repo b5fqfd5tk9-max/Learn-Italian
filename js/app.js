@@ -267,7 +267,7 @@ function build(parts) {
       const st = stepState(key);
       add(p, st.seen ? recallQs(key, z.gram) : [teach(key), ...stepQs(key, z.gram, true)]);
     }
-    if (p === 'words') add(p, wordScreens(newWords(2 * z.words), z.words));
+    if (p === 'words') add(p, wordScreens(newWords(z.words)));
     if (p === 'talk') { const n = nextTalk(); add(p, n.read ? readScreens(n.read) : n.story ? storyScreens(n.story, n.stage) : sitScreens(n.sit, n.stage)); }
     if (p === 'dict') add(p, [{ part: 'Dictation', later: () => newDicts(z.dict) }]);   // chosen when it is reached, so today's lesson counts
     if (p === 'write') {
@@ -296,16 +296,23 @@ function recap(key, missed, n) {
   return { part: 'Grammar', view: () => [h('p', { class: 'lab acc', text: topicTitle(t) }), h('h2', { text: stepName(key) }), h('p', { text: 'You remembered ' + (n - missed.length) + ' of ' + n + '. ' + (missed.length > 1 ? 'These are' : 'This is') + ' worth another look before you practise.' }),
     h('ul', { class: 'plainlist' }, missed.map(row)), h('h3', { text: 'The rule' }), noteSections(t, stepOf(key).s)], next: 'Practise' };
 }
-/* New words are tested, never taken on trust. First the meaning, from four; the ones that are right come back to be typed in Italian,
-   and only both together count as known. Anything missed is taught in the answer and practised at the end. `list` may hold spare
-   words: they are used when some of the first n turn out to be familiar. */
-function wordScreens(list, n) {
-  const right = [], learn = [], recall = []; n = n || list.length;
-  const meaning = e => Object.assign(wordQ(e, 0), { part: 'New words', probe: true, noRetry: true, full: e.en.join(', '), after: ok => (ok ? right : learn).push(e) });
-  const typed = e => Object.assign(wordQ(e, 2), { part: 'New words', probe: true, proof: true, noRetry: true, after: ok => { if (ok) Store.setCard(e.key, 4, 14 + Math.floor(Math.random() * 14)); else recall.push(e); } });
-  const quiz = () => [...shuffle(learn).map(e => wordQ(e, 0)), ...shuffle(recall).map(e => Object.assign(wordQ(e, 2), { after: ok => Store.grade(e.key, ok) })), ...shuffle(learn).map(e => Object.assign(wordQ(e, 1), { after: () => {} }))].map(q => Object.assign(q, { part: 'New words' }));
-  const then = f => ({ part: 'New words', later: f });
-  return list.length ? [...list.slice(0, n).map(meaning), then(() => [...list.slice(n, n + right.length).map(meaning), then(() => [...shuffle(right).map(typed), then(quiz)])])] : [];
+/* A new word is met before it is asked: its sound, its meaning and a sentence, one word at a time (content/examples.js). After every three or four
+   come their meanings, from four choices, and at the end each is typed in Italian. That is only a first meeting, so the word is seen again tomorrow:
+   it counts as known once reviews on later days have gone well. */
+const KIND = { m: 'Masculine noun', f: 'Feminine noun', mpl: 'Masculine noun, plural', fpl: 'Feminine noun, plural', v: 'Verb', a: 'Adjective', d: 'Adverb' };
+const meet = e => ({ part: 'New words', view: () => {
+  const v = vocab(), x = EXAMPLES[e.it], say = v.sayText(e), en = e.en.join(', '), all = v.makeItem('ie:' + e.i).explain, note = /noun|adjective/.test(v.pos(e)) ? all.slice(all.indexOf(en + '.') + en.length + 1).trim() : ''; Speech.say(say);
+  return [h('p', { class: 'lab acc', text: 'A new word' }), h('div', { class: 'exl meet' }, h('h2', { lang: 'it', text: v.display(e) }), hear(say)), h('p', { class: 'meetmean', text: en }), KIND[e.code] ? h('p', { class: 'meta', text: KIND[e.code] + (note ? '. ' + note : '') }) : null,
+    h('div', { class: 'meetex' }, h('p', { class: 'lab', text: 'In a sentence' }), h('div', { class: 'exl' }, marked(x.it), hear(x.it)), h('p', { class: 'meta', text: x.en }))];
+} });
+function wordScreens(list) {
+  const out = [], size = Math.ceil(list.length / Math.ceil(list.length / 4)), part = 'New words';
+  for (let i = 0; i < list.length; i += size) {
+    const some = list.slice(i, i + size), missed = [], cards = some.map(meet), ask = e => Object.assign(wordQ(e, 0), { part, met: true, noRetry: true, full: e.en.join(', ') });
+    cards[cards.length - 1].next = 'Now from memory';
+    out.push(...cards, ...shuffle(some).map(e => Object.assign(ask(e), { after: ok => { Store.grade(e.key, ok); if (!ok) missed.push(e); } })), { part, later: () => missed.map(e => Object.assign(ask(e), { again: true })) });
+  }
+  return out.concat(shuffle(list).map(e => Object.assign(wordQ(e, 2), { part, after: ok => { if (!ok) Store.setCard(e.key, 0, 1); } })));
 }
 
 /* ---------- conversations and readings ---------- */
@@ -432,10 +439,9 @@ function run(list, o) {
   }
   function done(s, ok) {
     if (ok === null) { if (s.after && !s.again) s.after(null); Store.save(); return; }   // not tested: neither right nor wrong
-    const counts = !s.probe || (s.proof && ok);   // not knowing a word that has not been taught yet is no mistake
-    if (!o.quiet && counts) Store.count(ok);
+    if (!o.quiet) Store.count(ok);
     if (s.after && !s.again) s.after(ok);
-    if (!s.again && counts) { tally.n++; if (ok) tally.ok++; else tally.missed.push(s); }
+    if (!s.again) { tally.n++; if (ok) tally.ok++; else tally.missed.push(s); }
     if (!ok && !s.again && !o.quiet && !s.noRetry) {   // ask once more before this part ends
       let j = i + 1; while (j < list.length && list[j].part === s.part) j++;
       const copy = Object.assign({}, s, { again: true, pid: undefined });
@@ -477,11 +483,11 @@ function run(list, o) {
     function result(given, ok) {
       over = true; hold(s, ok);
       if (o.quiet) return advance();
-      const box = h('div', { class: 'verdict ' + (ok ? 'good' : s.probe ? 'plain' : 'bad') }, h('strong', { text: ok ? 'Right.' : s.probe ? (s.proof ? 'One to practise:' : 'A new word:') : given ? 'Not quite.' : 'The answer is:' }));
+      const box = h('div', { class: 'verdict ' + (ok ? 'good' : 'bad') }, h('strong', { text: ok ? 'Right.' : given ? 'Not quite.' : 'The answer is:' }));
       if (!ok) box.append(h('p', {}, it.lang ? h('span', { class: 'it', lang: it.lang, text: s.full || it.answers[0] }) : marked(s.full || it.answers[0], 'it')), Why.show(given && !s.above && (() => { const c = useChoice ? { word: given } : Allow.core(it, given); return c.wrong && Allow.fits(it, c.word) ? '{' + c.word + '} is right, but {' + c.wrong + '} is the wrong person: the question asks for [' + c.who.join(' / ') + '].' : Why.note(s.rule ? s.rule.t : '', it, c.word, !useChoice); })()));
       const nx = btn('Continue', advance);
-      fb.replaceChildren(box, it.explain ? h('p', { class: 'explain', text: it.explain }) : '', s.below && s.below() || '', it.say && canSay(it.say) ? h('div', { class: 'wide' }, sayIt(it.say)) : '', h('div', { class: 'acts foot' }, nx, it.say ? hear(it.say) : null), helps(s, !ok && given && !(s.probe && useChoice) ? box : null), keysLine(s, it.say));
-      KEYS = { enter: advance }; if (it.say && (ok || s.probe)) Speech.say(it.say); nx.focus({ preventScroll: true }); nx.scrollIntoView({ block: 'nearest' });
+      fb.replaceChildren(box, it.explain ? h('p', { class: 'explain', text: it.explain }) : '', s.below && s.below() || '', it.say && canSay(it.say) ? h('div', { class: 'wide' }, sayIt(it.say)) : '', h('div', { class: 'acts foot' }, nx, it.say ? hear(it.say) : null), helps(s, !ok && given ? box : null), keysLine(s, it.say));
+      KEYS = { enter: advance }; if (it.say && (ok || s.met)) Speech.say(it.say); nx.focus({ preventScroll: true }); nx.scrollIntoView({ block: 'nearest' });
     }
     if (useChoice) {
       const good = it.answers.map(norm), opts = it.fixed ? it.choices : arrange([...new Set(it.choices || it.opts())]);
@@ -490,7 +496,7 @@ function run(list, o) {
         bs.forEach(b => { b.disabled = true; if (!o.quiet && good.includes(norm(b.textContent))) b.classList.add('good'); }); if (!ok && !o.quiet) e.currentTarget.classList.add('bad');
         const dk = card.querySelector('.dk'); if (dk) dk.remove(); result(x, ok); } }, x));
       card.append(h('div', { class: 'opts', role: 'group', 'aria-label': 'Choices' }, bs));
-      if (s.probe) { const dk = btn("I don't know", () => { if (over) return; dk.parentNode.remove(); bs.forEach(b => { b.disabled = true; if (good.includes(norm(b.textContent))) b.classList.add('good'); }); result('', false); }, 'ghost'); card.append(h('div', { class: 'acts dk' }, dk)); }
+      if (s.met) { const dk = btn('Show me', () => { if (over) return; dk.parentNode.remove(); bs.forEach(b => { b.disabled = true; if (good.includes(norm(b.textContent))) b.classList.add('good'); }); result('', false); }, 'ghost'); card.append(h('div', { class: 'acts dk' }, dk)); }
       KEYS.pick = n => { if (bs[n]) bs[n].click(); };
       body.append(card, fb);
     } else {
@@ -502,7 +508,7 @@ function run(list, o) {
         if (!j.ok && (j.accent || art) && !warned && !o.quiet) { warned = true; hint.textContent = j.accent ? 'Almost. Check the accents.' : 'Right word. Now add the article.'; inp.focus(); return; }
         inp.disabled = true; row.remove(); hint.textContent = ''; result(inp.value.trim(), j.ok || (o.quiet && !!j.accent));
       };
-      const row = h('div', { class: 'acts' }, btn('Check', check), btn(o.quiet ? 'Skip' : s.probe ? "I don't know" : 'Show me', () => { if (over) return; inp.disabled = true; row.remove(); result('', false); }, 'ghost'));
+      const row = h('div', { class: 'acts' }, btn('Check', check), btn(o.quiet ? 'Skip' : 'Show me', () => { if (over) return; inp.disabled = true; row.remove(); result('', false); }, 'ghost'));
       enter(inp, check); card.append(inp, accents(inp), hint, row); body.append(card, fb); inp.focus();
     }
   }
@@ -741,14 +747,14 @@ const pages = {
     if (t != null && v.THEMES[+t]) {
       const list = v.ENTRIES.filter(e => e.theme === +t); head('', v.THEMES[+t] + '.', ['words', 'Words']);
       const on = S().set.theme === String(t);
-      view().append(h('div', { class: 'acts top' }, btn('Learn new words', () => run(wordScreens(list.filter(e => !Store.card(e.key)).slice(0, 16), 8), { end: summary })), btn('Practise', () => run(shuffle(list.filter(e => Store.card(e.key))).slice(0, 12).map(e => wordQ(e, Math.max(1, Store.card(e.key).b))), { end: summary }), 'ghost')),
+      view().append(h('div', { class: 'acts top' }, btn('Learn new words', () => run(wordScreens(list.filter(e => !Store.card(e.key)).slice(0, 8)), { end: summary })), btn('Practise', () => run(shuffle(list.filter(e => Store.card(e.key))).slice(0, 12).map(e => wordQ(e, Math.max(1, Store.card(e.key).b))), { end: summary }), 'ghost')),
         h('label', { class: 'row' }, (() => { const c = h('input', { type: 'checkbox', onchange: e => { S().set.theme = e.target.checked ? String(t) : 'auto'; Store.save(); } }); c.checked = on; return c; })(), 'Take my daily new words from this theme'),
-        h('p', { class: 'meta', text: 'A word is known once you have picked its meaning and typed it in Italian, or kept getting it right in reviews.' }),
+        h('p', { class: 'meta', text: 'Each new word is shown with its meaning and a sentence before you are asked for it. It is known once you have kept getting it right in reviews.' }),
         h('ul', { class: 'plainlist wl' }, list.map(e => { const b = h('span', { class: 'chip ' + state(e).toLowerCase() }, state(e)); return h('li', {}, h('span', { class: 'exl' }, h('span', { class: 'it', lang: 'it', text: v.display(e) }), hear(v.sayText(e))), h('span', { class: 'meta', text: e.en.join(', ') }), b); })));
       return;
     }
     head('Parole', 'Words.'); const m = view(), known = v.ENTRIES.filter(e => state(e) === 'Known').length, lr = v.ENTRIES.filter(e => state(e) === 'Learning').length;
-    m.append(h('section', { class: 'card pcard' }, h('div', { class: 'cpic wide' }, photo(PAGE_PIC.words)), h('div', { class: 'whead' }, stat('Known', known), stat('Learning', lr), stat('In the list', v.ENTRIES.length)), h('div', { class: 'acts' }, btn('Learn new words', () => run(wordScreens(newWords(16), 8), { end: summary })))),
+    m.append(h('section', { class: 'card pcard' }, h('div', { class: 'cpic wide' }, photo(PAGE_PIC.words)), h('div', { class: 'whead' }, stat('Known', known), stat('Learning', lr), stat('In the list', v.ENTRIES.length)), h('div', { class: 'acts' }, btn('Learn new words', () => run(wordScreens(newWords(8)), { end: summary })))),
       h('h2', { class: 'sect', text: 'Themes' }), h('ol', { class: 'steps card' }, v.THEMES.map((x, i) => { const l = v.ENTRIES.filter(e => e.theme === i), k = l.filter(e => state(e) === 'Known').length; return steprow({ t: x, meta: k + ' of ' + l.length + ' known' + (S().set.theme === String(i) ? ' \u00b7 your daily theme' : ''), pc: 100 * k / l.length, done: k === l.length, go: () => go('words/' + i) }); })));
   },
   progress() {
