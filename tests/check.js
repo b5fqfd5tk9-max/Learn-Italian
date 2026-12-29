@@ -45,6 +45,7 @@ let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m);
     SITUATIONS.forEach(s => { s.lines.forEach(l => { need(l[1]); const v = Speech.voiceOf(l[0]); if (Speech.file(l[1]) && !Speech.file(l[1], v).startsWith('audio/' + v + '/')) out.push('wrong voice: ' + l[1]); }); s.phrases.forEach(x => need(x[0])); });
     STORIES.forEach(s => s.lines.forEach(l => { need(l[1]); const v = l[0] ? Speech.voiceOf(l[0]) : s.v; if (Speech.file(l[1]) && !Speech.file(l[1], v).startsWith('audio/' + v + '/')) out.push('wrong voice: ' + l[1]); }));
     TOPIC_ORDER.forEach(t => { const T = QE.topic(t); T.models.forEach(m => need(m[0])); T.reading.lines.forEach(l => need(l[1])); T.writing.forEach(w => need(w[1][0])); });
+    Object.values(EXAMPLES).forEach(x => need(x.it));
     Italiano.vocab().ENTRIES.forEach(e => need(Italiano.vocab().sayText(e))); return out; });
   const WAITING = 0;   // raise it only while new lines wait to be recorded
   ok(quiet.length <= WAITING, 'every word, line and example has its recording, but for ' + quiet.length + ' still to be made ' + (quiet.length > WAITING ? quiet.slice(0, 8).join(' | ') : ''));
