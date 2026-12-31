@@ -21,7 +21,7 @@ A static web app: no build step, no dependencies. The only request to another si
 
 ## Rules
 - Saved progress uses question ids. Sentence banks number their rows (`m0`, `m1`...), and phrases and writing sentences are numbered too, so add new rows at the END of a list and never reorder.
-- Never ask the learner whether they know a word: test it (`wordScreens` in `js/app.js`). A new word is met before it is asked (`meet`): sound, meaning and a sentence, in groups of three or four, then the meanings, then typing. Never test a word that has not been shown. One session never makes a word known: reviews on later days do.
+- Never ask the learner whether they know a word: test it (`wordScreens` in `js/app.js`). A new word is met before it is asked (`meet`): sound, meaning and a sentence, in groups of three or four, then the meanings, then choosing the word itself. It is typed only in later reviews. Never test a word that has not been shown. One session never makes a word known: reviews on later days do.
 - Card keys: `v:` word, `g:` grammar step, `e:` missed question, `w:` writing sentence, `p:` phrase, `d:` dictation, `q:` quick question.
 - With every release, change `VERSION` in `sw.js`, and add any new file to `FILES` there and to `index.html`.
 - British English; no em or en dashes, no emojis; no contractions in English glosses. Gill Sans for text, Josefin Sans for headings.
@@ -74,7 +74,7 @@ On a computer Today has a second row (`sentenceOfDay`, `courseCard`, `lookAgain`
 
 ## Marking and explanations (js/allow.js, js/explain.js, content/lexicon.js)
 - `Allow` accepts a fuller answer that is just as good: a subject pronoun that fits, the words around the gap, the whole phrase, un for il. The wrong person or a wrong word stays wrong. The content test tries every wrong choice in the course: none may pass.
-- After an answer: Explain rule (on a computer the rule is already at the side), Explain sentence, Explain grammar, Mark as correct. `Explain.parse` reads a sentence from the app's own tables and word lists; nothing is sent anywhere. The content test fails if a word in any sentence has no meaning: add it to `content/lexicon.js`.
+- After an answer: Step by step (on a computer it is already at the side), Explain sentence, Explain grammar, Mark as correct. `Explain.parse` reads a sentence from the app's own tables and word lists; nothing is sent anywhere. The content test fails if a word in any sentence has no meaning: add it to `content/lexicon.js`.
 - An answer is held (`held` in `run`) and counted once, when the learner goes on or stops, so that Mark as correct can change it. It is offered only for an answer that was given and marked wrong: not after Show me, on the repeat, or for the first meaning test of a new word tapped from choices.
 
 ## Pictures
@@ -99,3 +99,13 @@ Apple's voices often ignore a slower rate after the first thing said, so `speak`
 ## Quick questions
 `#/quick` (from Today and Learn), as in Tak: ten at a time, each on one small fact, with answers to choose from. The sounds are in `content/sounds.js`; gender, articles, plurals, verb endings and past participles are made by `js/quick.js` from the word list and the topics' tables, and only for words that have been met. A key (`q:so:ch`, `q:pl:mare|m`, listed at the top of `js/quick.js`) must keep its meaning. They have the same waits as other cards but come back only in their own rounds: `dueNow` leaves them out, so that they never add to the daily reviews. A mixed round asks only what has been taught (`Quick.step`). The wording of the right answer must not give it away, and a wrong choice must never be right as well.
 A new noun gets its plural from a rule (`many` in `js/explain.js`): read it, and correct it in the topic `nouns` or in `data` of `js/quick.js`. Nouns that are not usually counted belong in `MASS`, those with two plurals in `TWO`, those for a man or a woman alike in `EITHER`. Verbs in -ere and -ire are asked about in the present only if the topic `present` has their forms.
+
+## Chapters, lessons and the stages before typing
+- `content/chapters.js` (`CHAPTERS`): one chapter for each grammar topic, with a theme and its own word lists. The owner approved the themes and lists (31 December 2026). `newWords` in `js/app.js` teaches first the words that the next grammar step needs, then the rest of the chapter. Every word of the word list is in exactly one chapter; a new word needs a place (the content test checks).
+- `content/lessons.js` (`LESSONS`): each grammar step as a few short pages, one idea on each, followed by one or two questions to choose from; the format is explained at the top of the file. Every step needs one. `js/lesson.js` shows them, in the lesson and as "Step by step" after an answer, and the whole rule stays one press away.
+- How explanations are written (the owner approved this model): begin with a full sentence and its meaning, say why in one step at a time, then show the contrast. Scrivo a Maria: in Italian you write {a}, "to", someone, so Maria is an indirect object, and "to her" is le: Le scrivo. But Vedo Maria, with nothing before the name: La vedo. Never leave a step out, and never let a Italian word be read as English: `Lesson.note` marks the words it can be sure of, and `{a}` marks one by hand.
+- `js/ladder.js`: a phrase or sentence is first a missing word to choose, then its words to put in order, and typed only later. The stage follows the box of its card (`Ladder.stage`), and `Store.grade(key, ok, helped)` does not move an answer up when the words were given ("Give me the words"). Grammar questions are choices the first time, and half are typed only later (`stepQs`).
+- Every question says what it wants, one word or the whole sentence (`want`), and a word not yet met is given with its meaning (`newHere`).
+- Wrong choices come from `Explain.others`. No wrong choice may also be right: every "you" is left out as a choice for another "you", and so are plurals that nobody uses (`Quick.counted`).
+- `js/lesson.js` and `js/ladder.js` are the same files in both apps: change both together.
+- The lessons were written by Claude. No native speaker has checked them.

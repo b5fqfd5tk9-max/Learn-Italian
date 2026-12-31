@@ -68,49 +68,49 @@ const cbForm = (r, c) => (r === 'gl' ? 'glie' + c : CBR[r][1] + ' ' + c);
 // Sentences: id, level, kind (d direct, c compound, i indirect, m combined, f infinitive, n ne or ci), prompt, accepted answers (without final punctuation),
 // wrong answers, explanation, replaced words, gender and number code
 const SN = [
-  ['d1', 'c', 'd', 'Compro il libro.', ['Lo compro'], ['La compro', 'Li compro', 'Le compro'], 'Il libro is masculine singular, so the direct pronoun is lo, placed before the verb.', 'il libro', 'ms'],
-  ['d2', 'c', 'd', 'Vedo la ragazza.', ['La vedo'], ['Lo vedo', 'Le vedo', 'Li vedo'], 'La ragazza is feminine singular, so the direct pronoun is la.', 'la ragazza', 'fs'],
-  ['d3', 'c', 'd', 'Mangiamo i panini.', ['Li mangiamo'], ['Lo mangiamo', 'Le mangiamo', 'Gli mangiamo'], 'I panini is masculine plural, so the direct pronoun is li.', 'i panini', 'mp'],
-  ['d4', 'c', 'd', 'Prendo le chiavi.', ['Le prendo'], ['Li prendo', 'La prendo', 'Gli prendo'], 'Le chiavi is feminine plural, so the direct pronoun is le.', 'le chiavi', 'fp'],
-  ['d5', 'c', 'd', 'Ascolto la musica.', ['La ascolto', "L'ascolto"], ['Lo ascolto', 'Li ascolto', 'Le ascolto'], 'La musica is feminine singular, so la. It is usually shortened before a vowel: l\'ascolto. Ascoltare takes a direct object.', 'la musica', 'fs'],
-  ['d6', 'c', 'd', 'Conosci Marco?', ['Lo conosci'], ['La conosci', 'Li conosci', 'Gli conosci'], 'Marco is masculine singular and conoscere takes a direct object, so lo.', 'Marco', 'ms'],
-  ['d7', 'c', 'd', 'Aiuto i miei amici.', ['Li aiuto'], ['Gli aiuto', 'Le aiuto', 'Lo aiuto'], 'Aiutare takes a direct object, so the masculine plural pronoun is li (not gli).', 'i miei amici', 'mp'],
-  ['d8', 'c', 'd', 'Chiamo Anna.', ['La chiamo'], ['Le chiamo', 'Lo chiamo', 'Li chiamo'], 'Chiamare takes a direct object and Anna is feminine, so la.', 'Anna', 'fs'],
-  ['c1', 'c', 'c', 'Ho comprato il libro.', ["L'ho comprato"], ["L'ho comprata", 'Li ho comprato', 'La ho comprato'], 'Lo is shortened to l\' before ho. Il libro is masculine singular, so the participle stays comprato.', 'il libro', 'ms'],
-  ['c2', 'c', 'c', 'Ho visto la ragazza.', ["L'ho vista"], ["L'ho visto", 'Li ho vista', 'Le ho vista'], 'The participle agrees with the preceding la (feminine singular), so vista.', 'la ragazza', 'fs'],
-  ['c3', 'c', 'c', 'Ho mangiato i panini.', ['Li ho mangiati'], ['Li ho mangiato', 'Le ho mangiati', "L'ho mangiati"], 'The participle agrees with the preceding li (masculine plural), so mangiati. Li is never shortened.', 'i panini', 'mp'],
-  ['c4', 'c', 'c', 'Ho preso le chiavi.', ['Le ho prese'], ['Le ho preso', 'Li ho prese', 'Le ho presi'], 'The participle agrees with the preceding le (feminine plural), so prese.', 'le chiavi', 'fp'],
-  ['c5', 'e', 'c', 'Hai letto il giornale?', ["L'hai letto"], ["L'hai letta", 'Lo hai letti', 'La hai letto'], 'Lo is shortened before hai, and the participle agrees with il giornale (masculine singular): letto.', 'il giornale', 'ms'],
-  ['c6', 'e', 'c', 'Ho comprato le scarpe.', ['Le ho comprate'], ['Le ho comprato', 'Li ho comprate', 'Le ho comprati'], 'The participle agrees with the preceding le (feminine plural), so comprate.', 'le scarpe', 'fp'],
-  ['c7', 'e', 'c', 'Ho aperto la finestra.', ["L'ho aperta"], ["L'ho aperto", "L'ho aperte", 'Le ho aperta'], 'La is shortened to l\' before ho, and the participle agrees with la finestra: aperta.', 'la finestra', 'fs'],
-  ['c8', 'e', 'c', 'Ho venduto i libri.', ['Li ho venduti'], ['Li ho venduto', 'Le ho venduti', 'Li ho vendute'], 'The participle agrees with the preceding li (masculine plural), so venduti.', 'i libri', 'mp'],
-  ['i1', 'c', 'i', 'Parlo a Marco.', ['Gli parlo'], ['Le parlo', 'Lo parlo', 'Li parlo'], 'Parlare takes a, so the pronoun is indirect: gli (to him).', 'a Marco', 'ms'],
-  ['i2', 'c', 'i', 'Scrivo a Lucia.', ['Le scrivo'], ['Gli scrivo', 'La scrivo', 'Lo scrivo'], 'Scrivere takes a, so the pronoun is indirect: le (to her).', 'a Lucia', 'fs'],
-  ['i3', 'c', 'i', 'Rispondo a Maria.', ['Le rispondo'], ['Gli rispondo', 'La rispondo', 'Li rispondo'], 'Rispondere takes a, so the pronoun is indirect: le (to her).', 'a Maria', 'fs'],
-  ['i4', 'c', 'i', 'Telefoniamo ai nonni.', ['Gli telefoniamo', 'Telefoniamo loro'], ['Li telefoniamo', 'Le telefoniamo', 'Lo telefoniamo'], 'Telefonare takes a, so the pronoun is indirect: gli (to them), or loro after the verb in formal Italian.', 'ai nonni', 'mp'],
-  ['i5', 'e', 'i', 'Mando un messaggio a Paolo.', ['Gli mando un messaggio'], ['Lo mando un messaggio', 'Le mando un messaggio', 'Li mando un messaggio'], 'Mandare takes a before the person, so the pronoun is indirect: gli. Un messaggio stays as the direct object.', 'a Paolo', 'ms'],
-  ['i6', 'e', 'i', 'Do un regalo a mia madre.', ['Le do un regalo'], ['Gli do un regalo', 'La do un regalo', 'Lo do un regalo'], 'Dare takes a before the person, so the pronoun is indirect: le (to her). Un regalo stays as the direct object.', 'a mia madre', 'fs'],
-  ['m1', 'e', 'm', 'Mario dà il libro a me.', ['Mario me lo dà'], ['Mario mi lo dà', 'Mario lo mi dà', 'Mario te lo dà'], 'The indirect pronoun comes first, and mi becomes me before lo: me lo.', null, null],
-  ['m2', 'e', 'm', 'Do il libro a Marco.', ['Glielo do'], ['Gli lo do', 'Lo gli do', 'Le lo do'], 'Gli and lo join into one word, glielo.', null, null],
-  ['m3', 'e', 'm', 'Do la penna a Lucia.', ['Gliela do'], ['Le la do', 'Gli la do', 'Glielo do'], 'Le (to her) and la join into one word, gliela, which is the same for him and her.', null, null],
-  ['m4', 'e', 'm', 'Mando i fiori ad Anna.', ['Glieli mando'], ['Gli li mando', 'Le li mando', 'Gliele mando'], 'Le (to her) and li (the flowers, masculine plural) join into glieli.', null, null],
-  ['m5', 'e', 'm', 'Il professore dà i compiti a noi.', ['Il professore ce li dà'], ['Il professore ci li dà', 'Il professore li ci dà', 'Il professore ve li dà'], 'Ci becomes ce before li, and the indirect pronoun comes first: ce li.', null, null],
-  ['m6', 'e', 'm', 'Presto la macchina a voi.', ['Ve la presto'], ['Vi la presto', 'La vi presto', 'Ce la presto'], 'Vi becomes ve before la: ve la.', null, null],
-  ['m7', 'e', 'm', 'Compro le scarpe a mia figlia.', ['Gliele compro'], ['Le le compro', 'Gli le compro', 'Glieli compro'], 'Le (to her) and le (the shoes) join into gliele.', null, null],
-  ['m8', 'e', 'm', 'Dico la verità a te.', ['Te la dico'], ['Ti la dico', 'La ti dico', 'Me la dico'], 'Ti becomes te before la: te la.', null, null],
-  ['f1', 'e', 'f', 'Voglio comprare il libro.', ['Lo voglio comprare', 'Voglio comprarlo'], ['Voglio comprare lo', 'Voglio comprarla', 'La voglio comprare'], 'After volere the pronoun can go before it or on the infinitive (comprarlo, which loses the final -e). Il libro is masculine, so lo.', null, null],
-  ['f2', 'e', 'f', 'Devo fare i compiti.', ['Li devo fare', 'Devo farli'], ['Devo fare li', 'Devo farle', 'Le devo fare'], 'After dovere the pronoun can go before it or on the infinitive (farli). I compiti is masculine plural, so li.', null, null],
-  ['f3', 'e', 'f', 'Posso aprire la finestra?', ['La posso aprire', 'Posso aprirla'], ['Posso aprirlo', 'Lo posso aprire', 'Posso aprire la'], 'After potere the pronoun can go before it or on the infinitive (aprirla). La finestra is feminine, so la.', null, null],
-  ['f4', 'e', 'f', 'Dobbiamo vedere i ragazzi.', ['Li dobbiamo vedere', 'Dobbiamo vederli'], ['Dobbiamo vederle', 'Le dobbiamo vedere', 'Dobbiamo vedere li'], 'After dovere the pronoun can go before it or on the infinitive (vederli). I ragazzi is masculine plural, so li.', null, null],
-  ['f5', 'e', 'f', 'Puoi aiutare Anna?', ['La puoi aiutare', 'Puoi aiutarla'], ['Le puoi aiutare', 'Puoi aiutarle', 'Puoi aiutarlo'], 'Aiutare takes a direct object, so la (not le). After potere it can go before it or on the infinitive (aiutarla).', null, null],
-  ['f6', 'e', 'f', 'Voglio parlare a Marco.', ['Gli voglio parlare', 'Voglio parlargli'], ['Lo voglio parlare', 'Voglio parlarlo', 'Le voglio parlare'], 'Parlare takes a, so the pronoun is indirect: gli, before volere or on the infinitive (parlargli).', null, null],
-  ['n1', 'c', 'n', 'Ho tre fratelli.', ['Ne ho tre'], ['Li ho tre', 'Lo ho tre', 'Ne tre ho'], 'With a number, ne stands for "of them" and the number stays: ne ho tre.', null, null],
-  ['n2', 'c', 'n', 'Compro due chili di pane.', ['Ne compro due chili'], ['Lo compro due chili', 'Li compro due chili', 'Ci compro due chili'], 'Ne replaces di pane ("of it") and the quantity stays: ne compro due chili.', null, null],
-  ['n3', 'c', 'n', 'Mangio due mele.', ['Ne mangio due'], ['Le mangio due', 'Li mangio due', 'Ci mangio due'], 'With a number, ne stands for "of them" and the number stays: ne mangio due.', null, null],
-  ['n4', 'c', 'n', 'Vado in Italia.', ['Ci vado'], ['Ne vado', 'Lo vado', 'Gli vado'], 'Ci stands for a place already mentioned: ci vado (I go there).', null, null],
-  ['n5', 'c', 'n', 'Abito a Londra.', ['Ci abito'], ['Ne abito', 'La abito', 'Gli abito'], 'Ci stands for a place already mentioned: ci abito (I live there).', null, null],
-  ['n6', 'c', 'n', 'Sono a Roma.', ['Ci sono'], ['Ne sono', 'Lo sono', 'La sono'], 'Ci stands for the place: ci sono (I am there).', null, null],
-  ['n7', 'e', 'n', 'Voglio tre biscotti.', ['Ne voglio tre'], ['Li voglio tre', 'Ci voglio tre', 'Gli voglio tre'], 'With a number, ne stands for "of them" and the number stays: ne voglio tre.', null, null]
+  ['d1', 'c', 'd', 'Compro il libro.', ['Lo compro'], ['La compro', 'Li compro', 'Le compro'], 'Il libro is masculine singular, so "it" is lo. The pronoun goes before the verb: lo compro.', 'il libro', 'ms'],
+  ['d2', 'c', 'd', 'Vedo la ragazza.', ['La vedo'], ['Lo vedo', 'Le vedo', 'Li vedo'], 'Vedo la ragazza: there is no {a}, so la ragazza is a direct object. She is feminine singular, so "her" is la.', 'la ragazza', 'fs'],
+  ['d3', 'c', 'd', 'Mangiamo i panini.', ['Li mangiamo'], ['Lo mangiamo', 'Le mangiamo', 'Gli mangiamo'], 'I panini is masculine plural, so "them" is li. The pronoun goes before the verb: li mangiamo.', 'i panini', 'mp'],
+  ['d4', 'c', 'd', 'Prendo le chiavi.', ['Le prendo'], ['Li prendo', 'La prendo', 'Gli prendo'], 'Le chiavi is feminine plural, so "them" is le. The pronoun goes before the verb: le prendo.', 'le chiavi', 'fp'],
+  ['d5', 'c', 'd', 'Ascolto la musica.', ['La ascolto', "L'ascolto"], ['Lo ascolto', 'Li ascolto', 'Le ascolto'], 'English listens "to" music, but Italian has no {a} here: ascolto la musica. So la musica is a direct object, and "it" is la. Before a vowel it is usually shortened: l\'ascolto.', 'la musica', 'fs'],
+  ['d6', 'c', 'd', 'Conosci Marco?', ['Lo conosci'], ['La conosci', 'Li conosci', 'Gli conosci'], 'Conosci Marco: there is no {a}, so Marco is a direct object. He is masculine singular, so "him" is lo.', 'Marco', 'ms'],
+  ['d7', 'c', 'd', 'Aiuto i miei amici.', ['Li aiuto'], ['Gli aiuto', 'Le aiuto', 'Lo aiuto'], 'Aiuto i miei amici: there is no {a}, so the friends are a direct object, and "them" is li. Gli would mean "to them".', 'i miei amici', 'mp'],
+  ['d8', 'c', 'd', 'Chiamo Anna.', ['La chiamo'], ['Le chiamo', 'Lo chiamo', 'Li chiamo'], 'Chiamo Anna: there is no {a}, so Anna is a direct object, and "her" is la. Le would mean "to her".', 'Anna', 'fs'],
+  ['c1', 'c', 'c', 'Ho comprato il libro.', ["L'ho comprato"], ["L'ho comprata", 'Li ho comprato', 'La ho comprato'], 'Il libro is masculine singular, so "it" is lo, shortened to l\' before ho. The participle agrees with it: comprato.', 'il libro', 'ms'],
+  ['c2', 'c', 'c', 'Ho visto la ragazza.', ["L'ho vista"], ["L'ho visto", 'Li ho vista', 'Le ho vista'], 'La ragazza is feminine singular, so "her" is la, shortened to l\' before ho. When a direct object pronoun comes before avere, the participle agrees with it: vista.', 'la ragazza', 'fs'],
+  ['c3', 'c', 'c', 'Ho mangiato i panini.', ['Li ho mangiati'], ['Li ho mangiato', 'Le ho mangiati', "L'ho mangiati"], 'I panini is masculine plural, so "them" is li, which is never shortened. The participle agrees with it: mangiati.', 'i panini', 'mp'],
+  ['c4', 'c', 'c', 'Ho preso le chiavi.', ['Le ho prese'], ['Le ho preso', 'Li ho prese', 'Le ho presi'], 'Le chiavi is feminine plural, so "them" is le, which is never shortened. The participle agrees with it: prese.', 'le chiavi', 'fp'],
+  ['c5', 'e', 'c', 'Hai letto il giornale?', ["L'hai letto"], ["L'hai letta", 'Lo hai letti', 'La hai letto'], 'Il giornale is masculine singular, so "it" is lo, shortened to l\' before hai. The participle agrees with it: letto.', 'il giornale', 'ms'],
+  ['c6', 'e', 'c', 'Ho comprato le scarpe.', ['Le ho comprate'], ['Le ho comprato', 'Li ho comprate', 'Le ho comprati'], 'Le scarpe is feminine plural, so "them" is le. The participle agrees with it: comprate.', 'le scarpe', 'fp'],
+  ['c7', 'e', 'c', 'Ho aperto la finestra.', ["L'ho aperta"], ["L'ho aperto", "L'ho aperte", 'Le ho aperta'], 'La finestra is feminine singular, so "it" is la, shortened to l\' before ho. The participle agrees with it: aperta.', 'la finestra', 'fs'],
+  ['c8', 'e', 'c', 'Ho venduto i libri.', ['Li ho venduti'], ['Li ho venduto', 'Le ho venduti', 'Li ho vendute'], 'I libri is masculine plural, so "them" is li. The participle agrees with it: venduti.', 'i libri', 'mp'],
+  ['i1', 'c', 'i', 'Parlo a Marco.', ['Gli parlo'], ['Le parlo', 'Lo parlo', 'Li parlo'], 'In Italian you speak {a} ("to") someone: parlo {a} Marco. A person after {a} is an indirect object, and "to him" is gli.', 'a Marco', 'ms'],
+  ['i2', 'c', 'i', 'Scrivo a Lucia.', ['Le scrivo'], ['Gli scrivo', 'La scrivo', 'Lo scrivo'], 'In Italian you write {a} ("to") someone: scrivo {a} Lucia. A person after {a} is an indirect object, and "to her" is le. Compare vedo Lucia, with no {a}: la vedo.', 'a Lucia', 'fs'],
+  ['i3', 'c', 'i', 'Rispondo a Maria.', ['Le rispondo'], ['Gli rispondo', 'La rispondo', 'Li rispondo'], 'In Italian you reply {a} ("to") someone: rispondo {a} Maria. A person after {a} is an indirect object, and "to her" is le.', 'a Maria', 'fs'],
+  ['i4', 'c', 'i', 'Telefoniamo ai nonni.', ['Gli telefoniamo', 'Telefoniamo loro'], ['Li telefoniamo', 'Le telefoniamo', 'Lo telefoniamo'], 'In Italian you telephone {a} ("to") someone, and ai is {a} + i: telefoniamo ai nonni. People after {a} are an indirect object, and "to them" is gli. Formal Italian puts loro after the verb instead.', 'ai nonni', 'mp'],
+  ['i5', 'e', 'i', 'Mando un messaggio a Paolo.', ['Gli mando un messaggio'], ['Lo mando un messaggio', 'Le mando un messaggio', 'Li mando un messaggio'], 'You send something {a} ("to") someone. The person after {a} is the indirect object, and "to him" is gli. Un messaggio is the direct object, so it stays where it is.', 'a Paolo', 'ms'],
+  ['i6', 'e', 'i', 'Do un regalo a mia madre.', ['Le do un regalo'], ['Gli do un regalo', 'La do un regalo', 'Lo do un regalo'], 'You give something {a} ("to") someone. The person after {a} is the indirect object, and "to her" is le. Un regalo is the direct object, so it stays where it is.', 'a mia madre', 'fs'],
+  ['m1', 'e', 'm', 'Mario dà il libro a me.', ['Mario me lo dà'], ['Mario mi lo dà', 'Mario lo mi dà', 'Mario te lo dà'], 'Two pronouns together: "to me" comes first, then "it". Before lo, mi changes to me: me lo dà.', null, null],
+  ['m2', 'e', 'm', 'Do il libro a Marco.', ['Glielo do'], ['Gli lo do', 'Lo gli do', 'Le lo do'], '"To him" is gli and "it" is lo. Together they make one word, with an e between them: glielo.', null, null],
+  ['m3', 'e', 'm', 'Do la penna a Lucia.', ['Gliela do'], ['Le la do', 'Gli la do', 'Glielo do'], '"To her" is le, but before another pronoun it changes to glie-, the same as "to him". "It" is la, for la penna: gliela.', null, null],
+  ['m4', 'e', 'm', 'Mando i fiori ad Anna.', ['Glieli mando'], ['Gli li mando', 'Le li mando', 'Gliele mando'], '"To her" is le, but before another pronoun it changes to glie-. "Them" is li, for i fiori: glieli.', null, null],
+  ['m5', 'e', 'm', 'Il professore dà i compiti a noi.', ['Il professore ce li dà'], ['Il professore ci li dà', 'Il professore li ci dà', 'Il professore ve li dà'], 'Two pronouns together: "to us" comes first, then "them". Before li, ci changes to ce: ce li dà.', null, null],
+  ['m6', 'e', 'm', 'Presto la macchina a voi.', ['Ve la presto'], ['Vi la presto', 'La vi presto', 'Ce la presto'], 'Two pronouns together: "to you" comes first, then "it". Before la, vi changes to ve: ve la presto.', null, null],
+  ['m7', 'e', 'm', 'Compro le scarpe a mia figlia.', ['Gliele compro'], ['Le le compro', 'Gli le compro', 'Glieli compro'], '"To her" is le, but before another pronoun it changes to glie-. "Them" is le, for le scarpe: gliele.', null, null],
+  ['m8', 'e', 'm', 'Dico la verità a te.', ['Te la dico'], ['Ti la dico', 'La ti dico', 'Me la dico'], 'Two pronouns together: "to you" comes first, then "it". Before la, ti changes to te: te la dico.', null, null],
+  ['f1', 'e', 'f', 'Voglio comprare il libro.', ['Lo voglio comprare', 'Voglio comprarlo'], ['Voglio comprare lo', 'Voglio comprarla', 'La voglio comprare'], 'Il libro is masculine singular, so "it" is lo. With volere and an infinitive there are two places for it: before volere, or joined to the infinitive, which loses its final -e (comprarlo).', null, null],
+  ['f2', 'e', 'f', 'Devo fare i compiti.', ['Li devo fare', 'Devo farli'], ['Devo fare li', 'Devo farle', 'Le devo fare'], 'I compiti is masculine plural, so "them" is li. With dovere and an infinitive there are two places for it: before dovere, or joined to the infinitive, which loses its final -e (farli).', null, null],
+  ['f3', 'e', 'f', 'Posso aprire la finestra?', ['La posso aprire', 'Posso aprirla'], ['Posso aprirlo', 'Lo posso aprire', 'Posso aprire la'], 'La finestra is feminine singular, so "it" is la. With potere and an infinitive there are two places for it: before potere, or joined to the infinitive, which loses its final -e (aprirla).', null, null],
+  ['f4', 'e', 'f', 'Dobbiamo vedere i ragazzi.', ['Li dobbiamo vedere', 'Dobbiamo vederli'], ['Dobbiamo vederle', 'Le dobbiamo vedere', 'Dobbiamo vedere li'], 'I ragazzi is masculine plural, so "them" is li. With dovere and an infinitive there are two places for it: before dovere, or joined to the infinitive, which loses its final -e (vederli).', null, null],
+  ['f5', 'e', 'f', 'Puoi aiutare Anna?', ['La puoi aiutare', 'Puoi aiutarla'], ['Le puoi aiutare', 'Puoi aiutarle', 'Puoi aiutarlo'], 'Aiutare Anna: there is no {a}, so Anna is a direct object, and "her" is la, not le. It goes before potere, or is joined to the infinitive, which loses its final -e (aiutarla).', null, null],
+  ['f6', 'e', 'f', 'Voglio parlare a Marco.', ['Gli voglio parlare', 'Voglio parlargli'], ['Lo voglio parlare', 'Voglio parlarlo', 'Le voglio parlare'], 'You speak {a} ("to") someone, so Marco is an indirect object, and "to him" is gli. It goes before volere, or is joined to the infinitive, which loses its final -e (parlargli).', null, null],
+  ['n1', 'c', 'n', 'Ho tre fratelli.', ['Ne ho tre'], ['Li ho tre', 'Lo ho tre', 'Ne tre ho'], 'The noun is left out but the number stays, so Italian adds ne ("of them") before the verb: ne ho tre, I have three of them.', null, null],
+  ['n2', 'c', 'n', 'Compro due chili di pane.', ['Ne compro due chili'], ['Lo compro due chili', 'Li compro due chili', 'Ci compro due chili'], 'Ne means "of it" and stands for di pane. The quantity stays: ne compro due chili.', null, null],
+  ['n3', 'c', 'n', 'Mangio due mele.', ['Ne mangio due'], ['Le mangio due', 'Li mangio due', 'Ci mangio due'], 'The noun is left out but the number stays, so Italian adds ne ("of them") before the verb: ne mangio due, I eat two of them.', null, null],
+  ['n4', 'c', 'n', 'Vado in Italia.', ['Ci vado'], ['Ne vado', 'Lo vado', 'Gli vado'], 'Ci means "there" and stands for the place, in Italia. It goes before the verb: ci vado.', null, null],
+  ['n5', 'c', 'n', 'Abito a Londra.', ['Ci abito'], ['Ne abito', 'La abito', 'Gli abito'], 'Ci means "there" and stands for the place, {a} Londra. It goes before the verb: ci abito.', null, null],
+  ['n6', 'c', 'n', 'Sono a Roma.', ['Ci sono'], ['Ne sono', 'Lo sono', 'La sono'], 'Ci means "there" and stands for the place, {a} Roma. It goes before the verb: ci sono.', null, null],
+  ['n7', 'e', 'n', 'Voglio tre biscotti.', ['Ne voglio tre'], ['Li voglio tre', 'Ci voglio tre', 'Gli voglio tre'], 'The noun is left out but the number stays, so Italian adds ne ("of them") before the verb: ne voglio tre, I want three of them.', null, null]
 ].map(a => ({ id: a[0], lvl: a[1], kind: a[2], prompt: a[3], ans: a[4], wrong: a[5], why: a[6], rep: a[7], gn: a[8] }));
 const sn = id => SN.find(s => s.id === id);
 const lvl = (list, l) => list.filter(s => l === 'extended' || s.lvl === 'c');
@@ -276,12 +276,12 @@ QE.models(document.getElementById('models'), [
  [
   "{La} aspetto davanti alla stazione.",
   "I am waiting for her in front of the station.",
-  "Aspettare takes a direct object in Italian, so the pronoun is la."
+  "In English you wait for someone. In Italian you say {aspetto Maria}, with nothing before the name, so Maria is a direct object. \"Her\" is then la."
  ],
  [
   "{Le} scrivo ogni settimana.",
   "I write to her every week.",
-  "Scrivere takes a before the person, so the pronoun is indirect: le."
+  "In full: {Scrivo a Maria}. In Italian you write {a}, \"to\", someone, and a person after {a} is an indirect object. \"To her\" is then le."
  ],
  [
   "Voglio {comprarlo}.",
@@ -291,27 +291,27 @@ QE.models(document.getElementById('models'), [
  [
   "Vai in Italia? Sì, {ci} vado a giugno.",
   "Are you going to Italy? Yes, I am going there in June.",
-  "Ci means \"there\"."
+  "Ci means \"there\". It stands for {in Italia} and goes before the verb."
  ],
  [
   "Hai visto Maria? {L'}ho {vista} in centro.",
   "Have you seen Maria? I saw her in town.",
-  "The participle agrees with the preceding pronoun: la becomes l', so vista."
+  "L' is short for la, \"her\". When la comes before avere, the participle agrees with it, so visto becomes vista."
  ],
  [
   "{Me lo} dai?",
   "Will you give it to me?",
-  "The indirect pronoun comes first, and mi becomes me before lo."
+  "Two pronouns together: first the person, \"to me\", then the thing, \"it\". Before lo, mi becomes me."
  ],
  [
   "{Glielo} dico domani.",
   "I will tell it to him or to her tomorrow.",
-  "Gli or le plus lo joins into one word, glielo, which does not show whether it is \"him\" or \"her\"."
+  "\"To him\" is gli and \"to her\" is le. Before lo, \"it\", both become glie-, written as one word: glielo. So glielo can mean either."
  ],
  [
   "Hai fratelli? Sì, {ne} ho due.",
   "Do you have brothers? Yes, I have two.",
-  "Ne means \"of them\" and is needed with numbers and quantities."
+  "Ne means \"of them\": I have two of them. English can leave this out after a number, but Italian cannot."
  ]
 ]);
 QE.reading(document.getElementById('reading'), {

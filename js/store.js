@@ -16,16 +16,17 @@ const Store = (function () {
   const day = () => S.days[today()] || (S.days[today()] = { n: 0, ok: 0, parts: {}, by: {} });
 
   /* Boxes: a right answer moves a card up one box, a wrong one moves it down two. The box sets the wait in days. */
-  const WAIT = [1, 3, 7, 16, 35, 80, 160, 300], LONG = /^[dpw]:/;   // dictation, phrases and own sentences are long to answer: they go up two boxes at a time
+  const WAIT = [1, 3, 7, 16, 35, 80, 160, 300], LONG = /^[dpw]:/;   // dictation, phrases and own sentences are long to answer: once they are typed they go up two boxes at a time
   const KNOWN = 3;
   function card(key) { const c = S.cards[key]; return c && !c.x ? c : null; }
   function setCard(key, b, wait) { S.cards[key] = { b, due: addDays(today(), wait), t: Date.now() }; }
-  function grade(key, ok) {
+  /* helped: the words were given, so it does not count as known from memory. */
+  function grade(key, ok, helped) {
     const c = card(key);
     if (ok === null) { if (!c) setCard(key, 0, 1); return; }   // said aloud but not heard: nothing is proved, so it stays due (a new one comes tomorrow)
     if (c && c.due > today() && c.t && iso(new Date(c.t)) === today()) { if (!ok) setCard(key, Math.max(0, c.b - 1), 1); return; }  // already answered today: extra practice cannot push it further away
-    const up = LONG.test(key) ? 2 : 1, b = c ? (ok ? Math.min(WAIT.length - 1, c.b + up) : Math.max(0, c.b - 2)) : (ok ? up : 0);
-    setCard(key, b, ok ? WAIT[b] : 1);
+    const up = LONG.test(key) && c && c.b > 1 ? 2 : 1; let b = c ? (ok ? Math.min(WAIT.length - 1, c.b + up) : Math.max(0, c.b - 2)) : (ok ? up : 0);
+    if (helped) b = Math.min(b, 1); setCard(key, b, ok ? WAIT[b] : 1);
   }
   /* Mistakes: a missed question comes back until it has been right twice on different days. */
   function mistake(key, ok) {

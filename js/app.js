@@ -41,14 +41,46 @@ function vocab() {
   ['c', 'e'].forEach(l => { const q = x.THEMES.map((_, t) => x.ENTRIES.filter(e => e.theme === t && e.lvl === l)); while (q.some(a => a.length)) q.forEach(a => { if (a.length) order.push(a.shift()); }); });
   return (V = Object.assign({ by, order }, x));
 }
-function newWords(n) {
-  const v = vocab(), t = S().set.theme, free = e => !Store.card(e.key);
-  const mine = t === 'auto' ? [] : v.ENTRIES.filter(e => e.theme === +t && free(e));
-  return mine.concat(v.order.filter(e => free(e) && !mine.includes(e))).slice(0, n);
+/* ---------- the chapters (content/chapters.js) ---------- */
+const spelt = e => e.it, bare = e => norm(spelt(e).split('/')[0]);
+let CH = null;
+function chapters() {
+  if (CH) return CH; const by = new Map(); vocab().ENTRIES.forEach(e => { const k = spelt(e); by.set(k, (by.get(k) || []).concat(e)); });
+  CH = TOPIC_ORDER.map(t => { const lists = CHAPTERS[t].l.map(([name, w]) => ({ t: name, words: w.split('|').flatMap(x => by.get(x) || []) })); return { topic: t, t: CHAPTERS[t].t, lists, all: lists.flatMap(l => l.words) }; });
+  CH.at = new Map(); CH.forEach((c, i) => c.all.forEach(e => CH.at.set(e, i))); return CH;
 }
+const chapterOf = t => chapters().find(c => c.topic === t);
+const fresh1 = e => !Store.card(e.key) && !today1.has(e.key); let today1 = new Set();   // today1: the words of the session that is being put together
+/* The words of the list in a phrase, whatever their form. */
+let INDEX = null;
+function entriesIn(text) {
+  if (!INDEX) { INDEX = new Map(); vocab().ENTRIES.forEach(e => { const k = bare(e); if (!INDEX.has(k)) INDEX.set(k, e); }); }
+  const out = []; Explain.parse(text).forEach(r => { const e = INDEX.get(norm(r.it)) && !r.lem ? INDEX.get(norm(r.it)) : INDEX.get(norm(r.lem || r.it)) || INDEX.get(norm(r.it)); if (e && !out.includes(e)) out.push(e); }); return out;
+}
+const met = w => { const e = (INDEX || entriesIn('') && INDEX).get(norm(w)); return !!e && !fresh1(e); };
+/* The words that a step uses, the most frequent first. */
+const NEED = {};
+function stepWords(key) {
+  if (NEED[key]) return NEED[key]; const t = key.split('.')[0], T = QE.topic(t), n = new Map(), add = x => { if (x) entriesIn(String(x).replace(/_+/g, ' ')).forEach(e => n.set(e, (n.get(e) || 0) + 1)); }, i = STEPS[t].indexOf(stepOf(key)), per = STEPS[t].length;
+  stepIds(key, 60).concat(stepChoiceIds(key, 20)).map(q => T.make(q)).filter(Boolean).forEach(it => { if (it.lang === 'en-GB') return; add(it.say || it.prompt.replace(/_+/, it.answers[0])); });
+  (T.models || []).slice(Math.floor(i * 8 / per), Math.floor(i * 8 / per) + 3).forEach(m => add(m[0])); return (NEED[key] = [...n.keys()].sort((a, b) => n.get(b) - n.get(a)));
+}
+/* New words: first those that the next grammar step uses, then the rest of its chapter, then earlier chapters, then later ones. A theme chosen on the Words page goes before all. */
+function newWords(n) {
+  const v = vocab(), t = S().set.theme, free = v.ENTRIES.filter(e => !Store.card(e.key)), key = nextStep(), c = chapters(), now = key ? TOPIC_ORDER.indexOf(key.split('.')[0]) : c.length - 1, need = key ? stepWords(key) : [];
+  const rank = new Map(); c.forEach((x, i) => x.all.forEach((e, k) => { const at = need.indexOf(e), hard = e.lvl === 'e' ? 1 : 0; rank.set(e, t !== 'auto' && e.theme === +t ? k : at >= 0 && i <= now ? 1e4 + at : at >= 0 && !hard ? 2e4 + at : i <= now ? 3e4 + hard * 1e4 + (now - i) * 200 + k : 5e4 + hard * 1e4 + i * 200 + k); }));
+  return free.sort((a, b) => rank.get(a) - rank.get(b)).slice(0, n);
+}
+/* The words of a text that have not been met, shown before it. */
+function needed(lines, ear) {
+  const n = new Map(); lines.forEach(l => entriesIn(l[1]).forEach(e => { if (fresh1(e)) n.set(e, (n.get(e) || 0) + 1); })); const l = [...n.keys()].sort((a, b) => n.get(b) - n.get(a) || (a.lvl === 'e') - (b.lvl === 'e')).slice(0, 8);
+  return l.length < 2 ? [] : [{ part: 'Conversation', ear, view: () => [h('p', { class: 'lab acc', text: 'Before you start' }), h('h2', { text: 'Words you will need' }), h('p', { text: 'These words are in what comes next, and you have not met them yet. Read them and hear them. Nothing here is tested now.' }), wordList(l)], next: 'Continue' }];
+}
+const wordList = l => h('ul', { class: 'plainlist wl' }, l.map(e => h('li', {}, h('span', { class: 'exl' }, h('span', { class: 'it', lang: 'it', text: vocab().display(e) }), hear(vocab().sayText(e))), h('span', { class: 'meta', text: e.en.join(', ') }))));
 function wordQ(e, b) {
   const dir = b < 1 ? 'ie' : 'ei', it = vocab().makeItem(dir + ':' + e.i);
   if (dir === 'ie') it.lang = 'en-GB'; else if (/^(m|f)/.test(e.code)) it.bare = e.it;
+  if (dir === 'ei' && b < 2 && it.gloss) it.gloss = it.gloss.replace(/\. Write .*$/, '');
   return { it, type: b >= 2, after: ok => Store.grade(e.key, ok), part: 'Words' };
 }
 
@@ -66,20 +98,28 @@ function stepIds(key, n, ext) {
 const stepChoiceIds = (key, n) => { const st = stepOf(key); return st.id ? QE.draw(key.split('.')[0], n, { mode: 'identify', level: st.ext ? 'extended' : 'core', only: st.id }) : []; };
 function grammarQ(t, qid, type, after, part) {
   const it = QE.topic(t).make(qid); if (!it) return null;
-  return { it, type, rule: { t }, part: part || 'Grammar', after: ok => { Store.mistake('e:' + t + ':' + qid, ok); if (after) after(ok); } };
+  return { it, type, qid, rule: { t }, part: part || 'Grammar', after: ok => { Store.mistake('e:' + t + ':' + qid, ok); if (after) after(ok); } };
 }
-function noteStep(key, ok) {
-  const st = S().steps[key] || (S().steps[key] = { n: 0, h: '', done: '', seen: true });
+function noteStep(key, ok, lesson) {
+  const st = S().steps[key] || (S().steps[key] = { n: 0, h: '', done: '', seen: false }); if (!lesson) st.seen = true;   // a lesson that was stopped half way begins again
   st.n++; st.h = (st.h + (ok ? '1' : '0')).slice(-10);
   if (!st.done && st.n >= 12 && (st.h.slice(-8).match(/1/g) || []).length >= 6) { st.done = Store.today(); if (!Store.card('g:' + key)) Store.setCard('g:' + key, 1, 3); }
 }
-const withRule = (q, key) => q && Object.assign(q, { rule: { t: key.split('.')[0], s: stepOf(key).s } });
-/* Questions for one step: a few to choose, then most to type. */
+const withRule = (q, key) => q && Object.assign(q, { rule: { t: key.split('.')[0], s: stepOf(key).s, k: key } });
+/* The words in a question that have not been met, apart from its answer. */
+function unmet(it) {
+  if (it.kind === 'understand' || it.kind === 'meaning' || it.kind === 'word' || it.letters || it.show || it.lang === 'en-GB') return [];
+  const ans = it.answers.flatMap(a => entriesIn(a)); return entriesIn(it.prompt.replace(/_+/g, ' ').replace(/^[A-Z][a-z ]+(?=: | of )/, '')).filter(e => fresh1(e) && !ans.includes(e) && !e.en.some(x => String(it.gloss || '').toLowerCase().split(/[,;(] */).includes(x.toLowerCase())));
+}
+/* Questions for one step. The first time all are chosen from answers, and at the end a few of the same are typed. The next time half are typed, and later most.
+   Questions whose words have all been met come first. */
 function stepQs(key, n, first) {
-  const t = key.split('.')[0], nc = first ? Math.ceil(n * 0.4) : Math.ceil(n * 0.15), ids = stepIds(key, n + 3);
-  const pick = stepChoiceIds(key, Math.ceil(nc / 2)).map(q => [q, false]);
-  while (pick.length < nc && ids.length) pick.push([ids.shift(), false]);
-  while (pick.length < n && ids.length) pick.push([ids.shift(), true]);
+  const t = key.split('.')[0], T = QE.topic(t), early = !first && !stepState(key).done && (stepState(key).n || 0) < 24, last = first && n > 5 ? 3 : 0, nc = first ? n : Math.ceil(n * (early ? 0.5 : 0.15));
+  const cost = new Map(), easy = l => { l.forEach(q => { const it = T.make(q); cost.set(q, it ? unmet(it).length : 9); }); return l.sort((a, b) => cost.get(a) - cost.get(b)); }, ids = easy(stepIds(key, n * 3)), pick = [];
+  easy(stepChoiceIds(key, n)).slice(0, Math.ceil(nc / 2)).forEach(q => pick.push([q, false]));
+  while (pick.length < nc - last && ids.length) pick.push([ids.shift(), false]);
+  if (last) pick.filter(([q]) => { const it = T.make(q); return it && !it.choices; }).slice(0, last).forEach(([q]) => pick.push([q, true]));
+  while (pick.length < n && ids.length) pick.push([ids.shift(), !first]);
   if (pick.length < n) stepChoiceIds(key, n).forEach(q => { if (pick.length < n && !pick.some(x => x[0] === q)) pick.push([q, false]); });
   return pick.map(([q, type]) => withRule(grammarQ(t, q, type, ok => noteStep(key, ok)), key)).filter(Boolean);
 }
@@ -94,13 +134,23 @@ const marked = (text, cls) => Words.line(text, cls);
 function modelList(t, from, n) {
   const all = QE.topic(t).models || [], ul = h('ul', { class: 'plainlist' });
   const list = n ? [0, 1, 2, 3, 4, 5, 6, 7].map(i => all[(from + i) % all.length]).slice(0, n) : all;
-  list.forEach(m => ul.append(h('li', { class: 'ex' }, h('div', { class: 'exl' }, marked(m[0]), hear(m[0])), h('span', { class: 'meta', text: m[1] }), m[2] ? h('span', { class: 'why', text: m[2] }) : null)));
+  list.forEach(m => ul.append(h('li', { class: 'ex' }, h('div', { class: 'exl' }, marked(m[0]), hear(m[0])), h('span', { class: 'meta', text: m[1] }), m[2] ? h('span', { class: 'why' }, Lesson.note(m[2])) : null)));
   return ul;
 }
+/* The lesson of a step (content/lessons.js): one page at a time, each with a question or two before the next. */
+const pageAsks = (key, p) => Lesson.asks(p).map(it => withRule({ it, type: false, part: 'Grammar', after: ok => noteStep(key, ok, true) }, key));
 function teach(key) {
-  const [t] = key.split('.'), i = STEPS[t].findIndex(s => t + '.' + s.k === key), st = STEPS[t][i], per = STEPS[t].length;
-  return { part: 'Grammar', view: () => [h('p', { class: 'lab acc', text: topicTitle(t) }), h('h2', { text: st.t }), noteSections(t, st.s), i === 0 ? latinBox(t) : null,
-    h('h3', { text: 'See it in use' }), modelList(t, Math.floor(i * 8 / per), 3)], next: 'Try it' };
+  const [t] = key.split('.'), i = STEPS[t].findIndex(s => t + '.' + s.k === key), per = STEPS[t].length, pages = Lesson.of(key), n = pages.length;
+  return pages.flatMap((p, k) => [{ part: 'Grammar', view: () => [h('p', { class: 'lab acc', text: stepName(key) + (n > 1 ? ' \u00b7 ' + (k + 1) + ' of ' + n : '') }), h('h2', { text: p.t }), h('div', { class: 'notes lesson' }, Lesson.body(p))], next: p.ask.length ? 'Try it' : 'Continue' }, ...pageAsks(key, p)])
+    .concat({ part: 'Grammar', after: () => { (S().steps[key] || (S().steps[key] = { n: 0, h: '', done: '', seen: true })).seen = true; Store.save(); }, view: () => [h('p', { class: 'lab acc', text: stepName(key) }), h('h2', { text: 'See it in use' }), modelList(t, Math.floor(i * 8 / per), 3), i === 0 ? latinBox(t) : null], next: 'Practise' });
+}
+const lessonAnd = (key, n) => { const l = teach(key), asked = l.filter(s => s.it).length; return [...l, ...stepQs(key, Math.max(6, n - asked), true)]; };
+/* The fuller reasoning behind an answer: the pages of its lesson, open at the one that fits best, and then the whole rule. */
+function stepwise(s, found) {
+  const r = s.rule, it = s.it, keys = found || (r.k ? [r.k] : STEPS[r.t].filter(x => !r.s || x.s.some(i => r.s.includes(i))).map(x => r.t + '.' + x.k)), text = s.sentence ? s.ans[0] + ' ' + (s.note || '') : it ? it.prompt + ' ' + (it.explain || '') : s.q ? s.q.note : '';
+  const b = Lesson.best(keys, s.sentence ? '' : it ? (it.lang === 'en-GB' ? '' : it.answers[0]) : '', text); if (!b) return r ? [ruleNotes(r), latinBox(r.t)] : [];
+  const t = b.key.split('.')[0], whole = h('details', { class: 'fold' }, h('summary', { text: 'The whole rule' }), noteSections(t, stepOf(b.key).s), latinBox(t));
+  return [h('p', { class: 'lab acc', text: stepName(b.key) }), ...Lesson.folds(b.key, b.i), whole];
 }
 
 const canSay = t => t.split(' ').length > 2 && !!Speech.file(t) && Mic.can();
@@ -109,13 +159,21 @@ const ruleNotes = r => r.s ? noteSections(r.t, r.s) : h('div', { class: 'notes' 
 /* ---------- whole sentences ---------- */
 const clean = t => norm(t).replace(/[.,;:!?¿¡"“”]/g, ' ').replace(/wi fi|wi-fi/g, 'wifi').replace(/\s+/g, ' ').trim();
 function sentence(o) { return Object.assign({ sentence: true }, o); }
-function writeQ(t, n) {
-  const w = QE.topic(t).writing[n]; if (!w) return null;
-  return sentence({ part: 'Your own sentences', rule: { t }, en: w[0], ans: w[1], note: w[2], after: ok => Store.grade('w:' + t + ':' + n, ok) });
+/* A phrase or a sentence is asked in stages (js/ladder.js): its missing word, then its words in order, and only then typed. */
+function staged(key, o, at) {
+  const how = at === undefined ? Ladder.stage(Store.card(key)) : at, gap = how === 0 && Ladder.gap(o.ans, o.en, met), q = gap ? { part: o.part, rule: o.rule, it: Object.assign(gap, { explain: o.note }) } : sentence(Object.assign(o, how < 2 ? { how: 'tiles' } : {}));
+  q.after = ok => Store.grade(key, ok, q.helped); return q;
 }
-function phraseQ(sid, n) {
-  const s = SITUATIONS.find(x => x.id === sid), p = s && s.phrases[n]; if (!p) return null;
-  return sentence({ part: 'Conversation', en: p[1], ans: [p[0]].concat(p[2]), note: p[3], after: ok => Store.grade('p:' + sid + ':' + n, ok) });
+function writeQ(t, n, at) {
+  const w = QE.topic(t).writing[n]; if (!w) return null;
+  return staged('w:' + t + ':' + n, { part: 'Your own sentences', rule: { t }, en: w[0], ans: w[1], note: w[2] }, at);
+}
+/* A new sentence: first its missing word, then the whole of it from its words. */
+const writeNew = (t, n) => { const a = writeQ(t, n, 0), b = writeQ(t, n, 1); if (!a || a.sentence) return [b]; a.after = () => {}; return [a, b]; };
+function phraseQ(sid, n, at) {
+  const s = SITUATIONS.find(x => x.id === sid), p = s && s.phrases[n]; if (!p) return null; const key = 'p:' + sid + ':' + n;
+  if ((at === undefined ? Ladder.stage(Store.card(key)) : at) < 2 && p[0].split(' ').length < 3) return { part: 'Conversation', it: Object.assign(Ladder.choose([Speech.plain(p[0]), p[1]], s.phrases.map(x => [Speech.plain(x[0]), x[1]])), { explain: p[3] }), after: ok => Store.grade(key, ok) };
+  return staged(key, { part: 'Conversation', en: p[1], ans: [p[0]].concat(p[2]), note: p[3] }, at);
 }
 /* ---------- explanations: the Italian that a question is about, as [Italian, English] ---------- */
 function texts(s) {
@@ -217,7 +275,7 @@ function dictKeys() {
   SITUATIONS.filter(s => (S().sits[s.id] || {}).listen).reverse().forEach(s => s.lines.forEach((_, i) => out.push('d:@' + s.id + ':' + i)));
   return out.filter(k => { const l = dictLine(k), n = l.text.split(' ').length; return n >= 3 && n <= 14 && !/\d/.test(l.text) && Speech.ready(l.text); });
 }
-function dictQ(key, part) { const l = dictLine(key); return l ? { dictation: true, ear: true, part: part || 'Dictation', l, after: ok => Store.grade(key, ok) } : null; }
+function dictQ(key, part) { const l = dictLine(key), c = Store.card(key); if (!l) return null; const q = { dictation: true, ear: true, part: part || 'Dictation', l, how: c && c.b > 0 ? '' : 'tiles' }; q.after = ok => Store.grade(key, ok, q.helped); return q; }
 /* New sentences: half from the latest topic, half from anything earlier. */
 function newDicts(n) {
   const free = dictKeys().filter(k => !Store.card(k)), t = free[0] && free[0].split(':')[1], a = sample(free.filter(k => k.split(':')[1] === t), Math.ceil(n / 2)), b = sample(free.filter(k => !a.includes(k)), n - a.length);
@@ -250,15 +308,15 @@ const quickRun = ks => run(ks.map(quickQ).filter(Boolean), { end: summary });
 function reviewQ(key) {
   const p = key.split(':'), c = Store.card(key);
   if (p[0] === 'v') { const e = vocab().by[key]; return e ? [Object.assign(wordQ(e, c.b), { part: 'Review' })] : []; }
-  if (p[0] === 'e') { const q = TOPICS[p[1]] && grammarQ(p[1], p.slice(2).join(':'), true, null, 'Review'); return q ? [q] : []; }
+  if (p[0] === 'e') { const q = TOPICS[p[1]] && grammarQ(p[1], p.slice(2).join(':'), c.b > 0, null, 'Review'); return q ? [q] : []; }
   if (p[0] === 'w') { const q = TOPICS[p[1]] && writeQ(p[1], +p[2]); return q ? [Object.assign(q, { part: 'Review' })] : []; }
   if (p[0] === 'p') { const q = phraseQ(p[1], +p[2]); return q ? [Object.assign(q, { part: 'Review' })] : []; }
   if (p[0] === 'd') { const l = dictLine(key), q = l && Speech.ready(l.text) && dictQ(key, 'Review'); return q ? [q] : []; }
   if (p[0] === 'c') { const q = compScreen(key, 'Review'); return q ? [q] : []; }
   if (p[0] === 'q') { const q = quickQ(key); return q ? [q] : []; }
   if (p[0] === 'g' && STEP_ORDER.includes(p[1])) {
-    const t = p[1].split('.')[0], typed = stepIds(p[1], 2, c.b >= 4), ids = typed.length ? typed : stepChoiceIds(p[1], 2); let left = ids.length, good = 0;   // a few steps have only questions to choose from at first
-    const qs = ids.map(q => grammarQ(t, q, !!typed.length, ok => { left--; if (ok) good++; if (!left) Store.grade(key, good === ids.length || (good > 0 && c.b < 3)); }, 'Review')).filter(Boolean).map(q => withRule(q, p[1]));
+    const t = p[1].split('.')[0], write = c.b > 1, typed = stepIds(p[1], 2, c.b >= 4), ids = typed.length ? typed : stepChoiceIds(p[1], 2); let left = ids.length, good = 0;   // a few steps have only questions to choose from at first
+    const qs = ids.map(q => grammarQ(t, q, write && !!typed.length, ok => { left--; if (ok) good++; if (!left) Store.grade(key, good === ids.length || (good > 0 && c.b < 3)); }, 'Review')).filter(Boolean).map(q => withRule(q, p[1]));
     return qs;
   }
   return [];
@@ -285,13 +343,14 @@ function talkNext() {
   return { sit: r, stage: 'role', title: r.title + ': play your part again' };
 }
 const STAGE = { listen: 'Listen', phrases: 'Useful phrases', role: 'Play your part', close: 'Look closer' };
-const PARTS = [['review', 'Review'], ['grammar', 'Grammar'], ['words', 'Words'], ['talk', 'Conversation'], ['dict', 'Dictation'], ['write', 'Your own sentences']];
+const PARTS = [['review', 'Review'], ['words', 'Words'], ['grammar', 'Grammar'], ['talk', 'Conversation'], ['dict', 'Dictation'], ['write', 'Your own sentences']];
 
 /* Pace: what is waiting decides how much is new. 0 an ordinary day; 1 half the new words and no dictation or sentences; 2 reviews and a conversation only. */
 const PACE = [{ rev: 1, words: 1, rest: [] }, { rev: 1.5, words: .5, rest: ['dict', 'write'] }, { rev: 2.25, words: 0, rest: ['grammar', 'words', 'dict', 'write'] }];
 const pace = () => { const n = dueNow().length / size().rev; return n > 2.5 ? 2 : n > 1.25 ? 1 : 0; };
 function build(parts) {
   const pc = PACE[parts.includes('review') ? pace() : 0], z = Object.assign({}, size()), out = []; z.rev = Math.round(z.rev * pc.rev); z.words = Math.max(2, Math.round(z.words * pc.words));
+  const news = parts.includes('words') ? newWords(z.words) : []; today1 = new Set(news.map(e => e.key));   // the new words come before the grammar that uses them
   const end = p => { const last = out[out.length - 1]; if (last && last.pid === undefined) last.pid = p; };
   const add = (p, list) => { list = list.filter(Boolean); if (!list.length) { Store.day().parts[p] = 1; return; } out.push(...list); end(p); };
   parts.forEach(p => {
@@ -299,24 +358,24 @@ function build(parts) {
     if (p === 'grammar') {
       const key = nextStep(); if (!key) { add(p, sample(STEP_ORDER, 5).flatMap(k => stepQs(k, 2))); return; }
       const st = stepState(key);
-      add(p, st.seen ? recallQs(key, z.gram) : [teach(key), ...stepQs(key, z.gram, true)]);
+      add(p, st.seen ? recallQs(key, z.gram) : lessonAnd(key, z.gram));
     }
-    if (p === 'words') add(p, wordScreens(newWords(z.words)));
+    if (p === 'words') add(p, wordScreens(news));
     if (p === 'talk') { const n = nextTalk(); add(p, n.read ? readScreens(n.read) : n.story ? storyScreens(n.story, n.stage) : sitScreens(n.sit, n.stage)); }
     if (p === 'dict' && !silent()) add(p, [{ part: 'Dictation', ear: true, later: () => newDicts(z.dict) }]);   // chosen when it is reached, so today's lesson counts
     if (p === 'write') {
       const key = nextStep() || sample(STEP_ORDER, 1)[0], topics = TOPIC_ORDER.slice(0, TOPIC_ORDER.indexOf(key.split('.')[0]) + 1).reverse(), qs = [];
-      for (const t of topics) for (let n = 0; n < QE.topic(t).writing.length && qs.length < z.write; n++) if (!Store.card('w:' + t + ':' + n)) qs.push(writeQ(t, n));
-      add(p, qs);
+      for (const t of topics) for (let n = 0; n < QE.topic(t).writing.length && qs.length < z.write; n++) if (!Store.card('w:' + t + ':' + n)) qs.push([t, n]);
+      add(p, qs.flatMap(([t, n]) => writeNew(t, n)));
     }
   });
-  return out;
+  today1 = new Set(); return out;
 }
 /* Coming back to a step: nothing to read first. One question on the rule itself (RULE_QS) and others that use it, answered from memory.
    If any was missed, a page puts the right answers beside the rule; if none was, practice goes straight on. */
 function recallQs(key, n) {
   const [t] = key.split('.'), from = 'What do you remember? ' + stepName(key), missed = [], u = sample(RULE_QS[key] || [], 1).map(i => withRule(grammarQ(t, 'u:' + i, false, ok => noteStep(key, ok)), key)).filter(Boolean);
-  const qs = stepQs(key, n - u.length), first = u.concat(qs.filter(q => q.type), qs.filter(q => !q.type)).slice(0, 3), rest = qs.filter(q => !first.includes(q));
+  const qs = stepQs(key, n - u.length), easy = (stepState(key).n || 0) < 24, first = u.concat(qs.filter(q => !!q.type !== easy), qs.filter(q => !!q.type === easy)).slice(0, 3), rest = qs.filter(q => !first.includes(q));
   first.forEach(q => { const count = q.after; q.from = from; q.after = ok => { count(ok); if (ok === false) missed.push(q.it); }; });
   return [...first, { part: 'Grammar', later: () => missed.length ? [recap(key, missed, first.length)] : [] }, ...rest];
 }
@@ -325,13 +384,13 @@ function recap(key, missed, n) {
   const row = it => {
     const a = h('b', { lang: it.lang || 'it', text: it.answers[0] }), p = it.prompt.split('___');
     const line = it.say && it.say.includes(' ') ? h('div', { class: 'exl' }, marked(it.say), hear(it.say)) : p.length === 2 ? h('div', {}, p[0], a, p[1]) : h('div', {}, it.prompt, ' ', a);
-    return h('li', { class: 'ex' }, line, it.gloss ? h('span', { class: 'meta', text: it.gloss }) : null, it.explain ? h('span', { class: 'why', text: it.explain }) : null);
+    return h('li', { class: 'ex' }, line, it.gloss ? h('span', { class: 'meta', text: it.gloss }) : null, it.explain ? h('span', { class: 'why' }, Lesson.note(it.explain)) : null);
   };
   return { part: 'Grammar', view: () => [h('p', { class: 'lab acc', text: topicTitle(t) }), h('h2', { text: stepName(key) }), h('p', { text: 'You remembered ' + (n - missed.length) + ' of ' + n + '. ' + (missed.length > 1 ? 'These are' : 'This is') + ' worth another look before you practise.' }),
-    h('ul', { class: 'plainlist' }, missed.map(row)), h('h3', { text: 'The rule' }), noteSections(t, stepOf(key).s)], next: 'Practise' };
+    h('ul', { class: 'plainlist' }, missed.map(row)), h('h3', { text: 'The rule, step by step' }), ...stepwise({ rule: { t, k: key }, it: missed[0] }).slice(1)], next: 'Practise' };
 }
 /* A new word is met before it is asked: its sound, its meaning and a sentence, one word at a time (content/examples.js). After every three or four
-   come their meanings, from four choices, and at the end each is typed in Italian. That is only a first meeting, so the word is seen again tomorrow:
+   come their meanings, from four choices, and at the end the word is chosen for its meaning. Typing it comes in the reviews. That is only a first meeting, so the word is seen again tomorrow:
    it counts as known once reviews on later days have gone well. */
 const KIND = { m: 'Masculine noun', f: 'Feminine noun', mpl: 'Masculine noun, plural', fpl: 'Feminine noun, plural', v: 'Verb', a: 'Adjective', d: 'Adverb' };
 const meet = e => ({ part: 'New words', view: () => {
@@ -346,7 +405,7 @@ function wordScreens(list) {
     cards[cards.length - 1].next = 'Now from memory';
     out.push(...cards, ...shuffle(some).map(e => Object.assign(ask(e), { after: ok => { Store.grade(e.key, ok); if (!ok) missed.push(e); } })), { part, later: () => missed.map(e => Object.assign(ask(e), { again: true })) });
   }
-  return out.concat(shuffle(list).map(e => Object.assign(wordQ(e, 2), { part, after: ok => { if (!ok) Store.setCard(e.key, 0, 1); } })));
+  return out.concat(shuffle(list).map(e => Object.assign(wordQ(e, 1), { part, after: ok => { if (!ok) Store.setCard(e.key, 0, 1); } })));
 }
 
 /* ---------- conversations and readings ---------- */
@@ -368,7 +427,7 @@ function dialogue(lines, o) {
 const compQ = (part, r) => ({ part, it: { prompt: r[0], answers: [r[1]], choices: [r[1]].concat(r[2]), explain: r[3], lang: 'en-GB' }, after: () => {}, noRetry: true });
 function readScreens(t) {
   const r = QE.topic(t).reading, title = r.title.replace(/^Read it: /, '');
-  return [{ part: 'Conversation', view: () => [h('p', { class: 'lab acc', text: topicTitle(t) }), h('h2', { text: title[0].toUpperCase() + title.slice(1) }), h('p', { text: 'Follow the Italian before you look at the English. Click any word for its meaning and its grammar.' }), ...dialogue(r.lines, { topic: t })], next: 'Questions' },
+  return [...needed(r.lines), { part: 'Conversation', view: () => [h('p', { class: 'lab acc', text: topicTitle(t) }), h('h2', { text: title[0].toUpperCase() + title.slice(1) }), h('p', { text: 'Follow the Italian before you look at the English. Click any word for its meaning and its grammar.' }), ...dialogue(r.lines, { topic: t })], next: 'Questions' },
     ...r.questions.map((q, i) => { const x = compQ('Conversation', q); if (i === r.questions.length - 1) x.after = () => { S().read[t] = Store.today(); }; return x; })];
 }
 /* Comprehension (js/comp.js). The part that holds the answer can be heard again; with the text open it is shown. A missed question comes back in reviews. */
@@ -384,32 +443,35 @@ function compScreen(key, part) {
   const below = () => whole ? null : q.close ? h('details', { class: 'tiny' }, h('summary', { text: 'The lines in English' }), h('p', { class: 'meta', text: q.p.lines.slice(a, b + 1).map(l => l[2]).join(' ') })) : lineBox(q.p, a, b, true);
   const s = { q, part, above, below, noRetry: true, after: ok => Store.mistake(key, ok) }; if (q.topic) s.rule = { t: q.topic }; if (!q.close) s.ear = true;
   if (q.choices) s.it = { prompt: q.prompt, answers: q.ans, choices: q.choices, fixed: q.fixed, explain: q.note, lang: q.lang, plang: q.itq ? 'it' : null }; else s.open = q;
+  if (q.gap && !Store.card(key)) { const l = Speech.plain(q.p.lines[a][1]), row = Explain.parse(l).find(r => norm(r.it) === norm(q.ans[0])), wrong = row ? Explain.others(row, met).filter(w => !q.ans.map(norm).includes(norm(w))).slice(0, 3) : []; if (wrong.length === 3) { delete s.open; s.missing = true; s.it = { prompt: q.gap, answers: q.ans, choices: [q.ans[0]].concat(wrong), explain: q.note }; } }   // chosen the first time, typed when it comes back
   return s;
 }
 const compScreens = (id, close, part, done) => { const qs = Comp.keys(id, close).map(k => compScreen(k, part)), last = qs[qs.length - 1], was = last.after; last.after = ok => { was(ok); done(); }; return qs; };
 function storyScreens(s, stage) {
   const head = sub => [h('p', { class: 'lab acc', text: s.title }), h('h2', { text: sub })], st = sitState('st-' + s.id), p = 'Conversation', o = { voice: l => l[0] ? Speech.voiceOf(l[0]) : s.v }, look = { part: p, ear: stage === 'listen', view: () => [...head('Read it through'), ...dialogue(s.lines, Object.assign({ showEn: true }, o)), h('h3', { text: 'Worth noticing' }), h('ul', { class: 'notice' }, s.notice.map(n => html('li', '', n)))], next: 'Done' };
-  if (stage === 'listen') return [{ part: p, ear: true, view: () => [...head(s.it), h('p', { text: s.goal + ' Listen first without the text, as many times as you like.' }), ...dialogue(s.lines, Object.assign({ hideIt: true }, o))], next: 'Questions' }, ...compScreens(s.id, false, p, () => { st.listen = Store.today(); }), look];
+  if (stage === 'listen') return [...needed(s.lines, true), { part: p, ear: true, view: () => [...head(s.it), h('p', { text: s.goal + ' Listen first without the text, as many times as you like.' }), ...dialogue(s.lines, Object.assign({ hideIt: true }, o))], next: 'Questions' }, ...compScreens(s.id, false, p, () => { st.listen = Store.today(); }), look];
   return [{ part: p, view: () => [...head('Look closer'), h('p', { text: 'Read the text again. The next questions show the lines that they are about. Click any word for its meaning and its grammar.' }), ...dialogue(s.lines, o)], next: 'Questions' }, ...compScreens(s.id, true, p, () => { st.close = Store.today(); })];
 }
 function sitScreens(s, stage) {
   if (stage === 'close') return [{ part: 'Conversation', view: () => [h('p', { class: 'lab acc', text: s.title }), h('h2', { text: 'Look closer' }), h('p', { text: 'Read the conversation again. The next questions show the lines that they are about.' }), ...dialogue(s.lines, {})], next: 'Questions' }, ...compScreens(s.id, true, 'Conversation', () => { sitState(s.id).close = Store.today(); })];
   const head = sub => [h('p', { class: 'lab acc', text: s.title }), h('h2', { text: sub })];
-  if (stage === 'listen') return [
+  if (stage === 'listen') return [...needed(s.lines, true),
     { part: 'Conversation', ear: true, view: () => [...head(s.it), h('p', { text: s.goal + ' Listen first without the text, as many times as you like.' }), ...dialogue(s.lines, { hideIt: true })], next: 'Questions' },
     ...compScreens(s.id, false, 'Conversation', () => { sitState(s.id).listen = Store.today(); }),
     { part: 'Conversation', ear: true, view: () => [...head('Read it through'), ...dialogue(s.lines, { showEn: true }), h('h3', { text: 'Worth noticing' }), h('ul', { class: 'notice' }, s.notice.map(n => html('li', '', n)))], next: 'Done' }];
   if (stage === 'phrases') {
     const from = sitState(s.id).phrases >= s.phrases.length ? 0 : sitState(s.id).phrases, idx = s.phrases.map((_, i) => i).slice(from, from + 5);
-    const qs = shuffle(idx).map(i => phraseQ(s.id, i)), last = qs[qs.length - 1], prev = last.after;
+    const pair = i => [Speech.plain(s.phrases[i][0]), s.phrases[i][1]], pool = s.phrases.map((_, i) => pair(i)), key = i => 'p:' + s.id + ':' + i;
+    const mean = shuffle(idx).map(i => ({ part: 'Conversation', it: Object.assign(Ladder.choose(pair(i), pool, true), { explain: s.phrases[i][3] }), after: () => {} })), gaps = shuffle(idx).map(i => phraseQ(s.id, i, 0));
+    const build = shuffle(idx.filter(i => pair(i)[0].split(' ').length > 2)).slice(0, 3).map(i => { const q = phraseQ(s.id, i, 1); q.after = ok => { if (!ok) Store.setCard(key(i), 0, 1); }; return q; }), qs = gaps.concat(build), last = qs[qs.length - 1], prev = last.after;
     last.after = ok => { prev(ok); sitState(s.id).phrases = Math.max(sitState(s.id).phrases, from + idx.length); };
-    return [{ part: 'Conversation', view: () => [...head('Useful phrases'), h('p', { text: 'Read these and say them aloud. Then you will be asked for each one.' }), h('ul', { class: 'plainlist' }, idx.map(i => { const p = s.phrases[i]; return h('li', { class: 'ex' }, h('div', { class: 'exl' }, marked(p[0]), hear(p[0])), h('span', { class: 'meta', text: p[1] }), p[3] ? h('span', { class: 'why', text: p[3] }) : null); }))], next: 'Now from memory' }, ...qs];
+    return [{ part: 'Conversation', view: () => [...head('Useful phrases'), h('p', { text: 'Read these and say them aloud. Then you will choose their meanings, choose a missing word, and put a few of them together. Typing them comes later, in the reviews.' }), h('ul', { class: 'plainlist' }, idx.map(i => { const p = s.phrases[i]; return h('li', { class: 'ex' }, h('div', { class: 'exl' }, marked(p[0]), hear(p[0])), h('span', { class: 'meta', text: p[1] }), p[3] ? h('span', { class: 'why' }, Lesson.note(p[3])) : null); }))], next: 'What do they mean?' }, ...mean, ...qs];
   }
   const turns = []; let lead = [];
   s.lines.forEach(l => { if (l[0] === 'Tu') { turns.push({ l, lead }); lead = []; } else lead.push(l); });
-  const said = [];
-  const qs = turns.map((t, i) => sentence({ part: 'Conversation', cue: true, v: 'g', en: t.l[3], ans: [t.l[1]].concat(t.l[4] || []), lead: t.lead, noRetry: true, after: ok => { said.push(ok); if (i === turns.length - 1) sitState(s.id).role = Store.today(); } }));
-  return [{ part: 'Conversation', view: () => [...head('Play your part'), h('p', { text: 'You will hear the other speaker, and an English prompt tells you what to say. Speak your answer or type it. Your wording can differ from the model.' })], next: 'Start' }, ...qs,
+  const said = [], first = !sitState(s.id).role;
+  const qs = turns.map((t, i) => sentence({ part: 'Conversation', cue: true, v: 'g', en: t.l[3], ans: [t.l[1]].concat(t.l[4] || []), lead: t.lead, how: first ? 'tiles' : '', noRetry: true, after: ok => { said.push(ok); if (i === turns.length - 1) sitState(s.id).role = Store.today(); } }));
+  return [{ part: 'Conversation', view: () => [...head('Play your part'), h('p', { text: 'You will hear the other speaker, and an English prompt tells you what to say. ' + (first ? 'This first time you are given the words, to put in order.' : 'Speak your answer or type it. Your wording can differ from the model.') })], next: 'Start' }, ...qs,
     { part: 'Conversation', view: () => [...head('The whole conversation'), h('p', { text: 'You got ' + said.filter(Boolean).length + ' of your ' + turns.length + ' turns right.' + (said.includes(null) ? ' ' + said.filter(x => x === null).length + ' said aloud, not checked.' : '') }), ...dialogue(s.lines, {})], next: 'Done' }];
 }
 
@@ -455,7 +517,7 @@ function run(list, o) {
   function drawRule(s, shown) {
     side.classList.toggle('empty', !(s.rule && shown));
     if (shown) setAsking(false);
-    if (s.rule && shown) side.replaceChildren(h('h2', { text: 'The rule' }), ruleNotes(s.rule), latinBox(s.rule.t));
+    if (s.rule && shown) side.replaceChildren(h('h2', { text: 'The rule, step by step' }), ...stepwise(s));
     else side.replaceChildren(s.rule ? h('p', { class: 'meta', text: 'The rule appears here once you have answered.' }) : '', h('div', { class: 'pic' }, photo(dayPic())));
     side.scrollTop = 0;
   }
@@ -470,7 +532,7 @@ function run(list, o) {
       bs.forEach(x => x.setAttribute('aria-expanded', 'false')); if (on === b) { on = null; panel.hidden = true; return; }
       on = b; b.setAttribute('aria-expanded', 'true'); panel.replaceChildren(...make().filter(Boolean)); panel.hidden = false; panel.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }, label); bs.push(b); row.append(b); };
     const found = s.rule || !txt.length ? [] : Explain.rules(txt.map(x => x[0]).join(' '));
-    if (s.rule || found.length) tab('Explain rule', () => s.rule ? [ruleNotes(s.rule), latinBox(s.rule.t)] : found.flatMap(k => [h('p', { class: 'lab acc', text: topicTitle(k.split('.')[0]) + ': ' + stepName(k) }), noteSections(k.split('.')[0], stepOf(k).s)]), s.rule ? ' narrow' : '');
+    if (s.rule || found.length) tab('Step by step', () => stepwise(s, s.rule ? null : found), s.rule ? ' narrow' : '');
     if (txt.length) { tab('Explain sentence', () => meaningOf(s, txt)); if (txt.some(x => Explain.parse(x[0]).some(r => r.gr))) tab('Explain grammar', () => grammarOf(s, txt)); }
     if (box && !s.again && !s.it?.show) {   // a quick question has nothing to argue about
       const st = box.querySelector('strong'), was = [box.className, st.textContent], b = h('button', { type: 'button', class: 'help markit', onclick: () => { if (!held) return; held.ok = !held.ok; box.className = held.ok ? 'verdict good' : was[0]; st.textContent = held.ok ? 'Marked as correct.' : was[1]; b.textContent = held.ok ? 'Undo' : 'Mark as correct'; } }, 'Mark as correct'); row.append(b);
@@ -517,12 +579,24 @@ function run(list, o) {
   const field = lab => h('input', { class: 'in', type: 'text', lang: 'it', autocomplete: 'off', autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'done', 'aria-label': lab });
   const enter = (inp, fn) => inp.addEventListener('keydown', ev => { if (ev.key === 'Enter' && !ev.isComposing) { ev.preventDefault(); ev.stopPropagation(); if (!ev.repeat) fn(); } });
 
+  /* What kind of answer is wanted: one word, several, or a whole sentence. */
+  function want(it, choice) {
+    const p = it.prompt, n = [...new Set(it.answers.map(a => a.trim().split(/\s+/).length))], many = n.length > 1 || n[0] > 1;
+    if (it.kind === 'meaning') return choice ? 'Choose the meaning' : 'Type the meaning in English'; if (it.kind === 'word') return choice ? 'Choose the Italian' : many ? 'Type the Italian, all of it' : 'Type the Italian word';
+    if (/[A-Za-z\u00c0-\u017e]_|_[A-Za-z\u00c0-\u017e]/.test(p)) return choice ? 'Choose the missing letters' : 'Type only the missing letters';
+    if (/___/.test(p)) return choice ? (many ? 'Choose the missing words' : 'Choose the missing word') : n.length > 1 ? 'Type the missing word or words' : many ? 'Type the ' + (n[0] === 2 ? 'two' : n[0]) + ' missing words' : 'Type the missing word';
+    if (it.rich && !/\?$/.test(p) && it.lang !== 'en-GB') return 'Choose the Italian';
+    if (choice) return /\?$/.test(p) || it.kind === 'understand' ? '' : 'Choose the right answer'; if (/^Write |^Which |^What /.test(p) || /^(Write|Say) /.test(it.gloss || '')) return '';
+    return it.kind === 'sentence' ? 'Type the whole sentence' : n.length > 1 ? 'Type the answer, one word or more' : many ? 'Type ' + (n[0] === 2 ? 'two' : n[0] === 3 ? 'three' : n[0]) + ' words' : 'Type one word';
+  }
+  const newHere = it => { const l = unmet(it).slice(0, 4); return l.length ? h('p', { class: 'meta newhere' }, l.length > 1 ? 'New words: ' : 'New word: ', ...l.flatMap((e, i) => [i ? '; ' : '', h('i', { lang: 'it', text: vocab().display(e) }), ', ' + e.en.join(', ')])) : ''; };
   function ask(s) {
     const it = s.it, choice = !s.type, fb = h('div', { role: 'status', 'aria-live': 'polite' }), card = h('div', { class: 'q' });
     const useChoice = !!it.choices || (choice && typeof it.opts === 'function');
     if (s.from && !s.again) card.append(h('p', { class: 'lab acc', text: s.from }));
     if (s.above) card.append(...s.above());
-    card.append(h('p', { class: 'prompt', text: it.prompt, lang: it.plang }), it.show ? h('p', { class: 'show' + (it.showEn ? ' en' : ''), lang: it.showEn ? null : 'it', text: it.show }) : '', it.gloss ? h('p', { class: 'meta', text: it.gloss }) : '');
+    const w = want(it, useChoice); if (w && (!s.above || s.missing)) card.append(h('p', { class: 'lab want', text: w }));
+    card.append(h('p', { class: 'prompt', lang: it.plang }, it.rich ? Lesson.rich(it.rich) : it.kind === 'understand' ? Lesson.note(it.prompt, true) : it.prompt), it.show ? h('p', { class: 'show' + (it.showEn ? ' en' : ''), lang: it.showEn ? null : 'it', text: it.show }) : '', it.gloss ? h('p', { class: 'meta', text: it.gloss }) : '', newHere(it));
     let over = false;
     function result(given, ok) {
       over = true; hold(s, ok);
@@ -530,7 +604,7 @@ function run(list, o) {
       const box = h('div', { class: 'verdict ' + (ok ? 'good' : 'bad') }, h('strong', { text: ok ? 'Right.' : given ? 'Not quite.' : 'The answer is:' }));
       if (!ok) box.append(h('p', {}, it.lang ? h('span', { class: 'it', lang: it.lang, text: s.full || it.answers[0] }) : marked(s.full || it.answers[0], 'it')), Why.show(given && !s.above && (() => { const c = useChoice ? { word: given } : Allow.core(it, given); return c.wrong && Allow.fits(it, c.word) ? '{' + c.word + '} is right, but {' + c.wrong + '} is the wrong person: the question asks for [' + c.who.join(' / ') + '].' : Why.note(s.rule ? s.rule.t : '', it, c.word, !useChoice); })()));
       const nx = btn('Continue', advance);
-      fb.replaceChildren(box, it.explain ? h('p', { class: 'explain', text: it.explain }) : '', s.below && s.below() || '', it.say && canSay(it.say) ? h('div', { class: 'wide' }, sayIt(it.say)) : '', h('div', { class: 'acts foot' }, nx, it.say ? hear(it.say) : null), helps(s, !ok && given ? box : null), keysLine(s, it.say));
+      fb.replaceChildren(box, it.explain ? h('p', { class: 'explain' }, it.stars ? Lesson.rich(it.explain) : Lesson.note(it.explain)) : '', s.below && s.below() || '', it.say && canSay(it.say) ? h('div', { class: 'wide' }, sayIt(it.say)) : '', h('div', { class: 'acts foot' }, nx, it.say ? hear(it.say) : null), helps(s, !ok && given ? box : null), keysLine(s, it.say));
       KEYS = { enter: advance }; if (it.say && (ok || s.met)) auto(it.say); nx.focus({ preventScroll: true }); nx.scrollIntoView({ block: 'nearest' });
     }
     if (useChoice) {
@@ -561,7 +635,7 @@ function run(list, o) {
   /* A comprehension answer that is typed: a missing word, a short answer in Italian, or a form. One second try, then the app marks it. */
   function askOpen(s) {
     const q = s.open, gap = !!q.gap, fb = h('div', { role: 'status', 'aria-live': 'polite' }), card = h('div', { class: 'q' }); let over = false, tried = false, spoken = false;
-    card.append(...s.above(), h('p', { class: 'prompt', text: q.prompt, lang: q.itq ? 'it' : null }), gap ? h('p', { class: 'gapline', lang: 'it', text: q.gap }) : '', q.keys ? h('p', { class: 'meta', text: 'Answer in Italian. A few words are enough.' }) : '');
+    card.append(...s.above(), gap ? h('p', { class: 'lab want', text: 'Type the missing word' }) : '', h('p', { class: 'prompt', text: q.prompt, lang: q.itq ? 'it' : null }), gap ? h('p', { class: 'gapline', lang: 'it', text: q.gap }) : '', q.keys ? h('p', { class: 'meta', text: 'Answer in Italian. A few words are enough.' }) : '');
     const inp = gap ? field('The missing word') : h('textarea', { class: 'in', rows: '2', lang: 'it', autocomplete: 'off', autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'done', 'aria-label': 'Your answer in Italian' }), hint = h('p', { class: 'hint', role: 'status' });
     function end(given, ok) {
       over = true; Speech.stop(); inp.disabled = true; row.remove(); accs.remove(); hint.textContent = ''; hold(s, ok);
@@ -569,7 +643,7 @@ function run(list, o) {
       if (!ok && given && !gap && !q.keys) { const c = compare(given, q.ans); box.append(h('p', {}, h('span', { class: 'who', text: 'You' }), c.node), h('p', {}, h('span', { class: 'who', text: 'Answer' }), it(c.best))); }
       else if (!ok || (q.keys && !same)) box.append(h('p', {}, q.keys ? h('span', { class: 'who', text: 'Model answer' }) : null, it(q.ans[0])));
       const others = q.keys ? [] : q.ans.filter(a => clean(a) !== clean(ok ? given : q.ans[0])), nx = btn('Continue', advance);
-      fb.replaceChildren(box, !gap && others.length ? h('p', { class: 'meta' }, 'Also right: ', h('span', { lang: 'it', text: others.join(' ') })) : '', h('p', { class: 'explain', text: q.note }), s.below() || '', h('div', { class: 'acts foot' }, nx), helps(s, !ok && given ? box : null), keysLine(s));
+      fb.replaceChildren(box, !gap && others.length ? h('p', { class: 'meta' }, 'Also right: ', h('span', { lang: 'it', text: others.join(' ') })) : '', h('p', { class: 'explain' }, Lesson.note(q.note)), s.below() || '', h('div', { class: 'acts foot' }, nx), helps(s, !ok && given ? box : null), keysLine(s));
       KEYS = { enter: advance }; nx.focus({ preventScroll: true }); nx.scrollIntoView({ block: 'nearest' });
     }
     function check() {
@@ -585,23 +659,25 @@ function run(list, o) {
   function askSentence(s) {
     const fb = h('div', { role: 'status', 'aria-live': 'polite' }), card = h('div', { class: 'q' });
     if (s.lead && s.lead.length) { card.append(h('div', { class: 'dlg en free' }, s.lead.map(l => h('div', { class: 'line' }, h('span', { class: 'who', text: l[0] }), h('div', { class: 'exl' }, marked(l[1]), hear(l[1], 's')), h('details', { class: 'tiny' }, h('summary', { text: 'English' }), l[2]))))); if (!silent()) Speech.play(s.lead.map(l => ({ text: l[1], v: 's' })), () => {}); }
-    card.append(h('p', { class: 'lab', text: s.cue ? 'Your turn' : 'In Italian' }), h('p', { class: 'prompt', text: s.en }));
-    const inp = h('textarea', { class: 'in', rows: '2', lang: 'it', autocomplete: 'off', autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'done', 'aria-label': 'Your Italian' }), hint = h('p', { class: 'hint', role: 'status' }); let over = false, warned = false, spoken = false, heard = '';
+    const T = s.how === 'tiles' ? Ladder.tiles(s.ans[0], met) : null, wants = T ? 'Put the words in order' + (T.extra.length ? '. ' + (T.extra.length > 1 ? 'Two do' : 'One does') + ' not belong' : '') : 'the whole of it in Italian';
+    card.append(h('p', { class: 'lab want', text: s.cue ? 'Your turn: ' + (T ? wants[0].toLowerCase() + wants.slice(1) : 'say or type ' + wants) : T ? wants : 'Type ' + wants }), h('p', { class: 'prompt', text: s.en }));
+    const inp = h('textarea', { class: 'in', rows: '2', lang: 'it', autocomplete: 'off', autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'done', 'aria-label': 'Your Italian' }), hint = h('p', { class: 'hint', role: 'status' }), tiles = T && Ladder.board(inp, T); let over = false, warned = false, spoken = false, heard = '';
     function settle(ok) { done(s, ok); advance(); }
     function reveal(aloud) {
       if (over) return; over = true;
       let given = inp.value.trim(); const acc = s.ans.map(clean), fit = !aloud && spoken && given ? Heard.fits(given, s.ans) : '';
       if (spoken && given && !fit && !aloud) { given = Heard.words(given)[0]; const first = !heard; heard = given; if (first) { over = false; hint.textContent = 'That does not match yet. If your device misheard you, change it or say it again. If it is what you meant, press Check.'; return; } }
+      if (T && given && !warned && !s.ans.map(clean).includes(clean(given)) && clean(given).split(' ').sort().join(' ') === T.words.map(clean).sort().join(' ')) { over = false; warned = true; hint.textContent = 'These are the right words. Try them in another order.'; return; }
       const g = clean(given), ok = !aloud && (acc.includes(g) || !!fit || (!!given && Allow.sentence(given, s.ans))), near = !aloud && !ok && given && acc.some(a => strip(a) === strip(g));
       if (near && !warned) { over = false; warned = true; hint.textContent = 'Almost. Check the accents.'; inp.focus(); return; }
-      const w = given && !ok && !near ? Why.sentence(given, s.ans) : null, wrong = near || !!(w && w.sure);   // the app marks what it can be sure of
-      hint.textContent = ''; inp.disabled = true; row.remove(); accs.remove(); if (aloud) inp.remove();
+      const w = given && !ok && !near ? Why.sentence(given, s.ans) : null, wrong = near || !!(w && w.sure) || !!(T && given && !ok && T.extra.some(x => (' ' + g + ' ').includes(' ' + clean(x) + ' ')));   // the app marks what it can be sure of
+      hint.textContent = ''; inp.disabled = true; row.remove(); accs.remove(); if (tiles) tiles.stop(); if (aloud) inp.remove();
       const box = h('div', { class: 'verdict ' + (ok ? 'good' : wrong ? 'bad' : 'plain') }, h('strong', { text: ok ? (acc.includes(g) ? 'Exactly right.' : 'Right.') : aloud ? 'A model answer:' : wrong ? 'Not quite.' : given ? 'Compare it with a model answer.' : 'A model answer:' }));
       if (given && !ok && !aloud) { const c = compare(given, s.ans); box.append(h('p', {}, h('span', { class: 'who', text: 'You' }), c.node), h('p', {}, h('span', { class: 'who', text: 'Model' }), marked(c.best, 'it')), Why.show(near ? 'The letters are right: check the [accents].' : w.note)); }
       else if (ok && fit && !acc.includes(g)) box.append(h('p', {}, h('span', { class: 'who', text: 'Written' }), h('span', { class: 'it', lang: 'it', text: fit })));
       else if (!ok) box.append(h('p', {}, marked(s.ans[0], 'it')));
       const others = s.ans.filter(a => a !== s.ans[0]);
-      fb.replaceChildren(box, others.length ? h('details', { class: 'tiny' }, h('summary', { text: 'Other ways to say it' }), h('ul', {}, others.map(a => h('li', { lang: 'it', text: a })))) : '', s.note ? h('p', { class: 'explain', text: s.note }) : '');
+      fb.replaceChildren(box, others.length ? h('details', { class: 'tiny' }, h('summary', { text: 'Other ways to say it' }), h('ul', {}, others.map(a => h('li', { lang: 'it', text: a })))) : '', s.note ? h('p', { class: 'explain' }, Lesson.note(s.note)) : '');
       auto(s.ans[0], { v: s.v });
       if (Mic.can() && Speech.ready(s.ans[0])) fb.append(sayIt(s.ans[0], s.v));
       let main;
@@ -611,18 +687,18 @@ function run(list, o) {
       else { main = btn('Mark as correct', () => settle(true)); fb.append(h('p', { class: 'meta', text: 'Different wording can still be correct. The app cannot tell with this one, so you decide.' }), h('div', { class: 'acts foot' }, main, btn('Mark as wrong', () => settle(false), 'ghost'), hear(s.ans[0], s.v))); }
       drawRule(s, true); fb.append(helps(s, wrong && given ? box : null) || '', keysLine(s, s.ans[0])); main.focus({ preventScroll: true }); main.scrollIntoView({ block: 'nearest' });
     }
-    const accs = accents(inp), row = h('div', { class: 'acts' }, btn('Check', () => { if (inp.value.trim()) reveal(false); else inp.focus(); }), speakB(inp, hint, () => { spoken = true; heard = ''; }), btn('I said it aloud', () => { inp.value = ''; reveal(true); }, 'ghost'), btn('Show me', () => { inp.value = ''; reveal(false); }, 'ghost'));
+    const accs = accents(inp), row = h('div', { class: 'acts' }, btn('Check', () => { if (inp.value.trim()) reveal(false); else inp.focus(); }), T ? null : speakB(inp, hint, () => { spoken = true; heard = ''; }), T ? null : btn('Give me the words', () => { s.how = 'tiles'; s.helped = true; body.replaceChildren(); askSentence(Object.assign(s, { lead: null })); }, 'ghost'), T ? null : btn('I said it aloud', () => { inp.value = ''; reveal(true); }, 'ghost'), btn('Show me', () => { inp.value = ''; reveal(false); }, 'ghost'));
     enter(inp, () => { if (inp.value.trim()) reveal(false); });
-    card.append(inp, accs, hint, row); body.append(card, fb); if (!s.lead) inp.focus();
+    card.append(...(T ? [tiles] : [inp, accs]), hint, row); body.append(card, fb); if (T) KEYS.enter = () => { if (inp.value.trim()) reveal(false); }; else if (!s.lead) inp.focus();
   }
   function askDictation(s) {
     const l = s.l, fb = h('div', { role: 'status', 'aria-live': 'polite' }), card = h('div', { class: 'q' }); let over = false;
-    const inp = h('textarea', { class: 'in', rows: '2', lang: 'it', autocomplete: 'off', autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'done', 'aria-label': 'What you hear' });
-    const listenB = btn('Listen', () => { listen(l.text, l.v); if (!over) inp.focus({ preventScroll: true }); }), slowB = btn('Slowly', () => { listen(l.text, l.v, true); if (!over) inp.focus({ preventScroll: true }); }, 'ghost'); listenB.prepend(I.sound());
+    const inp = h('textarea', { class: 'in', rows: '2', lang: 'it', autocomplete: 'off', autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false', enterkeyhint: 'done', 'aria-label': 'What you hear' }), T = s.how === 'tiles' ? Ladder.tiles(l.text, met) : null, tiles = T && Ladder.board(inp, T);
+    const listenB = btn('Listen', () => { listen(l.text, l.v); if (!over && !T) inp.focus({ preventScroll: true }); }), slowB = btn('Slowly', () => { listen(l.text, l.v, true); if (!over && !T) inp.focus({ preventScroll: true }); }, 'ghost'); listenB.prepend(I.sound());
     function reveal() {
       if (over) return; over = true; Speech.stop();
       const given = inp.value.trim(), g = clean(given), a = clean(l.text), ok = g === a, near = !ok && given && strip(g) === strip(a);
-      inp.disabled = true; row.remove(); accs.remove();
+      inp.disabled = true; row.remove(); accs.remove(); if (tiles) tiles.stop();
       const box = h('div', { class: 'verdict ' + (ok ? 'good' : given ? 'plain' : 'bad') }, h('strong', { text: ok ? 'Exactly right.' : near ? 'Right, apart from the accents.' : given ? 'Not quite.' : 'It was:' }));
       if (given && !ok) box.append(h('p', {}, h('span', { class: 'who', text: 'You' }), compare(given, [l.text]).node));
       box.append(h('p', {}, marked(l.text, 'it')), h('p', { class: 'meta', text: l.en }));
@@ -631,10 +707,10 @@ function run(list, o) {
       hold(s, ok); const main = btn('Continue', advance); fb.append(h('div', { class: 'acts foot' }, main), helps(s, !ok && given ? box : null) || ''); KEYS = { enter: advance };
       main.focus({ preventScroll: true }); main.scrollIntoView({ block: 'nearest' });
     }
-    const accs = accents(inp), row = h('div', { class: 'acts' }, btn('Check', () => { if (inp.value.trim()) reveal(); else inp.focus(); }), btn('Show me', () => { inp.value = ''; reveal(); }, 'ghost'));
+    const accs = accents(inp), row = h('div', { class: 'acts' }, btn('Check', () => { if (inp.value.trim()) reveal(); else inp.focus(); }), T ? null : btn('Give me the words', () => { s.how = 'tiles'; s.helped = true; body.replaceChildren(); askDictation(s); }, 'ghost'), btn('Show me', () => { inp.value = ''; reveal(); }, 'ghost'));
     inp.addEventListener('keydown', ev => { if (ev.key === 'Enter' && !ev.isComposing) { ev.preventDefault(); ev.stopPropagation(); if (!ev.repeat && inp.value.trim()) reveal(); } });
-    card.append(h('p', { class: 'lab', text: 'Dictation' }), h('p', { class: 'prompt', text: 'Write what you hear.' }), h('div', { class: 'acts' }, listenB, slowB), inp, accs, row);
-    body.append(card, fb); inp.focus({ preventScroll: true }); Speech.say(l.text, { v: l.v });
+    card.append(h('p', { class: 'lab', text: 'Dictation' }), h('p', { class: 'prompt', text: T ? 'Put together what you hear.' + (T.extra.length ? ' ' + (T.extra.length > 1 ? 'Two words do' : 'One word does') + ' not belong.' : '') : 'Type the whole sentence that you hear.' }), h('div', { class: 'acts' }, listenB, slowB), ...(T ? [tiles] : [inp, accs]), row);
+    body.append(card, fb); if (T) KEYS.enter = () => { if (inp.value.trim()) reveal(); }; else inp.focus({ preventScroll: true }); Speech.say(l.text, { v: l.v });
   }
   window.onpagehide = flush;
   if (!list.length) { finish(true); toast('Nothing to practise here just now.'); return; }
@@ -763,8 +839,8 @@ const pages = {
     if (!STEP_ORDER.includes(key)) return go('learn');
     const [t] = key.split('.'); head('', stepName(key) + '.', ['learn/' + t, topicTitle(t)]);
     const st = stepState(key), m = view();
-    m.append(h('div', { class: 'acts top' }, btn('Practise this step', () => run(stepQs(key, 10, !st.seen), { end: summary })), h('span', { class: 'meta', text: st.done ? 'Done. It comes back in reviews.' : st.n ? plural(st.n, 'answer') + ' so far' : 'New' })));
-    m.append(h('div', { class: 'cols' }, h('div', {}, noteSections(t, stepOf(key).s)), h('div', {}, h('h3', { text: 'See it in use' }), h('div', { class: 'models' }, modelList(t, 0)))));
+    m.append(h('div', { class: 'acts top' }, btn(st.seen ? 'Practise this step' : 'Start the lesson', () => run(st.seen ? stepQs(key, 10) : lessonAnd(key, 10), { end: summary })), st.seen ? btn('Go through the lesson again', () => run(teach(key), { end: summary }), 'ghost') : null, h('span', { class: 'meta', text: st.done ? 'Done. It comes back in reviews.' : st.n ? plural(st.n, 'answer') + ' so far' : 'New' })));
+    m.append(h('div', { class: 'cols' }, h('div', {}, h('h3', { text: 'Step by step' }), Lesson.folds(key, 0), h('details', { class: 'fold' }, h('summary', { text: 'The whole rule on one page' }), noteSections(t, stepOf(key).s))), h('div', {}, h('h3', { text: 'See it in use' }), h('div', { class: 'models' }, modelList(t, 0)))));
   },
   /* The page of one grammar term (content/terms.js). */
   grammar(id) {
@@ -802,6 +878,7 @@ const pages = {
       h('p', { class: 'meta', text: 'Read by the same two recorded voices as the conversations.' }));
   },
   words(t) {
+    if (/^c-/.test(t || '') && chapterOf(t.slice(2))) return chapterPage(chapterOf(t.slice(2)));
     const v = vocab(), state = e => { const c = Store.card(e.key); return !c ? 'New' : c.b >= Store.KNOWN ? 'Known' : 'Learning'; };
     if (t != null && v.THEMES[+t]) {
       const list = v.ENTRIES.filter(e => e.theme === +t); head('', v.THEMES[+t] + '.', ['words', 'Words']);
@@ -814,7 +891,8 @@ const pages = {
     }
     head('Parole', 'Words.'); const m = view(), known = v.ENTRIES.filter(e => state(e) === 'Known').length, lr = v.ENTRIES.filter(e => state(e) === 'Learning').length;
     m.append(h('section', { class: 'card pcard' }, h('div', { class: 'cpic wide' }, photo(PAGE_PIC.words)), h('div', { class: 'whead' }, stat('Known', known), stat('Learning', lr), stat('In the list', v.ENTRIES.length)), h('div', { class: 'acts' }, btn('Learn new words', () => run(wordScreens(newWords(8)), { end: summary })))),
-      h('h2', { class: 'sect', text: 'Themes' }), h('ol', { class: 'steps card' }, v.THEMES.map((x, i) => { const l = v.ENTRIES.filter(e => e.theme === i), k = l.filter(e => state(e) === 'Known').length; return steprow({ t: x, meta: k + ' of ' + l.length + ' known' + (S().set.theme === String(i) ? ' \u00b7 your daily theme' : ''), pc: 100 * k / l.length, done: k === l.length, go: () => go('words/' + i) }); })));
+      h('h2', { class: 'sect', text: 'Chapters' }), h('p', { class: 'meta', text: 'Each grammar topic has a chapter of words with a theme of its own. Its words are taught just before the grammar uses them.' }), h('ol', { class: 'steps card' }, chapters().map(c => chapterRow(c, true))),
+      h('h2', { class: 'sect', text: 'The same words by subject' }), h('ol', { class: 'steps card' }, v.THEMES.map((x, i) => { const l = v.ENTRIES.filter(e => e.theme === i), k = l.filter(e => state(e) === 'Known').length; return steprow({ t: x, meta: k + ' of ' + l.length + ' known' + (S().set.theme === String(i) ? ' \u00b7 your daily theme' : ''), pc: 100 * k / l.length, done: k === l.length, go: () => go('words/' + i) }); })));
   },
   progress() {
     head('Progressi', 'Progress.'); const m = view(), errs = Store.keys('e:');
@@ -852,7 +930,7 @@ const pages = {
     head('Stage ' + stage + ' test', 'Your result.');
     m.append(h('section', { class: 'card' }, h('h2', { text: passed.length + ' of ' + l.topics.length + ' topics passed' }), l.topics.map(t => h('div', { class: 'trow' }, h('span', { text: topicTitle(t) }), h('span', { class: 'meta', text: res[t].ok + ' of ' + res[t].n + (passed.includes(t) ? ' \u00b7 passed' : ' \u00b7 to study') }))), h('p', { class: 'meta', text: 'Topics you passed are skipped and will come back in reviews.' }),
       h('div', { class: 'acts' }, stage < 4 && passed.length >= l.topics.length / 2 ? btn('Take the stage ' + (stage + 1) + ' test', () => placement(stage + 1)) : null, btn('Start practising', () => { go('today'); startDay(); }, stage < 4 && passed.length >= l.topics.length / 2 ? 'ghost' : ''))));
-    if (missed.length) m.append(h('section', { class: 'card' }, h('h2', { text: 'The ones you missed' }), h('ul', { class: 'plainlist' }, missed.map(s => h('li', { class: 'ex' }, h('span', { text: s.it.prompt }), h('span', { class: 'it', text: s.it.answers[0] }), s.it.explain ? h('span', { class: 'why', text: s.it.explain }) : null)))));
+    if (missed.length) m.append(h('section', { class: 'card' }, h('h2', { text: 'The ones you missed' }), h('ul', { class: 'plainlist' }, missed.map(s => h('li', { class: 'ex' }, h('span', { text: s.it.prompt }), h('span', { class: 'it', text: s.it.answers[0] }), s.it.explain ? h('span', { class: 'why' }, Lesson.note(s.it.explain)) : null)))));
   }
 };
 const credits = () => h('details', { class: 'fold' }, h('summary', { text: 'Pictures' }), h('p', { class: 'meta', text: 'All from Wikimedia Commons. The paintings are in the public domain, and the photographs were given to the public domain (CC0) unless a licence is named.' }), h('ul', { class: 'plainlist' }, Object.values(PICTURES).map(x => h('li', { class: 'ex' }, h('a', { href: 'https://commons.wikimedia.org/wiki/' + encodeURI(x.page).replace(/\?/g, '%3F'), target: '_blank', rel: 'noopener', text: x.by }), x.licence ? h('span', { class: 'meta' }, 'Licence: ', h('a', { href: x.licence[1], target: '_blank', rel: 'noopener', text: x.licence[0] })) : null))));
@@ -906,13 +984,23 @@ function topicPage(t) {
   m.append(h('section', { class: 'card csum wide' }, pic(STAGE_PIC[COURSE.find(l => l.topics.includes(t)).n]), h('div', { class: 'ctx' }, h('p', { class: 'lab acc', text: 'Stage ' + COURSE.find(l => l.topics.includes(t)).n }), html('p', '', TOPICS[t].desc), h('div', { class: 'lrow' }, ring(100 * got / ks.length), h('span', { class: 'meta', text: got + ' of ' + plural(ks.length, 'step') })), nx ? h('div', { class: 'acts' }, btn('Next: ' + stepName(nx), () => go('step/' + nx))) : null)),
     html('p', 'narrow', TOPICS[t].desc), h('div', { class: 'cols' }, h('div', {}, h('h2', { class: 'sect', text: 'Steps' }), h('ol', { class: 'steps card' }, STEPS[t].map(s => { const k = t + '.' + s.k, st = stepState(k); return steprow({ t: s.t, meta: st.done ? 'Done' : st.n ? plural(st.n, 'answer') + ' so far' : 'New', done: !!st.done, cur: k === cur, go: () => go('step/' + k) }); }))), h('div', {},
     h('h2', { class: 'sect', text: 'More on this topic' }), h('ol', { class: 'steps card' },
+      chapterRow(chapterOf(t)),
       steprow({ t: 'Mixed practice', meta: 'Everything in the topic, with the less common forms', go: () => run(shuffle(STEPS[t].flatMap(s => stepIds(t + '.' + s.k, 5, true).map(q => [t + '.' + s.k, q]))).slice(0, 12).map(([k, q]) => grammarQ(t, q, true)), { end: summary }) }),
       T.cfg.modes.some(x => x.id === 'tables') ? steprow({ t: 'Tables', meta: 'See the forms, then hide them and fill them in', go: () => go('tables/' + t) }) : null,
       steprow({ t: 'Check the ideas', meta: plural(T.understand.length, 'question') + ' on the rules', go: () => run(shuffle(T.understand).map(u => ({ part: 'Grammar', it: T.make(u.id), after: () => {} })), { end: summary }) }),
-      steprow({ t: 'Write it yourself', meta: plural(T.writing.length, 'sentence') + ' to put into Italian', go: () => run(T.writing.map((_, n) => writeQ(t, n)), { end: summary }) }),
+      steprow({ t: 'Write it yourself', meta: plural(T.writing.length, 'sentence') + ' to put into Italian', go: () => run(T.writing.flatMap((_, n) => Store.card('w:' + t + ':' + n) ? [writeQ(t, n)] : writeNew(t, n)), { end: summary }) }),
       steprow({ t: 'Dictation', meta: 'The example sentences, by ear', go: () => run(shuffle(QE.topic(t).models.map((_, i) => 'd:' + t + ':m' + i)).filter(k => Speech.ready(dictLine(k).text)).map(k => dictQ(k)), { end: summary }) }),
       steprow({ t: 'Read a short text', meta: T.reading.title.replace(/^Read it: /, ''), go: () => run(readScreens(t), { end: summary }) }),
       steprow({ t: 'All the notes', meta: 'Every rule on one page, with the Latin comparison', go: () => go('notes/' + t) }))), h('div', { class: 'wide' }, h('h2', { class: 'sect', text: 'See it in use' }), h('div', { class: 'models' }, modelList(t, 0, 5)))));
+}
+/* A chapter: its theme and its lists of words. */
+const wordState = e => { const c = Store.card(e.key); return !c ? 'New' : c.b >= Store.KNOWN ? 'Known' : 'Learning'; };
+const chapterRow = (c, long) => { const n = c.all.filter(e => Store.card(e.key)).length, key = nextStep(); return steprow({ t: long ? c.t : 'Words: ' + c.t, note: long ? 'With ' + topicTitle(c.topic).replace(/^[A-Z](?=[a-z ])/, x => x.toLowerCase()) : null, meta: n + ' of ' + c.all.length + ' met', pc: long ? 100 * n / c.all.length : undefined, done: n === c.all.length, cur: long && !!key && key.split('.')[0] === c.topic, go: () => go('words/c-' + c.topic) }); };
+function chapterPage(c) {
+  head('', c.t + '.', ['words', 'Words']); const v = vocab(), seen = c.all.filter(e => Store.card(e.key));
+  view().append(h('div', { class: 'acts top' }, seen.length < c.all.length ? btn('Learn new words', () => run(wordScreens(c.all.filter(e => !Store.card(e.key)).slice(0, 8)), { end: summary })) : null, seen.length ? btn('Practise', () => run(shuffle(seen).slice(0, 12).map(e => wordQ(e, Store.card(e.key).b)), { end: summary }), 'ghost') : null),
+    h('p', { class: 'meta' }, seen.length + ' of ' + c.all.length + ' words met. This chapter goes with ', h('a', { href: '#/learn/' + c.topic }, topicTitle(c.topic)), '.'),
+    h('div', { class: 'cols' }, c.lists.map(l => h('div', {}, h('h2', { class: 'sect', text: l.t }), h('ul', { class: 'plainlist wl' }, l.words.map(e => h('li', {}, h('span', { class: 'exl' }, h('span', { class: 'it', lang: 'it', text: v.display(e) }), hear(v.sayText(e))), h('span', { class: 'meta', text: e.en.join(', ') }), h('span', { class: 'chip ' + wordState(e).toLowerCase() }, wordState(e)))))))));
 }
 const stat = (l, n) => h('div', {}, h('span', { class: 'lab', text: l }), h('b', { class: 'wnum', text: n }));
 const nice = d => { const [y, m, x] = d.split('-').map(Number); return new Date(y, m - 1, x).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }); };
@@ -965,7 +1053,7 @@ try {
   }
 } catch (e) { /* no storage */ }
 Sync.now(); Remind.refresh();
-window.Italiano = { PACE, pace, build, run, stepIds, stepChoiceIds, stepQs, recallQs, placement, vocab, reviewQ, sitScreens, storyScreens, compScreen, readScreens, wordScreens, newWords, dictKeys, dictQ, speakScreen, quickQ, quickKeys };   // for the tests
+window.Italiano = { PACE, pace, build, run, stepIds, stepChoiceIds, stepQs, recallQs, placement, vocab, reviewQ, sitScreens, storyScreens, compScreen, readScreens, wordScreens, newWords, dictKeys, dictQ, speakScreen, quickQ, quickKeys, teach, phraseQ };   // for the tests
 /* New versions: an "Update ready" button (shared/update.js). Never during practice, or while a word is being looked up. */
 if (location.protocol === 'https:' || location.search === '?sw') UpdateReady({ busy: () => /\b(insession|wordopen)\b/.test(document.body.className) || !$('over').hidden });
 })();

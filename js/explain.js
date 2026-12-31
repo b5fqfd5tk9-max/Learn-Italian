@@ -164,5 +164,21 @@ const Explain = (function () {
     /* The form itself is nowhere in the course: another form of the same verb. */
     const F = data().forms, v = F.get(w.trim()); if (!v) return null; return book.find(b => long(b) && parse(b[0]).some(r => r.k === 'v' && r.lem === v[0].inf)) || null;
   }
-  return { parse, detail, table, rules, example, tokens, look: w => look([w], 0), data, SUBJ };
+  /* Wrong choices for a missing word (js/ladder.js): another form of the same word, then other words in the same form, those that have been met first. */
+  function others(row, met) {   // tu, Lei and voi can all be "you", so none of them is a wrong choice for another
+    const d = data(), k = norm(row.it), r = row.k === 'v' ? row.r : (d.word.get(k) || []).find(x => x.k === row.k), out = [], own = []; if (!r || (row.k === 'v' && (r.p == null || row.T === 'x' || row.T === 'pas' || r.T === 'imp'))) return [];
+    const share = m => String(m).split(/[,;] */).some(x => String(row.en).split(/[,;] */).includes(x)), sort = l => QE.shuffle(l).sort((a, b) => !!met(b) - !!met(a)), add = (to, x) => { if (x && norm(x) !== k && !to.includes(x)) to.push(x); }, V = d.w.V.ENTRIES;
+    if (row.k === 'v') {
+      QE.shuffle([1, 2, 4].includes(r.p) ? [0, 3, 5] : [0, 1, 2, 3, 4, 5].filter(p => p !== r.p)).slice(0, 1).forEach(p => add(own, (d.par[r.inf + ':' + r.T] || [])[p]));
+      sort(V.filter(e => e.code === 'v' && e.it !== r.inf && !/si$| /.test(e.it) && !share(mean(e.it))).map(e => e.it)).forEach(i => { if (out.length < 6) add(out, (d.par[i + ':' + r.T] || [])[r.p]); });
+    } else {
+      const form = b => { for (const [f, l] of d.word) if (l.some(x => x.k === row.k && x.b === b && x.g === r.g)) return f; return ''; }, vowel = x => /^[aeiou\u00e8h]/.test(x);
+      if (row.k === 'a') { const f = []; for (const [w, l] of d.word) if (w !== k && l.some(x => x.k === 'a' && x.b === r.b)) f.push(w); add(own, QE.shuffle(f)[0]); }
+      sort(V.filter(e => (row.k === 'n' ? /^[mf]/ : /^a/).test(e.code) && !/ /.test(e.it) && !(row.k === 'n' && /p$/.test(r.g) && !Quick.counted(e)) && !share(e.en.join(', '))).map(e => e.it.split('/')[0])).forEach(b => { if (out.length < 6 && b !== r.b) { const f = form(b); if (f && (row.k === 'a' || vowel(f) === vowel(k))) add(out, f); } });
+    }
+    return own.concat(out);
+  }
+  /* Is this a word of the language? For js/lesson.js. */
+  const knows = w => { const k = norm(w); return data().forms.has(k) || data().word.has(k) || !!look([k], 0)[0] || !!(parse(k)[0] || {}).gr; };
+  return { parse, detail, table, rules, example, tokens, look: w => look([w], 0), data, SUBJ, knows, others };
 })();
