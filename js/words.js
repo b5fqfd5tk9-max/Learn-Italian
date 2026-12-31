@@ -61,11 +61,14 @@ const Words = (function () {
       g && r.en && !r.en.includes(g) ? h('p', { class: 'meta', text: 'In this text: ' + g }) : '',
       h('dl', {}, r.lem && QE.norm(r.lem) !== QE.norm(r.it) ? dt('From', h('i', { lang: LANG, text: r.lem })) : [], dt('Type', d.type && explain(upper(d.type))), dt('Here', d.here && explain(upper(d.here)))),
       d.why ? h('p', { class: 'wwhy' }, explain(d.why)) : '',
-      d.table ? h('div', { class: 'wtable' }, h('p', { class: 'lab', text: d.table.title }), h('ul', { class: 'wforms' }, d.table.forms.map(([l, f, id], k) => h('li', { class: k === d.table.at ? 'on' : null }, id ? link(id, l) : h('span', { text: l }), h('b', { lang: LANG, text: f }))))) : '',
+      d.table && d.table.rows ? caseTable(d.table) : d.table ? h('div', { class: 'wtable' }, h('p', { class: 'lab', text: d.table.title }), h('ul', { class: 'wforms' }, d.table.forms.map(([l, f, id], k) => h('li', { class: k === d.table.at ? 'on' : null }, id ? link(id, l) : h('span', { text: l }), h('b', { lang: LANG, text: f }))))) : '',
       h('div', { class: 'acts two' }, step(-1), step(1)));
     box.hidden = false; box.scrollTop = 0; document.body.classList.add('wordopen');
     if (!wide()) { const y = mine[0].getBoundingClientRect(), top = box.getBoundingClientRect().top; if (y.bottom > top - 12 || y.top < 60) window.scrollBy({ top: y.bottom - top * 0.6, behavior: 'instant' }); }
   }
+  /* The cases of a word one under another, the singular beside the plural (Polish). */
+  const caseTable = t => h('div', { class: 'wtable' }, h('p', { class: 'lab', text: t.title }), h('table', { class: 'wcases' }, h('thead', {}, h('tr', {}, h('td'), t.cols.map(c => h('th', { scope: 'col', text: c })))),
+    h('tbody', {}, t.rows.map(([l, f], i) => h('tr', {}, h('th', { scope: 'row' }, link(l, l)), f.map((x, k) => h('td', { class: i === t.at[0] && k === t.at[1] ? 'on' : null, lang: LANG, text: x })))))), t.note ? h('p', { class: 'meta', text: t.note }) : null);
   function clear() { if (at) at.span.querySelectorAll('.w.on').forEach(b => b.classList.remove('on')); at = null; }
   function close(focus) { const b = at && at.span.querySelector('.w.on'); clear(); const box = $('word'); if (box) { box.hidden = true; box.replaceChildren(); } document.body.classList.remove('wordopen'); if (focus && b) b.focus({ preventScroll: true }); }
 

@@ -115,5 +115,5 @@ const Quick = (function () {
     if (k === 'pl') return out({ t: 'nouns', s: [n === m.pl ? 3 : /^(uomo|uovo|mano|tempio)$/.test(n) ? 4 : /([cg][oa]|io|ia)$/.test(n) ? 2 : 1] }, Object.assign(o, { prompt: 'Which is the plural?', answers: [m.pl], choices: [m.pl].concat(wrongPlurals(n, m.pl)), explain: whyPlural(n, m.pl, g, m.g), say: all }));
     return null;
   }
-  return { KINDS, keys, kindOf, make, step, present };
+  return { KINDS, keys, kindOf, make, step, present, counted };
 })();

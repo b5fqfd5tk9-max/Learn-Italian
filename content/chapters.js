@@ -1,0 +1,138 @@
+/* The chapters: one for each grammar topic, in the same order, each with a theme and its own lists of words. A chapter teaches its words before its
+   grammar asks for them (js/app.js). Every word of content/vocab.js is in one chapter (the content test checks). A word new to the app needs a place here.
+   topic: { t: the theme, l: [[title of the list, the words, as in the word list, separated by |]] } */
+const CHAPTERS = {
+  present: { t: "Everyday life", l: [
+    ["Hello and thank you", "sì|no|ciao|buongiorno|buonasera|buonanotte|arrivederci|a presto|per favore|grazie|prego|scusi|scusa|certo|va bene|mi dispiace"],
+    ["Four verbs you need all the time", "essere|avere|fare|andare"],
+    ["What you do each day", "lavorare|studiare|abitare|mangiare|bere|dormire|leggere|scrivere|parlare|ascoltare|guardare|cucinare"],
+    ["Coming and going", "venire|uscire|partire|arrivare|tornare|prendere"],
+    ["Wanting and being able", "volere|potere|dovere|sapere|conoscere|capire|preferire"],
+    ["Speaking and asking", "dire|sentire|chiedere|rispondere|pensare"],
+    ["Doing things", "aprire|chiudere|cominciare|finire|comprare|pagare|giocare|cercare|dare|stare"],
+    ["One to ten", "uno|due|tre|quattro|cinque|sei|sette|otto|nove|dieci"],
+    ["How often", "sempre|mai|spesso|qualche volta|oggi|bene|male|molto"],
+    ["Small words", "e|ma|o|se|perché|anche|invece|insieme|solo"],
+    ["Work, study and the day", "lavoro|ufficio|libro|lingua|inglese|francese|mattina|sera|tardi|presto"],
+    ["People and places", "amico|amica|città|giardino|chiave|caffè|nuovo/a|gentile"]] },
+  articles: { t: "Family, home, school and town", l: [
+    ["Close family", "famiglia|genitori|madre|padre|mamma|papà|fratello|sorella|figlio|figlia|marito|moglie"],
+    ["People", "uomo|donna|ragazzo|ragazza|persona|zio|zia|nonno|nonna"],
+    ["At school", "scuola|classe|aula|lezione|professore|professoressa|studente|studentessa"],
+    ["In the house", "casa|appartamento|camera|cucina|bagno|porta|finestra|letto|tavolo|sedia|specchio|frigorifero"],
+    ["Things you use", "giornale|penna|zaino|scarpe|telefono"],
+    ["Places in town", "strada|stazione|aeroporto|ospedale|università|ristorante|cinema|negozio"],
+    ["Getting about", "treno|autobus|macchina|aereo|mettere|portare|aiutare"],
+    ["First food and drink", "acqua|tè|latte|pane|pizza|uovo|zucchero"],
+    ["Question words", "chi|che cosa|dove|come|quando"],
+    ["Where things are", "ecco|qui|là|vicino|lontano"]] },
+  nouns: { t: "Describing people and things", l: [
+    ["Size and age", "grande|piccolo/a|alto/a|basso/a|lungo/a|corto/a|vecchio/a|giovane"],
+    ["Good and bad", "bello/a|brutto/a|buono/a|cattivo/a|caro/a|economico/a"],
+    ["What people are like", "simpatico/a|antipatico/a|felice|triste|stanco/a|contento/a|ricco/a|povero/a"],
+    ["What things are like", "facile|difficile|importante|interessante|noioso/a|veloce|lento/a|divertente"],
+    ["Colours", "rosso/a|blu|azzurro/a|verde|giallo/a|nero/a|bianco/a|grigio/a|marrone|rosa|viola|arancione"],
+    ["Things and places", "problema|programma|film|computer|cellulare|albergo|camicia"]] },
+  possdem: { t: "Relatives, friends, animals and belongings", l: [
+    ["Friends and neighbours", "vicino di casa|fidanzato|fidanzata|gemello|carattere|fiducia"],
+    ["Things that are yours", "borsa|valigia|regalo|fiore|quadro"],
+    ["Animals", "animale|cane|gatto|cavallo|uccello|ape"],
+    ["Looking after each other", "chiamare|telefonare|vedere|trovare|amare"],
+    ["Relatives and children", "cugino|cugina|bambino|bambina"]] },
+  numbers: { t: "Numbers, dates and the time", l: [
+    ["Higher numbers", "venti|trenta|cento|mille|numero|primo/a|secondo/a|terzo/a"],
+    ["Days", "lunedì|martedì|mercoledì|giovedì|venerdì|sabato|domenica|settimana|fine settimana"],
+    ["Months", "gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre"],
+    ["Seasons and the year", "primavera|estate|autunno|inverno|mese|anno|secolo"],
+    ["Times of day", "giorno|pomeriggio|notte|ora|minuto|domani|prima|dopo|poi"],
+    ["Special days", "festa|compleanno|Natale|Pasqua|nascere"],
+    ["How much", "quanto|quanti|costare|prezzo|euro|soldi"],
+    ["At the station and the hotel", "biglietto|passaporto|ritardo|quale|libero/a|perdere|lasciare|cambiare"]] },
+  pronouns: { t: "Eating and drinking", l: [
+    ["Meals", "colazione|pranzo|cena|fame|sete"],
+    ["At the restaurant", "menù|conto|cameriere|cameriera|piatto|bicchiere|bottiglia|forchetta|coltello|cucchiaio"],
+    ["Meat, fish and basics", "carne|pollo|pesce|prosciutto|formaggio|burro|riso|pasta|olio|sale"],
+    ["Fruit and vegetables", "frutta|mela|banana|arancia|fragola|patata|pomodoro|insalata"],
+    ["Sweet things and snacks", "dolce|gelato|torta|biscotto|cioccolato|panino|salato/a"],
+    ["Drinks", "vino|birra|succo di frutta"],
+    ["How much of it", "un po'|poco|chilo|litro|pezzo|metà"],
+    ["Helping and waiting", "aspettare|mandare|subito"]] },
+  pp: { t: "Holidays and travel", l: [
+    ["The journey", "viaggio|vacanze|viaggiare|prenotazione|bicicletta|nave|traghetto|porto"],
+    ["Leaving and arriving", "partenza|arrivo|dogana|entrare|rimanere|salire|scendere"],
+    ["At the seaside and in the mountains", "spiaggia|mare|montagna|lago|isola|campeggio|turismo"],
+    ["Getting ready", "svegliarsi|alzarsi|lavarsi|vestirsi|sedersi|divertirsi|riposarsi"],
+    ["What happened", "ricevere|decidere|spendere|morire|succedere|scegliere"],
+    ["When it happened", "ieri|già|ancora|finalmente"],
+    ["Lost property", "portafoglio|macchina fotografica|documento|vestito"],
+    ["How it was", "troppo|abbastanza"]] },
+  impf: { t: "Childhood, weather and memories", l: [
+    ["The weather", "tempo|sole|pioggia|neve|vento|nuvola|piove|nevica"],
+    ["What it is like outside", "fa caldo|fa freddo|c'è il sole|caldo/a|freddo/a|nebbia|temporale|temperatura"],
+    ["Town and country", "paese|campagna|regione|natura"],
+    ["The future", "futuro|sogno|progetto|sperare"],
+    ["Remembering", "ricordare|dimenticare|mentre|crescere|luce"],
+    ["On the telephone", "pronto/a|forse|provare"]] },
+  tenses: { t: "Free time, sport and the body", l: [
+    ["Free time", "tempo libero|passatempo|musica|canzone|televisione|videogioco|ballare"],
+    ["Sport", "sport|calcio|tennis|nuoto|pallacanestro|pallavolo|squadra|partita|stadio|piscina|nuotare|vincere|correre|camminare"],
+    ["Making plans", "incontrare|supermercato|quindi|però"],
+    ["The body", "testa|mano|braccio|gamba|piede|ginocchio|schiena|occhio|orecchio|bocca|naso|dente|faccia|capelli|corpo"],
+    ["At the doctor's", "medico|dolore|incidente|forte|debole|sollevare|medicina|ricetta|compressa|dentista"],
+    ["More of the body", "dito|spalla|collo|pelle|sangue|osso"]] },
+  neg: { t: "School subjects and homework", l: [
+    ["At school", "intervallo|mensa|alunno|compagno di classe|gita scolastica|regola"],
+    ["Subjects", "materia|matematica|scienze|storia|geografia|arte|informatica|educazione fisica"],
+    ["In your bag", "quaderno|matita|gomma|lavagna|astuccio|orario|uniforme"],
+    ["Homework and exams", "compiti|esame|voto|imparare|spiegare|strano/a"]] },
+  comp: { t: "Clothes and shopping", l: [
+    ["Shops", "mercato|panetteria|macelleria|farmacia|libreria|vendere"],
+    ["Clothes", "maglietta|pantaloni|gonna|giacca|cappotto|cappello|calzini"],
+    ["Paying and measuring", "taglia|saldi|sconto|cassa|carta di credito|risparmiare|metro"],
+    ["Better and worse", "migliore|peggiore|bravo/a|testardo/a|generoso/a|egoista"],
+    ["What it is like", "pulito/a|sporco/a|pieno/a|vuoto/a"]] },
+  si: { t: "House and home", l: [
+    ["Rooms and parts of a house", "soggiorno|camera da letto|piano|scala|ascensore|cortile|muro|tetto|pavimento"],
+    ["Furniture and comfort", "divano|armadio|cuscino|coperta|asciugamano|cassetto|doccia"],
+    ["Machines and heating", "riscaldamento|lavatrice|forno|energia"],
+    ["Renting", "affitto|affittare|trasferirsi|rumoroso/a|tranquillo/a"],
+    ["Everyday actions", "sentirsi|usare|accorgersi"]] },
+  imper: { t: "Finding the way, and health", l: [
+    ["Directions", "a destra|a sinistra|sempre dritto|incrocio|semaforo|cartina"],
+    ["Places to look for", "piazza|via|ponte|castello|parco|banca|posta|chiesa|museo"],
+    ["Not feeling well", "salute|malato/a|sano/a|febbre|tosse|raffreddore|influenza|gola|stomaco|dieta"],
+    ["Instructions", "mostrare|evitare|consigliare"]] },
+  confused: { t: "Feelings, and words that look alike", l: [
+    ["How you feel", "arrabbiato/a|nervoso/a|preoccupato/a|sicuro/a|orgoglioso/a|geloso/a|deluso/a|spaventato/a|imbarazzato/a"],
+    ["What moves you", "gioia|paura|sorpresa|cuore|ridere|piangere"],
+    ["Useful phrases", "ho paura|ho bisogno di|ho voglia di"],
+    ["Reading", "biblioteca|rivista"],
+    ["Actions", "restituire|prestare|sembrare|raggiungere"],
+    ["Free or busy", "occupato/a|aperto/a|chiuso/a"]] },
+  rel: { t: "Music, books and the arts", l: [
+    ["Music and theatre", "concerto|chitarra|pianoforte|teatro|cantare"],
+    ["Books and stories", "romanzo|raccontare|notizia"],
+    ["Art", "statua|mostra|opera"],
+    ["Actions", "rompere|riparare|vero/a"]] },
+  subj: { t: "Work and plans", l: [
+    ["People and their jobs", "avvocato|ingegnere|infermiere|infermiera|commesso|commessa|cuoco|meccanico|idraulico|poliziotto|contadino"],
+    ["Working life", "mestiere|professione|azienda|fabbrica|stipendio|carriera|colloquio|esperienza|volontariato"],
+    ["Hopes", "riuscire|accettare|benché|finché"]] },
+  subjuse: { t: "Opinions", l: [
+    ["Agreeing and disagreeing", "secondo me|sono d'accordo|non sono d'accordo|hai ragione|opinione|idea|non importa|credere"],
+    ["Joining an argument together", "infatti|purtroppo|oppure|anche se|poiché|dunque|comunque"],
+    ["Giving both sides", "per esempio|da una parte|dall'altra parte|a causa di"],
+    ["What is useful", "utile|inutile|pericoloso/a"]] },
+  cond: { t: "The environment and the wider world", l: [
+    ["The planet", "ambiente|mondo|terra|aria|pianeta|clima|foresta|risorsa"],
+    ["Problems and answers", "inquinamento|inquinare|rifiuti|sprecare|riciclare|riciclaggio|plastica|cambiamento climatico|proteggere"],
+    ["Society", "governo|legge|diritto|società|cittadino|elezione|sciopero|disoccupazione|immigrazione|povertà|guerra|pace"]] },
+  passive: { t: "History and discovery", l: [
+    ["Ancient sites", "scavo|tempio|rovine|marmo|bronzo|scoperta|scoprire|salvare"],
+    ["Rulers and wars", "re|impero|imperatore|soldato|battaglia"],
+    ["Buildings and disasters", "terremoto|vulcano|pietra"]] },
+  irr: { t: "Nature and stories", l: [
+    ["The landscape", "fiume|collina|bosco|albero|erba|foglia|sabbia|onda"],
+    ["The sky", "cielo|luna|stella|fuoco"],
+    ["On the farm", "mucca|pecora|maiale|coniglio"]] }
+};

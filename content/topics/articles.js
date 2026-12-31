@@ -106,7 +106,7 @@ function why(n, kind) {
 }
 
 const SENT = [
-  ['Vivo ___ Italia.', 'in', 'I live in Italy.', 'Countries take in, without an article: in Italia, in Francia.', 'c'],
+  ['Vivo ___ Italia.', 'in', 'I live in Italy.', 'For a country, both "to" and "in" are {in}, without an article: in Italia, in Francia.', 'c'],
   ['Vado ___ Roma domani.', 'a', 'I am going to Rome tomorrow.', 'Towns take a for both "to" and "in": a Roma, a Milano.', 'c'],
   ['Il libro ___ professore è sul tavolo.', 'del', "The professor's book is on the table.", 'Possession is shown with di; di + il = del.', 'c'],
   ['Sono ___ Londra.', 'di', 'I am from London.', 'Origin from a town is shown with di: sono di Londra.', 'c'],
@@ -116,21 +116,21 @@ const SENT = [
   ['I libri sono ___ zaino.', 'nello', 'The books are in the rucksack.', 'zaino takes lo, and in + lo = nello.', 'c'],
   ['Mangiamo ___ ristorante.', 'al', 'We are eating at the restaurant.', 'a shows being at a place; a + il = al.', 'c'],
   ['Una tazza ___ caffè, per favore.', 'di', 'A cup of coffee, please.', 'Contents are shown with di, with no article here: una tazza di caffè.', 'c'],
-  ['Telefono ___ amica.', "all'", 'I am phoning my friend (f).', "telefonare takes a for the person called. amica begins with a vowel, so a + l' = all'.", 'c'],
+  ['Telefono ___ amica.', "all'", 'I am phoning my friend (f).', "In Italian you telephone {a} (\"to\") someone. Amica begins with a vowel, so {a} + l' = all'.", 'c'],
   ['Questa è la casa ___ miei genitori.', 'dei', "This is my parents' house.", 'Possession is shown with di; di + i = dei (i miei genitori).', 'c'],
   ['Gli studenti sono ___ aula.', "nell'", 'The pupils are in the classroom.', "aula is feminine but begins with a vowel, so in + l' = nell'.", 'c'],
   ['Scrivo una lettera ___ professoressa.', 'alla', 'I am writing a letter to the (female) teacher.', 'The person written to takes a; a + la = alla.', 'c'],
   ['Il quadro è ___ parete.', 'sulla', 'The picture is on the wall.', 'su + la = sulla.', 'c'],
   ['Vengo ___ Francia.', 'dalla', 'I come from France.', "After da (from) a country normally keeps its article: dalla Francia, dall'Italia.", 'c'],
-  ['Vado ___ macchina.', 'in', 'I am going by car.', 'Means of transport take in with no article: in macchina, in treno. The exception is a piedi (on foot).', 'c'],
-  ['Ho bisogno ___ aiuto.', 'di', 'I need help.', 'The expression avere bisogno takes di.', 'c'],
+  ['Vado ___ macchina.', 'in', 'I am going by car.', '"By" with a means of transport is {in}, without an article: in macchina, in treno. The exception is {a piedi}, on foot.', 'c'],
+  ['Ho bisogno ___ aiuto.', 'di', 'I need help.', '"To need" is avere bisogno di, literally "to have need of".', 'c'],
   ['Il libro è ___ scaffale.', 'sullo', 'The book is on the shelf.', 'scaffale begins with s + consonant, so lo; su + lo = sullo.', 'e'],
   ["Quest'estate andiamo ___ mare.", 'al', 'We are going to the seaside this summer.', 'andare al mare is a fixed expression: a + il = al.', 'e'],
   ['La lezione inizia ___ nove.', 'alle', 'The lesson starts at nine.', "Clock times use a + le (the hours are feminine plural): alle nove. One o'clock is all'una.", 'e'],
   ['Siamo ___ Stati Uniti.', 'negli', 'We are in the United States.', 'Stati begins with s + consonant and is plural, so gli; in + gli = negli.', 'e'],
   ['Il dolce ___ nonna è buonissimo.', 'della', "Grandmother's cake is delicious.", 'Possession is shown with di; di + la = della.', 'e'],
   ['Torno ___ lavoro alle sei.', 'dal', 'I come back from work at six.', 'da means "from"; da + il = dal.', 'e'],
-  ['Il professore parla ___ studenti.', 'agli', 'The teacher is speaking to the pupils.', 'parlare takes a for the person spoken to; a + gli = agli.', 'e'],
+  ['Il professore parla ___ studenti.', 'agli', 'The teacher is speaking to the pupils.', 'You speak {a} ("to") someone, and studenti takes gli: {a} + gli = agli.', 'e'],
   ['Il rumore viene ___ aeroporto.', "dall'", 'The noise comes from the airport.', "aeroporto begins with a vowel, so da + l' = dall'.", 'e'],
   ['Metto il formaggio ___ frigorifero.', 'nel', 'I put the cheese in the fridge.', 'in + il = nel.', 'e']
 ];

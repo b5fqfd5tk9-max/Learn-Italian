@@ -209,7 +209,7 @@ function makeItem(id) {
     const set = p[1], n = dn(p[2]), num = p[3]; if (!n || (set !== 'q' && set !== 'b')) return null;
     const m = set === 'q' ? QM : BM, a = defArt(n, num), f = join(m[a], shown(n, num));
     const opts = () => { const wr = uniq(AORDER.map(x => join(m[x], shown(n, num)))).filter(x => x !== f); return [f].concat(sample(wr, 3)); };
-    return { id, kind: 'demonstrative', prompt: (set === 'q' ? 'quello' : 'bello') + ' + ' + shown(n, num), gloss: n.en + (num === 'p' ? ' (plural)' : '') + (set === 'q' ? ', that' : ', beautiful'), answers: [f], opts, explain: qbWhy(set, n, num), say: f };
+    return { id, kind: 'demonstrative', prompt: num === 'p' ? 'Make it plural: ' + join(m[defArt(n, 's')], shown(n, 's')) : (set === 'q' ? 'quello' : 'bello') + ' + ' + shown(n, num), gloss: (set === 'q' ? 'that ' : 'beautiful ') + n.en, answers: [f], opts, explain: qbWhy(set, n, num), say: f };
   }
   if (k === 'dq') {
     const set = p[1], n = dn(p[2]), num = p[3]; if (!n || (set !== 'q' && set !== 'b')) return null;
@@ -221,13 +221,13 @@ function makeItem(id) {
     const n = dn(p[1]), num = p[2]; if (!n) return null;
     const kk = kOf(n, num), f = join(QZ[kk], shown(n, num));
     const opts = () => [f].concat(sample([0, 1, 2, 3].filter(x => x !== kk), 3).map(x => join(QZ[x], shown(n, num))));
-    return { id, kind: 'demonstrative', prompt: 'questo + ' + shown(n, num), gloss: n.en + (num === 'p' ? ' (plural)' : '') + ', this', answers: [f], opts,
+    return { id, kind: 'demonstrative', prompt: num === 'p' ? 'Make it plural: ' + join(QZ[kOf(n, 's')], shown(n, 's')) : 'questo + ' + shown(n, num), gloss: 'this ' + n.en, answers: [f], opts,
       explain: shown(n, num) + ' is ' + FLAB[kk] + ', so questo becomes ' + QZ[kk] + '. Questo has four endings, like alto.', say: f };
   }
   if (k === 'pr') {
     const kk = +p[2], z = p[1] === 'z'; if (kk < 0 || kk > 3) return null;
     const f = (z ? QZ : QP)[kk];
-    return { id, kind: 'pronoun', prompt: (z ? 'this one' : 'that one') + ' (' + FLAB[kk] + ')', answers: [f], opts: () => (z ? QZ : QP).slice(), explain: 'As a pronoun, ' + (z ? 'questo' : 'quello') + ' has the four forms ' + (z ? QZ : QP).join(', ') + '.', say: f };
+    return { id, kind: 'pronoun', prompt: (kk > 1 ? (z ? 'these ones' : 'those ones') : z ? 'this one' : 'that one') + ' (' + FLAB[kk].split(' ')[0] + ')', answers: [f], opts: () => (z ? QZ : QP).slice(), explain: 'As a pronoun, ' + (z ? 'questo' : 'quello') + ' has the four forms ' + (z ? QZ : QP).join(', ') + '.', say: f };
   }
   if (k === 'tp') {
     const pi = +p[1], kk = +p[2]; if (!P[pi]) return null;
