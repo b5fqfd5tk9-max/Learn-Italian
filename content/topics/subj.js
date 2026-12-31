@@ -25,7 +25,7 @@ TOPICS['subj'] = {
 <li>After <i lang="it">che</i> following verbs of opinion, doubt, wish or feeling (<i lang="it">penso che, credo che, voglio che, spero che, è importante che</i>). The page on the subjunctive after opinion and desire practises this.</li>
 <li>With the present of the main verb, the present subjunctive follows (<i lang="it">penso che venga</i>). With a past main verb or a conditional, the imperfect follows (<i lang="it">volevo che venisse, vorrei che tu venissi</i>).</li>
 <li>The imperfect subjunctive is also used after <i lang="it">se</i> in unlikely or impossible conditions (<i lang="it">se avessi tempo, viaggerei</i>), practised on the page for conditional sentences.</li>
-<li>The Lei command is the present subjunctive (<i lang="it">parli!, venga!</i>).</li>
+<li>The Lei imperative is the present subjunctive (<i lang="it">parli!, venga!</i>).</li>
 </ul>` },
     { h: `Pronunciation`, html: `
 <ul>

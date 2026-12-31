@@ -6,7 +6,7 @@ TOPICS['possdem'] = {
   sections: [
     { h: `Possessive adjectives`, html: `
 <ul>
-<li><i lang="it">mio</i> (my), <i lang="it">tuo</i> (your, one person, informal), <i lang="it">suo</i> (his, her, its; also "your" for one person addressed as <i lang="it">Lei</i>, then often written <i lang="it">Suo</i>), <i lang="it">nostro</i> (our), <i lang="it">vostro</i> (your, several people), <i lang="it">loro</i> (their).</li>
+<li><i lang="it">mio</i> (my), <i lang="it">tuo</i> (your, singular, informal), <i lang="it">suo</i> (his, her, its; also "your" for one person addressed as <i lang="it">Lei</i>, then often written <i lang="it">Suo</i>), <i lang="it">nostro</i> (our), <i lang="it">vostro</i> (your, plural), <i lang="it">loro</i> (their).</li>
 <li>They have four forms like <i lang="it">alto</i>: <i lang="it">mio, mia, miei, mie; tuo, tua, tuoi, tue; suo, sua, suoi, sue; nostro, nostra, nostri, nostre; vostro, vostra, vostri, vostre</i>. <i lang="it">Loro</i> never changes.</li>
 <li>The form agrees with the <strong>thing owned</strong>, not with the owner. <i lang="it">Suo</i> therefore means "his" or "her": <i lang="it">sua madre</i> is his mother or her mother, and <i lang="it">il suo libro</i> is his book or her book. Context decides, or <i lang="it">di lui</i> and <i lang="it">di lei</i> can be added.</li>
 </ul>` },

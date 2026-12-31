@@ -166,7 +166,7 @@ const UND = QE.understand(document.getElementById('understand'), [
   "What can the future express when speaking about the present, as in \"sarà a casa\"?",
   "Probability: he is probably at home",
   [
-   "A command",
+   "An imperative",
    "A past event",
    "A wish"
   ],

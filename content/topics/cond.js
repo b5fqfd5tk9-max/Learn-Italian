@@ -125,7 +125,7 @@ QE.sbank({ understand: [
   [
    "A real condition about the future",
    "An impossible condition in the past",
-   "A command"
+   "An imperative"
   ],
   "A polite wish or advice uses the second type: se + the imperfect subjunctive, with the conditional in the main clause."
  ],
@@ -179,7 +179,7 @@ QE.models(document.getElementById('models'), [
  [
   "Se {avessi studiato}, ora {saresti} più tranquillo.",
   "If you had studied, you would be calmer now.",
-  "The two parts can be mixed: a past condition and a present result."
+  "The two halves can be mixed: a past condition and a present result."
  ]
 ]);
 QE.reading(document.getElementById('reading'), {

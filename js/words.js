@@ -39,11 +39,11 @@ const Words = (function () {
   const link = (id, text) => h('button', { type: 'button', class: 'tlink', onclick: () => page(id) }, text);
   /* {word} is the language, [term] is grammar: a link if the term has a page. Plain words such as "feminine" are links too. */
   function explain(s) {
-    const out = h('span'); String(s).split(/(\{[^}]*\}|\[[^\]]*\])/).forEach(p => {
-      if (!p) return; const x = p.slice(1, -1); if (p[0] === '{') return out.append(h('i', { lang: LANG, text: x })); if (p[0] === '[') return out.append(find(x) ? link(find(x), x) : h('b', { text: x }));
+    const out = h('span'); Lesson.proper(s).split(/(\{[^}]*\}|\[[^\]]*\])/).forEach(p => {
+      if (!p) return; const x = p.slice(1, -1); if (p[0] === '{') return out.append(h('i', { lang: LANG, text: x })); if (p[0] === '[') return out.append(find(x) ? link(find(x), x) : h('b', { class: 'gt', text: x }));
       p.split(/\b(masculine|feminine|neuter|plural)\b/).forEach(q => out.append(find(q) && /^[a-z]+$/.test(q) ? link(find(q), q) : q));
     });
-    return out;
+    return Lesson.tint(out);
   }
   const upper = s => s.replace(/^([[{]?)([a-z])/, (m, a, b) => a === '{' ? m : a + b.toUpperCase());
 
@@ -120,5 +120,5 @@ const Words = (function () {
       T.step ? h('p', { class: 'meta' }, 'Taught in the course: ', session ? A.stepTitle(T.step) : h('a', { href: '#/step/' + T.step, text: A.stepTitle(T.step) }), '.') : T.later ? h('p', { class: 'meta', text: T.later }) : null].filter(Boolean);
   }
   const setup = a => { A = a; h = QE.h; document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!$('over').hidden) { e.preventDefault(); back(); } else if (!$('word').hidden) { e.preventDefault(); close(true); } }); };
-  return { setup, line, rows, close, shut, page, body, drawn, back, explain, find, get from() { return from; } };
+  return { setup, line, rows, close, shut, page, body, drawn, back, explain, find, link, get from() { return from; } };
 })();

@@ -26,6 +26,26 @@ const Lesson = (function () {
   function rich(s) { const out = h('span'); String(s).split(/(\*[^*]+\*)/).forEach(p => { if (p) out.append(p[0] === '*' && p.length > 2 ? word(whole(p.slice(1, -1))) : whole(p)); }); return out; }
   const plain = s => String(s).replace(/\*/g, '');
 
+  /* ---------- the proper terms, in colour ---------- */
+  /* The notes of js/why.js and js/explain.js say who a form is for with its pronoun, [io] form. Shown to the learner it is the first person singular (io). */
+  const NTH = ['first person singular', 'second person singular', 'third person singular', 'first person plural', 'second person plural', 'third person plural'];
+  const WHO = {}; ['io|ja', 'tu|ty', 'lui / lei|on / ona', 'noi|my', 'voi|wy', 'loro|oni / one'].forEach((l, i) => l.split('|').forEach(w => { WHO[w] = '[' + NTH[i] + '] ({' + w + '})'; })); WHO.Lei = 'formal [' + NTH[2] + '] ({Lei})';
+  Object.keys(WHO).filter(w => w !== 'Lei').forEach(w => { WHO[w[0].toUpperCase() + w.slice(1)] = WHO[w].replace(/[a-z]/, c => c.toUpperCase()); });   // at the start of a note
+  const who = '(?:' + Object.keys(WHO).join('|') + ')', each = s => s.replace(/[[\]]/g, '').split(/(, | or )/).map(w => WHO[w] || w).join('');
+  const PROPER = [[new RegExp('\\[(' + who + ')\\] \\[command\\]|\\[(' + who + ') command\\]', 'g'), (m, a, b) => WHO[a || b] + ' of the [imperative]'], [/\[command\]/g, () => '[imperative]'], [new RegExp('(\\[' + who + '(?:, ' + who + ')*(?: or ' + who + ')?\\](?: or \\[' + who + '\\])*) form\\b', 'g'), (m, a) => each(a)]];
+  /* The same in plain sentences: the tu form, the negative tu imperative. */
+  const PLAIN = [[new RegExp('\\b([Tt]he) (lui / lei / Lei|' + who + ') form\\b', 'g'), (m, t, w) => t + ' ' + (WHO[w] || '[' + NTH[2] + '] ({' + w + '})').replace(/[[\]]/g, '')], [new RegExp('\\b([Tt]he|affirmative|short) ((?:negative |affirmative |short )?)(' + who + ') imperative\\b(?! ending)', 'g'), (m, t, n, w) => t + ' ' + n + (w === 'Lei' ? 'formal imperative ({Lei})' : 'imperative of the ' + WHO[w].replace(/[[\]]/g, ''))]];
+  const proper = s => PROPER.reduce((t, x) => t.replace(x[0], x[1]), String(s));
+  /* Colours every grammar term inside el, except in foreign words and links. With link, the first mention of a term that has a page of its own opens it. */
+  const GT = new RegExp('\\b(' + ['(?:first|second|third)(?: and (?:first|second|third))? persons? (?:singular|plural)', '(?:first|second|third) persons?(?: of the (?:singular|plural))?', '(?:in)?direct objects?(?: pronouns?)?', '(?:subject|object|reflexive|relative|stressed) pronouns?', '(?:in)?definite articles?', '(?:past |present |imperfect |pluperfect )?(?:subjunctive|participles?|conditional)', '(?:present |future )?(?:perfect tense|tense)', '(?:formal |informal |negative )?imperatives?',
+    'passato (?:prossimo|remoto)', 'imperfect', 'pluperfect', 'future perfect', 'present indicative', 'indicative', 'infinitives?', 'gerunds?', 'auxiliar(?:y|ies)', 'conjugations?', 'finite', 'nominative', 'accusative', 'instrumental', 'genitive', 'vocative', 'dative', 'locative', 'masculine', 'feminine', 'neuter', 'singular', 'plural', 'animate', 'inanimate', 'adjectives?', 'adverbs?', 'prepositions?', 'conjunctions?', 'possessives?', 'demonstratives?', 'comparative', '(?:absolute )?superlative', 'cardinal numbers?', 'ordinal(?: numbers?)?', 'reflexive', 'impersonal', 'passive', 'agent', 'subjects?', 'cases?'].join('|') + ')\\b', 'gi');
+  function tint(el, link) {
+    const used = new Set(), walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), all = []; while (walk.nextNode()) all.push(walk.currentNode);
+    all.forEach(n => { const up = n.parentElement; if (up && up.closest('i, button, a, .gt, .term, [lang]:not(html):not([lang^="en"])')) return; const t = n.nodeValue; GT.lastIndex = 0; if (!GT.test(t)) return; GT.lastIndex = 0;
+      const out = document.createDocumentFragment(); let at = 0; t.replace(GT, (m, x, i) => { out.append(t.slice(at, i)); at = i + m.length; const id = link && (Words.find(m) || Words.find(m.replace(/s$/, ''))); if (id && !used.has(id)) { used.add(id); out.append(Words.link(id, m)); } else out.append(h('b', { class: 'gt', text: m })); }); out.append(t.slice(at)); n.replaceWith(out); });
+    return el;
+  }
+
   /* ---------- explanations ---------- */
   /* An explanation is a plain English sentence with words of the language in it. They are found and marked, so that Italian a or Polish to is never read as
      English. {x} in the text marks a word by hand, [x] a grammar term. Words that are also English are marked only where English could not have them. */
@@ -46,7 +66,8 @@ const Lesson = (function () {
   let names = null;
   const terms = () => names || (names = new RegExp('\\b(' + Object.values(TERMS).flatMap(t => [t.name].concat(t.also || [])).filter(n => n.length > 5 && /^[A-Za-z ]+$/.test(n)).sort((a, b) => b.length - a.length).join('|') + ')\\b', 'i'));
   /* bare: no links, for a place where a press must not open anything. */
-  function note(s, bare) {
+  function note(s, bare) { const out = marks(PLAIN.reduce((t, x) => t.replace(x[0], x[1]), String(s)), bare); return bare ? out : tint(out); }
+  function marks(s, bare) {
     const out = h('span'), used = new Set();
     const english = t => { while (t) { const m = !bare && t.match(terms()), id = m && Words.find(m[0]); if (!m) { out.append(t); return; } const a = m.index; out.append(t.slice(0, a)); if (id && !used.has(id)) { used.add(id); out.append(Words.explain('[' + m[0] + ']')); } else out.append(m[0]); t = t.slice(a + m[0].length); } };
     let skip = false;
@@ -70,7 +91,7 @@ const Lesson = (function () {
 
   /* ---------- the pages of a step ---------- */
   const of = key => LESSONS[key] || [];
-  const body = p => p.body.map(b => b.p ? h('p', {}, rich(b.p)) : h('div', { class: 'nt' }, h('table', {}, b.head ? h('thead', {}, h('tr', {}, b.head.map(x => h('th', { scope: 'col' }, rich(x))))) : null, h('tbody', {}, b.rows.map(r => h('tr', {}, r.map(x => h('td', {}, rich(x)))))))));
+  const body = p => [...tint(h('div', {}, p.body.map(b => b.p ? h('p', {}, rich(b.p)) : h('div', { class: 'nt' }, h('table', {}, b.head ? h('thead', {}, h('tr', {}, b.head.map(x => h('th', { scope: 'col' }, rich(x))))) : null, h('tbody', {}, b.rows.map(r => h('tr', {}, r.map(x => h('td', {}, rich(x)))))))))), true).children];
   /* The questions of a page, in the shape that the session asks. */
   const asks = p => p.ask.map(a => ({ prompt: plain(a.q), rich: a.q, answers: [plain(a.right)], choices: [a.right].concat(a.wrong).map(plain), explain: a.why, stars: true, kind: 'understand', lang: tongue([a.right].concat(a.wrong)) }));
   const tongue = l => l.every(x => (plain(x).match(/[A-Za-z\u00c0-\u017e]+/g) || ['.']).every(w => w !== '.' && knows(w))) ? LANG : 'en-GB';
@@ -83,5 +104,5 @@ const Lesson = (function () {
   }
   /* All the pages of a step, one under another as folds: the page numbered `open` is open. */
   const folds = (key, open) => of(key).map((p, i) => { const d = h('details', { class: 'fold' }, h('summary', { text: p.t }), h('div', { class: 'notes' }, body(p))); d.open = i === open; return d; });
-  return { of, body, asks, best, folds, rich, note, plain };
+  return { of, body, asks, best, folds, rich, note, plain, tint, proper, NTH };
 })();

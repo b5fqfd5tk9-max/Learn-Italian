@@ -62,7 +62,7 @@ const Why = (function () {
     return p && T ? '[' + person(r) + '] form of the [' + NAME[r.T] + ']' : p ? '[' + person(r) + '] form' : '[' + NAME[r.T] + ']';
   }
   /* The tense a question asks for, where its id says so; otherwise only what the answer itself could be. */
-  const command = (t, it) => t === 'imper' || (t === 'neg' && /command/i.test(it.explain || ''));
+  const command = (t, it) => t === 'imper' || (t === 'neg' && /command|imperative/i.test(it.explain || ''));
   function wanted(t, it, A) {
     const p = String(it.id || '').split(':'), T = t === 'present' ? 'pres' : t === 'impf' ? { i: 'impf', f: 'fut', c: 'cond' }[p[1]] : t === 'subj' ? { sp: 'cj', si: 'ci' }[p[0]] : command(t, it) ? 'imp' : t === 'irr' ? { pr: 'pres', rm: 'prem', tf: 'prem', pp: 'ptc' }[p[0]] : '';
     const cue = (it.prompt || '').match(/(?:\(|^|che )(io|tu|lui|lei|noi|voi|loro)\b/i), n = cue ? { io: 0, tu: 1, lui: 2, lei: 2, noi: 3, voi: 4, loro: 5 }[cue[1].toLowerCase()] : -1;
@@ -227,8 +227,8 @@ const Why = (function () {
   }
   function show(s) {
     if (!s) return ''; const p = QE.h('p', { class: 'why-note' });
-    s.split(/(\{[^}]*\}|\[[^\]]*\])/).forEach(x => { if (x) p.append(/^[{[]/.test(x) ? QE.h('b', { class: 'term', lang: x[0] === '{' ? 'it' : null, text: x.slice(1, -1) }) : x); });
-    return p;
+    Lesson.proper(s).split(/(\{[^}]*\}|\[[^\]]*\])/).forEach(x => { if (x) p.append(/^[{[]/.test(x) ? QE.h(x[0] === '{' ? 'i' : 'b', { class: x[0] === '{' ? 'fw' : 'term', lang: x[0] === '{' ? 'it' : null, text: x.slice(1, -1) }) : x); });
+    return Lesson.tint(p);
   }
   return { note, sentence, show, data, NAME, ART, asked: (t, it) => wanted(t, it, it.answers.flatMap(a => readings(a.replace(/[.!?]+$/, "")))), readings };
 })();
