@@ -16,8 +16,8 @@ TOPICS['neg'] = {
 <li>Object, indirect and combined pronouns come <strong>before</strong> a conjugated verb, and <i lang="it">non</i> comes before them: <i lang="it">non li ho visti; glielo dà; l'ho visto</i>.</li>
 <li>With an <strong>infinitive</strong> they attach to the end, and the infinitive loses its final <i lang="it">-e</i>: <i lang="it">voglio vederlo; vado a comprarla; non posso dirtelo</i>. With a modal verb they may instead go before it (<i lang="it">lo voglio vedere</i>), but the attached form is the one to learn first.</li>
 <li>With a <strong>gerund</strong> they attach to the end: <i lang="it">vedendolo, ha sorriso</i>.</li>
-<li>With an <strong>affirmative imperative</strong> (tu, noi, voi) they attach to the end: <i lang="it">dammelo!; facciamolo!; fallo!</i> The negative tu command is <i lang="it">non</i> + infinitive, and the pronoun attaches or goes first: <i lang="it">non farlo!</i> or <i lang="it">non lo fare!</i></li>
-<li>The formal (Lei) command is a subjunctive form, and the pronoun goes <strong>before</strong>: <i lang="it">lo faccia!</i></li>
+<li>With an <strong>affirmative imperative</strong> (tu, noi, voi) they attach to the end: <i lang="it">dammelo!; facciamolo!; fallo!</i> The negative tu imperative is <i lang="it">non</i> + infinitive, and the pronoun attaches or goes first: <i lang="it">non farlo!</i> or <i lang="it">non lo fare!</i></li>
+<li>The formal (Lei) imperative is a subjunctive form, and the pronoun goes <strong>before</strong>: <i lang="it">lo faccia!</i></li>
 </ul>` },
   ],
   run: function (QE, document) {
@@ -34,10 +34,10 @@ nm || c || Non è ___ difficile. ||  || It is not at all difficult. || affatto |
 nm || c || Non ho ___ un euro. ||  || I do not have even one euro. || neanche/nemmeno/neppure || mai|niente|nessuno || Non ... neanche (or nemmeno, neppure) means "not even".
 nm || c || Non vado ___ in palestra. ||  || I never go to the gym. || mai || niente|nessuno|né || Non ... mai means "never".
 nm || e || Non ho ___ mangiato niente oggi. ||  || I have not eaten anything yet today. || ancora || nessuno|affatto|né || Non ho ancora mangiato niente: ancora goes between the auxiliary and the participle, and niente follows the participle.
-ng || e || Non ___! || (tu, mangiare) || Do not eat! (to one person you call tu) || mangiare || mangia|mangi|mangiate || The negative command to one person you call tu uses non + the infinitive.
-ng || e || Non ___ in ritardo! || (voi, arrivare) || Do not arrive late! (to several people) || arrivate || arrivare|arrivi|arriva || The negative command to voi is the same as the ordinary voi form: non arrivate.
-ng || e || Non ___ tardi! || (Lei, tornare) || Do not come back late! (formal) || torni || tornare|torna|tornate || The formal negative command is non + the Lei form, which is the present subjunctive: non torni.
-ng || e || Non ___ qui! || (noi, fumare) || Let us not smoke here! || fumiamo || fumare|fumate|fumi || The negative command for noi is non + the noi form: non fumiamo.
+ng || e || Non ___! || (tu, mangiare) || Do not eat! (to one person you call tu) || mangiare || mangia|mangi|mangiate || The negative imperative to one person you call tu uses non + the infinitive.
+ng || e || Non ___ in ritardo! || (voi, arrivare) || Do not arrive late! (to several people) || arrivate || arrivare|arrivi|arriva || The negative imperative to voi is {non} and the second person plural of the present: non arrivate.
+ng || e || Non ___ tardi! || (Lei, tornare) || Do not come back late! (formal) || torni || tornare|torna|tornate || The formal negative imperative is non + the Lei form, which is the present subjunctive: non torni.
+ng || e || Non ___ qui! || (noi, fumare) || Let us not smoke here! || fumiamo || fumare|fumate|fumi || The negative imperative for noi is non + the noi form: non fumiamo.
 `.trim().split('\n').map(l => l.split(' || ').map(x => x.trim()));
 // word order: [group, English, right sentence, wrong 1, wrong 2, wrong 3, explanation]
 const WO = [
@@ -49,16 +49,16 @@ const WO = [
   ['n', 'I have not eaten anything.', 'Non ho mangiato niente.', 'Non ho niente mangiato.', 'Niente non ho mangiato.', 'Non niente ho mangiato.', 'Niente follows the participle, and non goes before the auxiliary.'],
   ['n', 'She never says anything.', 'Non dice mai niente.', 'Dice non mai niente.', 'Non mai dice niente.', 'Mai non dice niente.', 'With two negative words, mai comes first, then niente, and non goes before the verb.'],
   ['p', 'I want to see it. (the film)', 'Voglio vederlo.', 'Voglio lo vedere.', 'Voglio vedere lo.', 'Lo voglio vederlo.', 'The pronoun attaches to the end of the infinitive, which loses its final -e: vederlo.'],
-  ['p', 'Give it to me! (to one person you call tu)', 'Dammelo!', 'Dallo mi!', 'Dami lo!', 'Mi lo da!', 'With an affirmative tu command, the pronouns attach to the end in the order indirect then direct (me + lo), and the m doubles after da’: dammelo.'],
-  ['p', 'Do not do it! (to one person you call tu)', 'Non farlo!', 'Non fare lo!', 'Non fa lo!', 'Non lo fa!', 'The negative tu command is non + infinitive, and the pronoun attaches to the infinitive: farlo (non lo fare is also possible).'],
-  ['p', 'Do it! (formal, to Lei)', 'Lo faccia!', 'Faccialo!', 'Facciolo!', 'Fallo!', 'The formal command is a subjunctive form, and the pronoun goes before it: lo faccia.'],
+  ['p', 'Give it to me! (to one person you call tu)', 'Dammelo!', 'Dallo mi!', 'Dami lo!', 'Mi lo da!', 'With an affirmative tu imperative, the pronouns attach to the end in the order indirect then direct (me + lo), and the m doubles after da’: dammelo.'],
+  ['p', 'Do not do it! (to one person you call tu)', 'Non farlo!', 'Non fare lo!', 'Non fa lo!', 'Non lo fa!', 'The negative tu imperative is non + infinitive, and the pronoun attaches to the infinitive: farlo (non lo fare is also possible).'],
+  ['p', 'Do it! (formal, to Lei)', 'Lo faccia!', 'Faccialo!', 'Facciolo!', 'Fallo!', 'The formal imperative is a subjunctive form, and the pronoun goes before it: lo faccia.'],
   ['p', 'I have seen him.', 'L’ho visto.', 'Ho visto lo.', 'Ho lo visto.', 'Visto l’ho.', 'The pronoun goes before the auxiliary and lo becomes l’ before ho.'],
   ['p', 'She gives it to him.', 'Glielo dà.', 'Lo gli dà.', 'Gli lo dà.', 'Dà glielo.', 'When gli and lo meet, they join into glielo, and the word goes before the verb.'],
-  ['p', 'Let us do it!', 'Facciamolo!', 'Facciamo lo!', 'Faccialo noi!', 'Facciamoci lo!', 'With an affirmative noi command, the pronoun attaches to the end: facciamolo.'],
+  ['p', 'Let us do it!', 'Facciamolo!', 'Facciamo lo!', 'Faccialo noi!', 'Facciamoci lo!', 'With an affirmative noi imperative, the pronoun attaches to the end: facciamolo.'],
   ['p', 'Seeing him, she smiled.', 'Vedendolo, ha sorriso.', 'Lo vedendo, ha sorriso.', 'Vedendo lo, ha sorriso.', 'Vedelo, ha sorriso.', 'The pronoun attaches to the end of a gerund: vedendolo.'],
   ['p', 'I did not see them.', 'Non li ho visti.', 'Non ho li visti.', 'Li non ho visti.', 'Non ho visti li.', 'The pronoun goes before the auxiliary, after non. The participle agrees with li: visti.'],
   ['p', 'I am going to buy it. (the car)', 'Vado a comprarla.', 'Vado a comprare la.', 'Vado a la comprare.', 'Vado comprarla a.', 'The pronoun attaches to the end of the infinitive, which loses its final -e: comprarla.'],
-  ['p', 'Do not tell it to me! (to one person you call tu)', 'Non dirmelo!', 'Non dir me lo!', 'Non mi lo dire!', 'Non dimmelo!', 'The negative tu command is non + infinitive, and the pronouns attach to the infinitive in the order me + lo: dirmelo.']
+  ['p', 'Do not tell it to me! (to one person you call tu)', 'Non dirmelo!', 'Non dir me lo!', 'Non mi lo dire!', 'Non dimmelo!', 'The negative tu imperative is non + infinitive, and the pronouns attach to the infinitive in the order me + lo: dirmelo.']
 ];
 const extra = WO.map((w, i) => ({ id: 'w' + i, type: 'id', lvl: i < 11 ? 'c' : 'e', prompt: 'Choose the correct sentence:  “' + w[1] + '”', answers: [w[2]], choices: [w[2], w[3], w[4], w[5]], explain: w[6], say: w[2] }));
 QE.sbank({ understand: [
@@ -103,26 +103,26 @@ QE.sbank({ understand: [
   "With two negatives, mai comes first, then niente, and non goes before the verb."
  ],
  [
-  "How is the negative tu command formed, and where can the pronoun go?",
+  "How is the negative tu imperative formed, and where can the pronoun go?",
   "non + the infinitive, with the pronoun attached or before: non farlo! or non lo fare!",
   [
-   "non + the tu command: non fallo!",
+   "non + the tu imperative: non fallo!",
    "non + the Lei form: non lo faccia!",
    "non + the noi form: non lo facciamo!"
   ],
-  "The negative tu command is non + infinitive, and the pronoun attaches to the infinitive or goes in front of it."
+  "The negative tu imperative is non + infinitive, and the pronoun attaches to the infinitive or goes in front of it."
  ],
  [
-  "Where do pronouns go with an affirmative tu command and with a Lei command?",
+  "Where do pronouns go with an affirmative tu imperative and with a Lei imperative?",
   "Attached to the end for tu (fallo!), before the verb for Lei (lo faccia!)",
   [
    "Before the verb for both",
    "Attached to the end for both",
    "Before the verb for tu, attached to the end for Lei"
   ],
-  "With an affirmative tu, noi or voi command the pronoun attaches to the end: dammelo!, facciamolo! The Lei command is a subjunctive form, and the pronoun goes before it."
+  "With an affirmative tu, noi or voi imperative the pronoun attaches to the end: dammelo!, facciamolo! The Lei imperative is a subjunctive form, and the pronoun goes before it."
  ]
-], lines: RAW, extra, groups: [['nm', 'Negative words'], ['ng', 'Negative commands']] });
+], lines: RAW, extra, groups: [['nm', 'Negative words'], ['ng', 'Negative imperatives']] });
 QE.models(document.getElementById('models'), [
  [
   "{Non} parlo giapponese.",
@@ -162,7 +162,7 @@ QE.models(document.getElementById('models'), [
  [
   "{Dammelo}, per favore!",
   "Give it to me, please!",
-  "With an affirmative command the pronouns attach: da' + mi + lo gives dammelo."
+  "With an affirmative imperative the pronouns attach: da' + mi + lo gives dammelo."
  ]
 ]);
 QE.reading(document.getElementById('reading'), {
@@ -254,7 +254,7 @@ QE.reading(document.getElementById('reading'), {
     "Telephone the police",
     "Go home"
    ],
-   "Aspettiamolo qui: the pronoun lo joins the end of the command."
+   "Aspettiamolo qui: the pronoun lo joins the end of the imperative."
   ]
  ]
 });
@@ -303,7 +303,7 @@ QE.writing(document.getElementById('writing'), [
    "Non dire niente",
    "Non dire nulla"
   ],
-  "The negative tu command is non + infinitive."
+  "The negative tu imperative is non + infinitive."
  ]
 ]);
 QE.ready();

@@ -12,7 +12,7 @@ const TERMS = (function () {
     impf: { name: 'Imperfect', local: 'imperfetto', job: 'The past as a scene or a habit: what was going on, what used to happen, what things were like.',
       uses: [['A description', 'La casa era molto bella.', 'The house was very beautiful.'], ['A habit', 'Da bambino leggevo sempre.', 'As a child I was always reading.'], ['What was going on', 'Dormivo quando sei arrivato.', 'I was sleeping when you arrived.']], rows: tense('impf', 'parlare', 'prendere'),
       note: 'It is the most regular tense: -avo, -evo, -ivo. Essere is the exception: ero, eri, era, eravamo, eravate, erano.', latin: 'It is the Latin imperfect: amabam has become amavo, and it is used in much the same way.', step: 'impf.a', has: T('impf') },
-    pp: { name: 'Passato prossimo', local: 'passato prossimo', job: 'A completed action in the past: "I ate", "I have eaten". It has two parts, avere or essere and a past participle.',
+    pp: { name: 'Passato prossimo', local: 'passato prossimo', job: 'A completed action in the past: "I ate", "I have eaten". It has two parts: an auxiliary, avere or essere, and a past participle.',
       uses: [['With avere, most verbs', 'Ho mangiato una pizza.', 'I ate a pizza.'], ['With essere, coming, going and being', 'Maria è andata a casa.', 'Maria went home.'], ['With essere, reflexive verbs', 'Mi sono alzato presto.', 'I got up early.']], rows: both('pres'),
       note: 'With essere the participle agrees with the subject: Maria è andata, le ragazze sono andate.', latin: 'Late Latin already had habeo with a participle. The Latin perfect itself lives on in the passato remoto.', step: 'pp.b', has: X('pres') },
     prem: { name: 'Passato remoto', local: 'passato remoto', job: 'A completed action in the past, in written stories and history. In the south, and in Tuscany, it is also spoken.',
@@ -39,7 +39,7 @@ const TERMS = (function () {
     cim: { name: 'Imperfect subjunctive', also: ['pluperfect subjunctive'], local: 'congiuntivo imperfetto', job: 'The subjunctive after a past tense or a conditional, and in imagined conditions after se.',
       uses: [['An imagined condition', 'Se avessi tempo, verrei.', 'If I had time, I would come.'], ['After a past tense', 'Pensavo che fosse tardi.', 'I thought that it was late.']], rows: tense('ci', 'parlare', 'prendere'),
       note: 'With avessi or fossi and a participle it is the pluperfect subjunctive: se avessi saputo, "if I had known".', latin: 'The form comes from the Latin pluperfect subjunctive: amavissem has become amassi.', step: 'subj.b', has: r => T('ci')(r) || X('ci')(r) },
-    imp: { name: 'Command', also: ['imperative'], local: 'imperativo', job: 'Telling or asking someone to do something.',
+    imp: { name: 'Imperative', also: ['command', 'imperative'], local: 'imperativo', job: 'Telling or asking someone to do something.',
       uses: [['To a friend', 'Mangia la pizza!', 'Eat the pizza!'], ['Not to do something: non and the infinitive', 'Non mangiare la pizza!', 'Do not eat the pizza!'], ['With a pronoun at the end', 'Leggilo!', 'Read it!']],
       rows: () => [['', 'parlare', 'prendere'], ['tu', 'parla', 'prendi'], ['Lei', 'parli', 'prenda'], ['noi', 'parliamo', 'prendiamo'], ['voi', 'parlate', 'prendete']],
       note: 'The form for Lei is taken from the subjunctive, and its pronoun goes before it: Mi dica.', latin: 'Parla and prendi go back to imperatives such as ama; the polite form is like the Latin subjunctive in veniat, "let him come".', step: 'imper.a', has: r => r.T === 'imp' },
@@ -73,7 +73,7 @@ const TERMS = (function () {
       note: 'There are exceptions: la mano and la foto are feminine, il problema and il cinema are masculine.', latin: 'The neuter has gone, and most neuter nouns became masculine: vinum has become il vino.', step: 'nouns.a', has: r => r.k === 'n' },
     plural: { name: 'Plural', local: 'plurale', job: 'More than one. Italian changes the last vowel.',
       uses: [['Masculine', 'i libri nuovi', 'the new books'], ['Feminine', 'le case nuove', 'the new houses']],
-      rows: () => [['', 'One', 'Several'], ['-o', 'libro', 'libri'], ['-a, feminine', 'casa', 'case'], ['-e', 'notte', 'notti'], ['-ca', 'amica', 'amiche'], ['no change', 'città', 'città']],
+      rows: () => [['', 'Singular', 'Plural'], ['-o', 'libro', 'libri'], ['-a, feminine', 'casa', 'case'], ['-e', 'notte', 'notti'], ['-ca', 'amica', 'amiche'], ['no change', 'città', 'città']],
       note: 'An h keeps the hard sound: amica, amiche. A few nouns are irregular: uomo, uomini; uovo, uova.', latin: 'Case is like rosae, and libri is like the Latin nominative plural libri. Uova keeps the neuter ova.', step: 'nouns.a', has: r => /plural/.test(r.gr) && /^(n|a|art)$/.test(r.k) },
     adj: { name: 'Adjective', local: 'aggettivo', job: 'A word that describes a noun. It takes the gender and the number of that noun.',
       uses: [['Usually after the noun', 'una casa grande', 'a big house'], ['After essere', 'La pizza è buona.', 'The pizza is good.'], ['A few common ones stand before it', 'una bella città', 'a beautiful city']],
@@ -102,7 +102,7 @@ const TERMS = (function () {
     pronoun: { name: 'Pronouns', also: ['pronoun', 'object pronoun', 'object', 'stressed pronoun', 'subject pronoun'], local: 'pronomi', job: 'Short words that stand for a person or a thing: I, you, him, it, them.',
       uses: [['As the subject, only for stress', 'Io pago, tu mangi.', 'I pay, you eat.'], ['Before the verb', 'Ti amo.', 'I love you.'], ['Stressed, after a preposition', 'Vieni con me?', 'Are you coming with me?']],
       rows: () => [['Subject', 'Before a verb', 'After a preposition'], ['io', 'mi', 'me'], ['tu', 'ti', 'te'], ['lui', 'lo, gli', 'lui'], ['lei', 'la, le', 'lei'], ['noi', 'ci', 'noi'], ['voi', 'vi', 'voi'], ['loro', 'li, le, gli', 'loro']],
-      note: 'The short forms stand just before the verb, but are joined to the end of an infinitive, a gerund or a command: vederlo, dimmi.', latin: 'The pronouns keep more of the Latin cases than any other words: io from ego, me from me, mi from mihi.', step: 'pronouns.a', has: r => r.k === 'pro' || r.k === 'j' || /pronoun/.test(r.gr) && !/relative/.test(r.gr) },
+      note: 'The short forms stand just before the verb, but are joined to the end of an infinitive, a gerund or an imperative: vederlo, dimmi.', latin: 'The pronouns keep more of the Latin cases than any other words: io from ego, me from me, mi from mihi.', step: 'pronouns.a', has: r => r.k === 'pro' || r.k === 'j' || /pronoun/.test(r.gr) && !/relative/.test(r.gr) },
     direct: { name: 'Direct object', local: 'oggetto diretto', job: 'The person or thing that the verb acts on, with no preposition: "I see him", "I read it".',
       uses: [['A noun', 'Leggo il libro.', 'I am reading the book.'], ['A pronoun', 'Lo leggo.', 'I am reading it.']],
       rows: () => [['', 'Pronoun', 'Example'], ['him, it', 'lo', 'lo vedo'], ['her, it', 'la', 'la vedo'], ['them (masculine)', 'li', 'li vedo'], ['them (feminine)', 'le', 'le vedo']],
@@ -114,11 +114,11 @@ const TERMS = (function () {
     relative: { name: 'Relative pronouns', also: ['relative pronoun'], local: 'pronomi relativi', job: 'Words that join a description to a noun: "the book that I read", "the friend with whom I live".',
       uses: [['Che: who, which, that', 'il libro che leggo', 'the book that I am reading'], ['Cui: after a preposition', 'l\'amico con cui abito', 'the friend with whom I live']],
       note: 'Unlike "that" in English, che can never be left out. Il cui, la cui is "whose".', latin: 'They go back to the relative and question words qui, quem, quid and cui, but che does not change for gender or case.', step: 'rel.a', has: says('relative pronoun') },
-    ci: { name: 'Ci', also: ['ci'], local: 'ci', job: 'A small word with two jobs: "us" or "to us", and "there" or "to it".',
+    ci: { name: 'Ci', also: ['ci'], local: 'ci', job: 'A pronoun with two jobs: "us" or "to us", and "there" or "to it".',
       uses: [['Us', 'Ci vede.', 'He sees us.'], ['There', 'Ci vado domani.', 'I am going there tomorrow.'], ['There is, there are', 'C\'è un problema.', 'There is a problem.']],
       note: 'It stands before the verb like the other short pronouns. Ne is its partner for "of it" and "some": ne voglio due, "I want two of them".', latin: 'In the sense of "there" it is usually traced to ecce hic, "here".', step: 'pronouns.b', has: r => /^(ci(?![a-z])|c')/i.test(r.it) },
 
-    preposition: { name: 'Preposition', local: 'preposizione', job: 'A small word before a noun: of, to, from, in, with. Many verbs and phrases want a particular one.',
+    preposition: { name: 'Preposition', local: 'preposizione', job: 'A word that stands before a noun or pronoun: of, to, from, in, with. Many verbs and phrases want a particular one.',
       uses: [['Going to a city: a', 'Vado a Roma.', 'I am going to Rome.'], ['Going to a country: in', 'Vado in Italia.', 'I am going to Italy.'], ['To or at someone\'s: da', 'Vado da Maria.', 'I am going to Maria\'s.']],
       rows: () => [['', 'Preposition', 'Example'], ['of', 'di', 'il libro di Maria'], ['to, at', 'a', 'a casa'], ['from, by', 'da', 'da Roma'], ['in', 'in', 'in Italia'], ['with', 'con', 'con Maria'], ['on', 'su', 'su un tavolo'], ['for', 'per', 'per te']],
       note: 'Most prepositions have several meanings, so they are best learned in phrases.', latin: 'With the cases gone, prepositions do their work: di for the genitive, a for the dative.', step: 'articles.c', has: r => /^\[preposition\]/.test(r.gr) },
@@ -139,7 +139,7 @@ const TERMS = (function () {
       uses: [['With a noun they agree', 'Ho molti libri.', 'I have many books.'], ['With an adjective they do not', 'La casa è molto bella.', 'The house is very beautiful.'], ['Ogni and qualche take the singular', 'ogni giorno', 'every day']],
       note: 'Molto, tanto, troppo and poco change before a noun, but not before an adjective or after a verb.', latin: 'Multus and tantus agree in the same way, and multum is used as an adverb.', later: 'You meet them one at a time, as words.', has: says('quantity word') },
     adverb: { name: 'Adverb', local: 'avverbio', job: 'A word that says how, when, where or how much. It never changes.',
-      uses: [['How', 'Maria canta bene.', 'Maria sings well.'], ['When', 'Domani parto.', 'I am leaving tomorrow.'], ['Often in a compound tense: between the two parts', 'Ho già mangiato.', 'I have already eaten.']],
+      uses: [['How', 'Maria canta bene.', 'Maria sings well.'], ['When', 'Domani parto.', 'I am leaving tomorrow.'], ['Often in a compound tense: between the auxiliary and the participle', 'Ho già mangiato.', 'I have already eaten.']],
       rows: () => [['', 'Adjective', 'Adverb'], ['slow, slowly', 'lento', 'lentamente'], ['easy, easily', 'facile', 'facilmente'], ['good, well', 'buono', 'bene'], ['bad, badly', 'cattivo', 'male']],
       note: 'Most are made from the feminine adjective with -mente. The final -e drops after l or r: facile, facilmente.', latin: 'The ending -mente is the Latin mente, "with a ... mind", which is why the adjective is feminine. Bene and male are unchanged.', later: 'You meet them one at a time, as words.', has: says('adverb') }
   };
@@ -149,5 +149,5 @@ const TERM_GROUPS = [
   ['Other verb forms', ['cj', 'cim', 'imp', 'inf', 'ptc', 'ger', 'passive', 'reflexive']],
   ['Nouns, articles and adjectives', ['noun', 'gender', 'plural', 'adj', 'sup', 'art', 'indef', 'dem', 'possessive']],
   ['Pronouns', ['pronoun', 'direct', 'indirect', 'relative', 'ci']],
-  ['Small words', ['preposition', 'contracted', 'conjunction', 'question', 'negative', 'quantity', 'adverb']]
+  ['Prepositions, conjunctions and adverbs', ['preposition', 'contracted', 'conjunction', 'question', 'negative', 'quantity', 'adverb']]
 ];

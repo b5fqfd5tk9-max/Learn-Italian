@@ -4,7 +4,7 @@
    q:ar:mare|m  il, lo, l', la        q:ai:mare|m  un, uno, una, un'        q:ap:mare|m  i, gli, le        q:pl:mare|m  the plural
    q:pe:parlare:0  which person a form is        q:vf:parlare:0  the form for a person        q:pt:fare  the past participle        q:ax:andare  avere or essere */
 const Quick = (function () {
-  const WHO = ['I', 'you (one friend)', 'he or she', 'we', 'you (several people)', 'they'], ME = ['mi', 'ti', 'si', 'ci', 'vi', 'si'], uniq = l => [...new Set(l)], up = w => w[0].toUpperCase() + w.slice(1), pick = (l, n) => QE.shuffle(l).slice(0, n);
+  const WHO = ['I', 'you (singular)', 'he or she', 'we', 'you (plural)', 'they'], ME = ['mi', 'ti', 'si', 'ci', 'vi', 'si'], uniq = l => [...new Set(l)], up = w => w[0].toUpperCase() + w.slice(1), pick = (l, n) => QE.shuffle(l).slice(0, n);
   /* The kinds of question. step: where each type is taught. */
   const KINDS = [
     { id: 'letters', t: 'Sounds and spelling', d: 'Which sound a spelling has, and how a sound is written' },
@@ -79,7 +79,7 @@ const Quick = (function () {
     const s = w.replace(/[aeiou]$/, ''), b = s.replace(/i$/, ''), l = w === p ? [w + (/[^aeiou]$/.test(w) ? 'i' : ''), s.replace(/[\u00e0\u00e8\u00ec\u00f2\u00f9]$/, '') + 'i', s.replace(/[\u00e0\u00e8\u00ec\u00f2\u00f9]$/, '') + 'e', w + 's', w + 'e'] : [w].concat(/[cg]$/.test(s) ? [s + 'hi', s + 'he', s + 'i', s + 'e'] : /i$/.test(s) ? [s + 'i', s + 'e', b + 'i', b + 'e'] : [s + 'i', s + 'e', s + 'a', s + 'o']);
     return pick(uniq(l).filter(x => x !== p), 3);
   }
-  const ENDS = ['"I" ends in -o.', '"You" (one friend) ends in -i.', '"He" or "she" ends in -a or -e.', '"We" ends in -iamo.', '"You" (several people) ends in -ate, -ete or -ite.', '"They" ends in -no.'];
+  const ENDS = ['the first person singular ends in -o.', 'the second person singular ends in -i.', 'the third person singular ends in -a or -e.', 'the first person plural ends in -iamo.', 'the second person plural ends in -ate, -ete or -ite.', 'the third person plural ends in -no.'];
   const whyPerson = (v, p, f) => v === 'essere' ? 'Essere is irregular: sono, sei, \u00e8, siamo, siete, sono.' : p === 2 && !/[ae]$/.test(f) ? up(f) + ' is irregular: learn it with ' + v + '.' : p === 4 && !/(ate|ete|ite)$/.test(f) ? up(f) + ' is irregular: learn it with ' + v + '.' : f + ': ' + ENDS[p];
 
   function wrongParts(v) {

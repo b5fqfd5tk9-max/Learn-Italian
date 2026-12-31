@@ -192,4 +192,4 @@ a.btn { text-decoration:none; }
 .built, .bank { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; } .built { min-height:3.6rem; margin:.7rem 0 .9rem; padding:.45rem .6rem; border:1px solid var(--rule); border-bottom:2px solid var(--acc); border-radius:var(--radius-s); background:var(--card); } .bank { margin-bottom:.9rem; }
 .tile { min-height:44px; padding:.35rem .85rem; border:1px solid var(--rule); border-radius:var(--radius-s); background:var(--card); color:var(--ink); font:inherit; font-size:1.1rem; cursor:pointer; } .built .tile { background:var(--acc-tint); } .bank .tile:disabled { visibility:hidden; } .built .tile:disabled { opacity:1; color:var(--ink); }
 .lesson .nt { margin:.5rem 0 .9rem; } .lesson p { margin:.55rem 0; }
-.prompt i, .explain i, .why i { font-style:normal; font-weight:600; color:var(--term); } .notes.lesson i { font-weight:600; }
+.prompt i, .explain i, .why i, .fw { font-style:normal; font-weight:600; } .prompt i { color:var(--term); } /* in an explanation a foreign word is bold and a grammar term has the colour of the app */ .gt { color:var(--term); font-weight:600; } .notes.lesson i { font-weight:600; }

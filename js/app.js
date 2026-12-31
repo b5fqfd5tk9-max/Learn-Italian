@@ -126,9 +126,9 @@ function stepQs(key, n, first) {
 function noteSections(t, idx) {
   const box = h('div', { class: 'notes' });
   idx.forEach(i => { const s = TOPICS[t].sections[i]; if (s) box.append(html('h3', '', s.h), html('div', '', s.html)); });
-  return box;
+  return Lesson.tint(box);
 }
-const latinBox = t => html('div', 'latin', TOPICS[t].latin);
+const latinBox = t => Lesson.tint(html('div', 'latin', TOPICS[t].latin));
 /* A phrase whose words can be clicked (js/words.js). */
 const marked = (text, cls) => Words.line(text, cls);
 function modelList(t, from, n) {
@@ -604,7 +604,7 @@ function run(list, o) {
       const box = h('div', { class: 'verdict ' + (ok ? 'good' : 'bad') }, h('strong', { text: ok ? 'Right.' : given ? 'Not quite.' : 'The answer is:' }));
       if (!ok) box.append(h('p', {}, it.lang ? h('span', { class: 'it', lang: it.lang, text: s.full || it.answers[0] }) : marked(s.full || it.answers[0], 'it')), Why.show(given && !s.above && (() => { const c = useChoice ? { word: given } : Allow.core(it, given); return c.wrong && Allow.fits(it, c.word) ? '{' + c.word + '} is right, but {' + c.wrong + '} is the wrong person: the question asks for [' + c.who.join(' / ') + '].' : Why.note(s.rule ? s.rule.t : '', it, c.word, !useChoice); })()));
       const nx = btn('Continue', advance);
-      fb.replaceChildren(box, it.explain ? h('p', { class: 'explain' }, it.stars ? Lesson.rich(it.explain) : Lesson.note(it.explain)) : '', s.below && s.below() || '', it.say && canSay(it.say) ? h('div', { class: 'wide' }, sayIt(it.say)) : '', h('div', { class: 'acts foot' }, nx, it.say ? hear(it.say) : null), helps(s, !ok && given ? box : null), keysLine(s, it.say));
+      fb.replaceChildren(box, it.explain ? h('p', { class: 'explain' }, it.stars ? Lesson.tint(Lesson.rich(it.explain), true) : Lesson.note(it.explain)) : '', s.below && s.below() || '', it.say && canSay(it.say) ? h('div', { class: 'wide' }, sayIt(it.say)) : '', h('div', { class: 'acts foot' }, nx, it.say ? hear(it.say) : null), helps(s, !ok && given ? box : null), keysLine(s, it.say));
       KEYS = { enter: advance }; if (it.say && (ok || s.met)) auto(it.say); nx.focus({ preventScroll: true }); nx.scrollIntoView({ block: 'nearest' });
     }
     if (useChoice) {

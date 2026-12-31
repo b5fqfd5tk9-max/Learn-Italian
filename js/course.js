@@ -4,7 +4,7 @@
 const COURSE = [
   { n: 1, t: 'The basics', d: 'Sentences in the present, with articles, nouns, possessives and numbers.', topics: ['present', 'articles', 'nouns', 'possdem', 'numbers'] },
   { n: 2, t: 'Talking about the past', d: 'Pronouns first, then the two main past tenses and when to use each.', topics: ['pronouns', 'pp', 'impf', 'tenses'] },
-  { n: 3, t: 'Everyday constructions', d: 'Negatives, comparisons, si, commands and the words that trip people up.', topics: ['neg', 'comp', 'si', 'imper', 'confused'] },
+  { n: 3, t: 'Everyday constructions', d: 'Negatives, comparisons, si, imperatives and the words that trip people up.', topics: ['neg', 'comp', 'si', 'imper', 'confused'] },
   { n: 4, t: 'Longer sentences', d: 'Relative clauses, the subjunctive, conditional sentences, the passive and the verbs of written stories.', topics: ['rel', 'subj', 'subjuse', 'cond', 'passive', 'irr'] }
 ];
 const STEPS = {
@@ -55,9 +55,9 @@ const STEPS = {
     { k: 'a', t: 'Reflexive verbs', s: [0], f: ['rf', 'rc'] },
     { k: 'b', t: 'One does, it is done: si', s: [1, 2], f: ['im', 'ic'], id: /^k/ }],
   imper: [
-    { k: 'a', t: 'Commands', s: [0, 2], f: ['pos'] },
+    { k: 'a', t: 'Imperatives', s: [0, 2], f: ['pos'] },
     { k: 'b', t: 'Do not!', s: [1], f: ['neg'] },
-    { k: 'c', t: 'Commands with pronouns', s: [3], f: ['pron'] }],
+    { k: 'c', t: 'Imperatives with pronouns', s: [3], f: ['pron'] }],
   confused: [
     { k: 'a', t: 'Conoscere or sapere', s: [0], f: ['cs'] },
     { k: 'b', t: 'Stare or essere', s: [1], f: ['se'] },

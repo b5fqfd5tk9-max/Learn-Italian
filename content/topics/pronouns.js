@@ -175,7 +175,7 @@ const UND = QE.understand(document.getElementById('understand'), [
   [
    "It to me",
    "It to us",
-   "It to you (several people)"
+   "It to you (plural)"
   ],
   "Gli and le both become glie- before lo, la, li, le and ne, and join them into one word: glielo, gliela, glieli, gliele, gliene. Me lo, ce lo and ve lo are the other persons."
  ],
