@@ -193,3 +193,7 @@ a.btn { text-decoration:none; }
 .tile { min-height:44px; padding:.35rem .85rem; border:1px solid var(--rule); border-radius:var(--radius-s); background:var(--card); color:var(--ink); font:inherit; font-size:1.1rem; cursor:pointer; } .built .tile { background:var(--acc-tint); } .bank .tile:disabled { visibility:hidden; } .built .tile:disabled { opacity:1; color:var(--ink); }
 .lesson .nt { margin:.5rem 0 .9rem; } .lesson p { margin:.55rem 0; }
 .prompt i, .explain i, .why i, .fw { font-style:normal; font-weight:600; } .prompt i { color:var(--term); } /* in an explanation a foreign word is bold and a grammar term has the colour of the app */ .gt { color:var(--term); font-weight:600; } .notes.lesson i { font-weight:600; }
+/* Check is always in view: its row waits at the foot of the window until its own place comes into view. On a phone a question begins higher and its answers are closer, so that the longer ones fit too. */
+.keep { position:sticky; bottom:0; z-index:2; margin:.5rem 0 0; padding:.45rem 0 calc(.45rem + env(safe-area-inset-bottom)); background:var(--bg); }
+@media (max-width:61.99rem) { .keep { gap:.4rem; } .keep .btn { padding-inline:.75rem; } .keep .btn:first-child { padding-inline:1.1rem; } .sbody { padding-top:.5rem; } .opts { gap:.45rem; margin:.7rem 0; } .opt { min-height:48px; padding:.45rem 1rem; } .q .meta { margin-bottom:.7rem; } }
+@media (min-width:62rem) { .keep { background:var(--card); padding-bottom:.45rem; } }

@@ -626,7 +626,7 @@ function run(list, o) {
         if (!j.ok && (j.accent || art) && !warned && !o.quiet) { warned = true; hint.textContent = j.accent ? 'Almost. Check the accents.' : 'Right word. Now add the article.'; inp.focus(); return; }
         inp.disabled = true; row.remove(); hint.textContent = ''; result(inp.value.trim(), j.ok || (o.quiet && !!j.accent));
       };
-      const row = h('div', { class: 'acts' }, btn('Check', check), btn(o.quiet ? 'Skip' : 'Show me', () => { if (over) return; inp.disabled = true; row.remove(); result('', false); }, 'ghost'));
+      const row = h('div', { class: 'acts keep' }, btn('Check', check), btn(o.quiet ? 'Skip' : 'Show me', () => { if (over) return; inp.disabled = true; row.remove(); result('', false); }, 'ghost'));
       enter(inp, check); card.append(inp, accents(inp), hint, row); body.append(card, fb); inp.focus();
     }
   }
@@ -652,7 +652,7 @@ function run(list, o) {
       if (!tried) { tried = true; hint.textContent = m === 'near' ? 'Almost. Check the accents.' : q.keys ? 'The key point is not there yet. Look again, or check your spelling.' : 'Not yet. Try once more.'; inp.focus(); return; }
       end(given, false);
     }
-    const accs = accents(inp), row = h('div', { class: 'acts' }, btn('Check', check), gap ? null : speakB(inp, hint, () => { spoken = true; }), btn('Show me', () => { if (!over) end('', false); }, 'ghost'));
+    const accs = accents(inp), row = h('div', { class: 'acts keep' }, btn('Check', check), gap ? null : speakB(inp, hint, () => { spoken = true; }), btn('Show me', () => { if (!over) end('', false); }, 'ghost'));
     enter(inp, check); card.append(inp, accs, hint, row); body.append(card, fb); inp.focus({ preventScroll: true });
     if (gap) { const l = q.p.lines[q.at[0]]; auto(l[1], { v: q.p.voice(l) }); }
   }
@@ -687,7 +687,7 @@ function run(list, o) {
       else { main = btn('Mark as correct', () => settle(true)); fb.append(h('p', { class: 'meta', text: 'Different wording can still be correct. The app cannot tell with this one, so you decide.' }), h('div', { class: 'acts foot' }, main, btn('Mark as wrong', () => settle(false), 'ghost'), hear(s.ans[0], s.v))); }
       drawRule(s, true); fb.append(helps(s, wrong && given ? box : null) || '', keysLine(s, s.ans[0])); main.focus({ preventScroll: true }); main.scrollIntoView({ block: 'nearest' });
     }
-    const accs = accents(inp), row = h('div', { class: 'acts' }, btn('Check', () => { if (inp.value.trim()) reveal(false); else inp.focus(); }), T ? null : speakB(inp, hint, () => { spoken = true; heard = ''; }), T ? null : btn('Give me the words', () => { s.how = 'tiles'; s.helped = true; body.replaceChildren(); askSentence(Object.assign(s, { lead: null })); }, 'ghost'), T ? null : btn('I said it aloud', () => { inp.value = ''; reveal(true); }, 'ghost'), btn('Show me', () => { inp.value = ''; reveal(false); }, 'ghost'));
+    const accs = accents(inp), row = h('div', { class: 'acts keep' }, btn('Check', () => { if (inp.value.trim()) reveal(false); else inp.focus(); }), T ? null : speakB(inp, hint, () => { spoken = true; heard = ''; }), T ? null : btn('Give me the words', () => { s.how = 'tiles'; s.helped = true; body.replaceChildren(); askSentence(Object.assign(s, { lead: null })); }, 'ghost'), T ? null : btn('I said it aloud', () => { inp.value = ''; reveal(true); }, 'ghost'), btn('Show me', () => { inp.value = ''; reveal(false); }, 'ghost'));
     enter(inp, () => { if (inp.value.trim()) reveal(false); });
     card.append(...(T ? [tiles] : [inp, accs]), hint, row); body.append(card, fb); if (T) KEYS.enter = () => { if (inp.value.trim()) reveal(false); }; else if (!s.lead) inp.focus();
   }
@@ -707,7 +707,7 @@ function run(list, o) {
       hold(s, ok); const main = btn('Continue', advance); fb.append(h('div', { class: 'acts foot' }, main), helps(s, !ok && given ? box : null) || ''); KEYS = { enter: advance };
       main.focus({ preventScroll: true }); main.scrollIntoView({ block: 'nearest' });
     }
-    const accs = accents(inp), row = h('div', { class: 'acts' }, btn('Check', () => { if (inp.value.trim()) reveal(); else inp.focus(); }), T ? null : btn('Give me the words', () => { s.how = 'tiles'; s.helped = true; body.replaceChildren(); askDictation(s); }, 'ghost'), btn('Show me', () => { inp.value = ''; reveal(); }, 'ghost'));
+    const accs = accents(inp), row = h('div', { class: 'acts keep' }, btn('Check', () => { if (inp.value.trim()) reveal(); else inp.focus(); }), T ? null : btn('Give me the words', () => { s.how = 'tiles'; s.helped = true; body.replaceChildren(); askDictation(s); }, 'ghost'), btn('Show me', () => { inp.value = ''; reveal(); }, 'ghost'));
     inp.addEventListener('keydown', ev => { if (ev.key === 'Enter' && !ev.isComposing) { ev.preventDefault(); ev.stopPropagation(); if (!ev.repeat && inp.value.trim()) reveal(); } });
     card.append(h('p', { class: 'lab', text: 'Dictation' }), h('p', { class: 'prompt', text: T ? 'Put together what you hear.' + (T.extra.length ? ' ' + (T.extra.length > 1 ? 'Two words do' : 'One word does') + ' not belong.' : '') : 'Type the whole sentence that you hear.' }), h('div', { class: 'acts' }, listenB, slowB), ...(T ? [tiles] : [inp, accs]), row);
     body.append(card, fb); if (T) KEYS.enter = () => { if (inp.value.trim()) reveal(); }; else inp.focus({ preventScroll: true }); Speech.say(l.text, { v: l.v });

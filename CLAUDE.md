@@ -110,3 +110,6 @@ A new noun gets its plural from a rule (`many` in `js/explain.js`): read it, and
 - Wrong choices come from `Explain.others`. No wrong choice may also be right: every "you" is left out as a choice for another "you", and so are plurals that nobody uses (`Quick.counted`).
 - `js/lesson.js` and `js/ladder.js` are the same files in both apps: change both together.
 - The lessons were written by Claude. No native speaker has checked them.
+
+## Check is always in view
+The row with Check has the class `keep` (end of `css/app.css`): it waits at the foot of the window until its own place comes into view, for instance under a long text. Give the class to the row of any new Check button. The same in both apps. `layout` checks it.
